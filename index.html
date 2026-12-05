@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SMC Chart BTC</title>
 <meta name="theme-color" content="#14181e">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -82,9 +82,69 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 .btn:disabled{opacity:.7;cursor:default}
 #tCount{color:var(--mute)}
 kbd{background:#2b3139;border-radius:3px;padding:0 5px;color:var(--ink)}
-@media(max-width:700px){#main{flex-direction:column-reverse}#tools{flex-direction:row;flex-wrap:wrap;border-right:0;border-top:1px solid var(--line)}#tools hr{display:none}#live{margin-left:0}
-  .menu{position:fixed;left:8px;right:8px;top:auto;margin-top:6px;max-height:70vh;overflow:auto}
-  #tools{padding-right:6px}.tg{margin-right:12px}.fly{left:0;top:auto;bottom:calc(100% + 8px)}}
+.mob,.mobtxt,#tools .mob{display:none}
+.hbar{display:contents}
+/* ---------- téléphone et tablette (portrait, et paysage au doigt) ---------- */
+@media (max-width:700px),(pointer:coarse) and (max-height:500px){
+  body{height:100dvh;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+  header,#tools,#train,#wrap{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #wrap{touch-action:none;overflow:hidden} /* le graphique gère seul le doigt : pas de zoom ni de défilement de la page par-dessus */
+  button,summary,select,label{touch-action:manipulation}
+  input,select{font-size:16px} /* sous 16 px, l'iPhone zoome toute la page dès qu'on touche un champ */
+  #txt{font-size:16px;width:min(220px,70vw)}
+  .sym span{display:none}
+  #live span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .hbar{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;padding-right:10px}
+  .hbar::-webkit-scrollbar,#tools::-webkit-scrollbar,.trow::-webkit-scrollbar,header::-webkit-scrollbar{display:none}
+  .hbar>*{flex:none}
+  .grp button{padding:9px 11px}
+  summary{padding:8px 11px;white-space:nowrap}.btn{padding:8px 11px;white-space:nowrap}
+  .menu{position:fixed;left:8px;right:8px;top:auto;margin:0;min-width:0;overflow:auto;z-index:40;-webkit-user-select:none;user-select:none}
+  .menu label{padding:8px 0}
+  .mobtxt{display:inline}
+  #tools .mob{display:grid}
+  #tools button{width:44px;height:44px}
+  #tools .tg .more{position:static;width:20px;height:44px;border-radius:6px}
+  .fly{position:fixed}
+  #tools .fly button{height:46px}
+  .cols{display:none}
+  #tools.colopen .cols{display:grid;position:fixed;z-index:40;grid-template-columns:repeat(4,1fr);gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 10px 30px #0008}
+  #tools .cols button.c{width:38px;height:38px;border-radius:50%;border:2px solid transparent}
+  #tools .cols button.c.on{border-color:#fff}
+  #colBtn i{width:22px;height:22px;border-radius:50%;background:var(--cur,#f0b90b);box-shadow:0 0 0 2px #ffffff40}
+  #train{padding:6px 8px;gap:4px}
+  .trow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.trow>*{flex:none}
+  #tName{max-width:62vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mk{padding:8px 11px}
+  #tHint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tHint.full{white-space:normal}
+}
+@media (hover:none){#tools button:not(.on):hover{background:none;color:var(--mute)}#tools .tg .more:not([aria-expanded=true]):hover{background:none;color:#5d656f}}
+/* portrait : en-tête sur deux lignes, barre d'outils en bas sur une ligne qui défile */
+@media (max-width:700px){
+  #main{flex-direction:column-reverse}
+  header{gap:4px 12px;padding:6px 10px 6px}
+  #px{font-size:18px}
+  .stat{display:flex;flex-direction:column;font-size:10px;line-height:1.15}.stat b{font-size:12.5px}
+  header{position:relative;padding-right:28px}#live{position:absolute;right:10px;top:12px;margin:0}
+  .hbar{order:2;flex:none;width:calc(100% + 20px);margin:2px -10px 0;padding-left:10px}
+  #tools{flex-direction:row;flex-wrap:nowrap;align-items:center;overflow-x:auto;border-right:0;border-top:1px solid var(--line);gap:2px;
+    padding:4px 6px calc(4px + env(safe-area-inset-bottom));padding-left:max(6px,env(safe-area-inset-left));scrollbar-width:none}
+  #tools>*{flex:none}
+  #tools hr{width:0;height:28px;margin:0 4px;border:0;border-left:1px solid var(--line)}
+}
+@media (max-width:360px){.sym b{font-size:13px}#px{font-size:16px}header{gap:4px 8px}}
+/* téléphone en paysage : en-tête sur une seule ligne, barre d'outils à gauche qui défile */
+@media (pointer:coarse) and (max-height:500px) and (min-width:701px){
+  header{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:10px;padding:4px 10px;padding-left:max(10px,env(safe-area-inset-left))}
+  header>*{flex:none}
+  .hbar{display:contents}
+  #px{font-size:17px}#live{margin-left:6px}
+  #tools{overflow-y:auto;gap:2px;padding:4px;padding-left:max(4px,env(safe-area-inset-left));scrollbar-width:none}
+  #tools button{width:40px;height:40px}
+  #tools .tg .more{height:40px}
+  #tools>*{flex:none}
+  #main{padding-right:env(safe-area-inset-right)}
+}
 </style>
 </head>
 <body>
@@ -94,6 +154,7 @@ kbd{background:#2b3139;border-radius:3px;padding:0 5px;color:var(--ink)}
   <div id="px">…</div>
   <div class="stat">24h <b id="chg">–</b></div>
   <div class="stat">Funding <b id="fund">–</b></div>
+  <div class="hbar">
   <div class="grp" id="tfs"></div>
   <details><summary>Indicateurs SMC ▾</summary>
     <div class="menu">
@@ -123,6 +184,7 @@ kbd{background:#2b3139;border-radius:3px;padding:0 5px;color:var(--ink)}
   <button class="btn acc" id="trainBtn">Entraînement</button>
   <details><summary>Raccourcis ▾</summary>
     <div class="menu" id="help">
+      <span class="mobtxt"><b style="color:var(--ink)">Au doigt</b> : choisis un outil, puis touche deux points (ou glisse) pour tracer.<br>Touche un dessin pour le sélectionner, puis glisse-le ou glisse ses poignées.<br>Deux doigts pour zoomer, un doigt pour faire défiler.<br><b style="color:var(--ink)">Au clavier</b> :<br></span>
       <kbd>V</kbd> curseur · <kbd>L</kbd> ligne · <kbd>Y</kbd> rayon<br>
       <kbd>H</kbd> ligne horizontale · <kbd>R</kbd> rectangle<br>
       <kbd>F</kbd> Fibonacci · <kbd>T</kbd> texte · <kbd>M</kbd> aimant<br>
@@ -134,6 +196,7 @@ kbd{background:#2b3139;border-radius:3px;padding:0 5px;color:var(--ink)}
       Clic-clic ou glisser pour tracer.<br>Clic sur un dessin pour le sélectionner,<br>glisser ses poignées pour l'ajuster.
     </div>
   </details>
+  </div>
   <div id="live"><i></i><span>Connexion…</span></div>
 </header>
 <div id="main">
@@ -150,9 +213,11 @@ kbd{background:#2b3139;border-radius:3px;padding:0 5px;color:var(--ink)}
     <button id="quart" title="Lignes à 25 % et 75 % dans les rectangles (Q) : s'applique au rectangle sélectionné et aux prochains"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1"/><path d="M5 8.5h2M9 8.5h2M13 8.5h2M17 8.5h2M5 15.5h2M9 15.5h2M13 15.5h2M17 15.5h2" opacity=".5"/></svg></button>
     <button id="mag" title="Aimant OHLC (M)"><svg viewBox="0 0 24 24"><path d="M6 4v8a6 6 0 0012 0V4h-4v8a2 2 0 01-4 0V4z"/></svg></button>
     <button id="und" title="Annuler (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10h-3"/></svg></button>
+    <button id="red" class="mob" title="Rétablir (Ctrl+Y)" aria-label="Rétablir"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H9a5 5 0 000 10h3"/></svg></button>
     <button id="del" title="Effacer la sélection (Suppr)"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
     <button id="clr" title="Tout effacer (cliquer deux fois)"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></button>
     <hr>
+    <button id="colBtn" class="mob" title="Couleur des dessins" aria-label="Couleur des dessins" aria-haspopup="true" aria-expanded="false"><i></i></button>
     <div class="cols" id="cols"></div>
   </aside>
   <div id="wrap"><div id="chart"></div><canvas id="ov"></canvas><div id="msg" role="status" aria-live="polite">Chargement des bougies…</div>
@@ -432,6 +497,7 @@ function render(){
   const sig=[w,h,dpr,r&&r.from,r&&r.to,bars.length&&Y(lp),bars.length&&Y(lp*1.01),bars.length,ts.width()].join('|');
   if(!dirty&&sig===lastSig)return;dirty=false;lastSig=sig;
   if(ov.width!==Math.round(w*dpr)||ov.height!==Math.round(h*dpr)){ov.width=Math.round(w*dpr);ov.height=Math.round(h*dpr)}
+  if(ov.style.width!==w+'px'||ov.style.height!==h+'px'){ov.style.width=w+'px';ov.style.height=h+'px'} // taille affichée = taille du graphique, même sur écran haute densité (téléphone, Windows zoomé)
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
   if(!bars.length)return;
   const W=ts.width(),Hh=h-ts.height();ctx.save();ctx.beginPath();ctx.rect(0,0,W,Hh);ctx.clip();
@@ -507,7 +573,7 @@ function drawOne(d,W,on){
     for(const[x,y]of[[0,0],[8,9],[3,9],[3,22],[-3,22],[-3,9],[-8,9]])ctx.lineTo(ax+x,ay+y*s);ctx.closePath();ctx.fill();if(on){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke()}}
   if(d.type==='text'){ctx.font='13px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=d.color;ctx.fillText(d.text,ax,ay);
     if(on){const w=ctx.measureText(d.text).width;ctx.strokeRect(ax-3,ay-10,w+6,20)}}
-  if(on){ctx.fillStyle='#0b0e11';ctx.strokeStyle=d.color;ctx.lineWidth=1.5;for(const[x,y]of(d.type==='rect'&&bx!==null?handles(d).map(h=>[h.x,h.y]):d.type==='pos'&&bx!==null?[[ax,ay],[bx,by],[bx,Y(posTarget(d))]]:NOHANDLE.includes(d.type)?[]:[[ax,ay],[bx,by]]))if(x!==null&&y!==null&&d.type!=='text'){ctx.beginPath();ctx.arc(x,y,4.5,0,7);ctx.fill();ctx.stroke()}}
+  if(on){ctx.fillStyle='#0b0e11';ctx.strokeStyle=d.color;ctx.lineWidth=1.5;for(const[x,y]of(d.type==='rect'&&bx!==null?handles(d).map(h=>[h.x,h.y]):d.type==='pos'&&bx!==null?[[ax,ay],[bx,by],[bx,Y(posTarget(d))]]:NOHANDLE.includes(d.type)?[]:[[ax,ay],[bx,by]]))if(x!==null&&y!==null&&d.type!=='text'){ctx.beginPath();ctx.arc(x,y,HR,0,7);ctx.fill();ctx.stroke()}}
 }
 requestAnimationFrame(render);
 
@@ -533,7 +599,12 @@ function hitRect(d,k,x,y){
   if(x<x1-E||x>x2+E||y<y1-E||y>y2+E)return null;
   return{k,part:k===sel?'all':'select'};
 }
-function hit(x,y){
+/* Au doigt, la zone de prise est plus large : on cherche aussi autour du point touché, en donnant la priorité aux poignées. */
+let TOL=1;const HR=matchMedia('(pointer:coarse)').matches?7:4.5;
+function hit(x,y){const c=hit0(x,y);if(TOL===1)return c;const all=[c];
+  for(const r of[7,13])for(let a=0;a<8;a++)all.push(hit0(x+r*Math.cos(a*Math.PI/4),y+r*Math.sin(a*Math.PI/4)));
+  const h=all.find(h=>h&&h.part!=='all'&&h.part!=='select'&&(!c||h.k===c.k));return h||c||all.find(Boolean)||null}
+function hit0(x,y){
   for(let k=drawings.length-1;k>=0;k--){const d=drawings[k],{ax,ay,bx,by}=pts(d);if(ax===null||ay===null)continue;
     if(d.type==='rect'&&bx!==null){const h=hitRect(d,k,x,y);if(h)return h;continue}
     if(d.type==='pos'&&bx!==null){const yT=Y(posTarget(d));if(yT!==null&&Math.hypot(x-bx,y-yT)<8)return{k,part:'tg'}}
@@ -558,17 +629,17 @@ function hit(x,y){
 let fut=[];
 function snapshot(){hist.push(JSON.stringify(drawings));if(hist.length>100)hist.shift();fut=[]}
 function commit(d){snapshot();if(d.type==='rect'){d.mid=midDef;d.q=qDef}if(d.type==='pos'&&!d.rr)d.rr=2;if(markKind&&d.type==='rect'){d.mark=markKind;d.color=MKC[markKind]}drawings.push(d);sel=drawings.length-1;persist();pending=null;
-  if(d.mark){const{bx,by,ax,ay}=pts(d),i=$('txt');i.placeholder='Pourquoi ? (facultatif) puis Entrée';i.style.left=Math.min(Math.max(ax,bx)+8,el.clientWidth-190)+'px';i.style.top=Math.min(ay,by)+el.offsetTop+'px';i.style.display='block';i.value='';i.dataset.note='1';i.focus();setTimeout(()=>i.focus(),30);return}
+  if(d.mark){const{bx,by,ax,ay}=pts(d),i=$('txt');i.placeholder='Pourquoi ? (facultatif) puis Entrée';i.style.left=Math.min(Math.max(ax,bx)+8,el.clientWidth-txtW())+'px';i.style.top=Math.min(ay,by)+el.offsetTop+'px';i.style.display='block';i.value='';i.dataset.note='1';i.focus({preventScroll:true});setTimeout(()=>i.focus({preventScroll:true}),30);return}
   setTool('cursor')}
 const MKC={'fvg+':'#388bfd','fvg-':'#ab47bc','ob+':'#0ecb81','ob-':'#f6465d'};
 function persist(){if(training){marks[sitKey()]=drawings;save('marks',marks);countMarks()}else save('drawings',drawings)}
 function setTool(t,mk){tool=t;pending=null;wrap.style.cursor='';if(t!=='cursor')showInGroup(t);markKind=mk||null;document.querySelectorAll('.mk').forEach(b=>b.classList.toggle('on',b.dataset.k===markKind));document.querySelectorAll('#tools [data-t]').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-pressed',b.dataset.t===t)});wrap.classList.toggle('draw',t!=='cursor')}
-wrap.addEventListener('pointerdown',e=>{
+wrap.addEventListener('pointerdown',e=>{TOL=e.pointerType==='touch'?2:1;
   if(e.button!==0||e.target===$('txt')||e.target.closest('#train'))return;const[x,y]=rel(e);block=false; // le panneau d'entraînement n'est pas le graphique
   if(x<0||y<0||x>ts.width()||y>el.clientHeight-ts.height())return; // échelle de prix ou axe du temps : laissés au graphique
   if(tool!=='cursor'){const p=toPt(x,y);if(!p)return;block=true;e.stopPropagation();e.preventDefault();
     if(['hline','ray','vline','plabel','arrowUp','arrowDown'].includes(tool)){commit({type:tool,a:p,color});return}
-    if(tool==='text'){const i=$('txt');i.style.left=Math.min(x,el.clientWidth-190)+'px';i.style.top=(y-14+el.offsetTop)+'px';i.style.display='block';i.value='';i.dataset.t=p.t;i.dataset.p=p.p;i.focus();setTimeout(()=>i.focus(),30);return}
+    if(tool==='text'){const i=$('txt');i.style.left=Math.min(x,el.clientWidth-txtW())+'px';i.style.top=(y-14+el.offsetTop)+'px';i.style.display='block';i.value='';i.dataset.t=p.t;i.dataset.p=p.p;i.focus({preventScroll:true});setTimeout(()=>i.focus({preventScroll:true}),30);return}
     if(pending){pending.b=p;commit(pending)}else{pending={type:tool,a:p,b:p,color};downXY=[x,y];try{wrap.setPointerCapture(e.pointerId)}catch(_){}}
     return}
   const h=hit(x,y);
@@ -595,6 +666,7 @@ wrap.addEventListener('pointerup',e=>{
   if(drag){drag=null;persist()}
   block=false;
 });
+wrap.addEventListener('pointercancel',()=>{downXY=null;if(drag){drag=null;persist()}block=false}); // geste interrompu par le téléphone
 $('txt').addEventListener('keydown',e=>{const i=$('txt');e.stopPropagation();
   if(i.dataset.note){if(e.key==='Enter'||e.key==='Escape'){const d=drawings[drawings.length-1];if(e.key==='Enter'&&i.value.trim()&&d){d.note=i.value.trim().slice(0,140);persist()}endNote()}return}
   if(e.key==='Enter'&&i.value.trim()){commit({type:'text',a:{t:+i.dataset.t,p:+i.dataset.p},text:i.value.trim().slice(0,80),color});i.style.display='none'}
@@ -637,14 +709,21 @@ function showInGroup(t){for(const[g,list]of Object.entries(GROUPS))if(list.inclu
 function closeFly(){document.querySelectorAll('.tg.open').forEach(g=>{g.classList.remove('open');g.querySelector('.more').setAttribute('aria-expanded','false')})}
 document.querySelectorAll('.tg').forEach(g=>{const list=GROUPS[g.dataset.g],fly=g.querySelector('.fly');
   fly.innerHTML=list.map(t=>`<button role="menuitem" data-pick="${t}">${ICON[t]}<span>${TOOLNAME[t]}</span>${TOOLKEY[t]?`<kbd>${TOOLKEY[t]}</kbd>`:''}</button>`).join('');
-  g.querySelector('.more').onclick=e=>{e.stopPropagation();const open=!g.classList.contains('open');closeFly();if(open){g.classList.add('open');g.querySelector('.more').setAttribute('aria-expanded','true');
-    fly.style.left=fly.style.top='';const r=fly.getBoundingClientRect(),dx=r.right-(innerWidth-6),dy=r.bottom-(innerHeight-6);
-    if(dx>0)fly.style.left=Math.max(fly.offsetLeft-dx,fly.offsetLeft-r.left+6)+'px';if(dy>0&&r.top-dy>6)fly.style.top=(fly.offsetTop-dy)+'px';
+  g.querySelector('.more').onclick=e=>{e.stopPropagation();flyT=Date.now();const open=!g.classList.contains('open');closeFly();if(open){g.classList.add('open');g.querySelector('.more').setAttribute('aria-expanded','true');
+    fly.style.left=fly.style.top=fly.style.bottom='';
+    if(isMob()){const br=g.getBoundingClientRect(),tr=$('tools').getBoundingClientRect(),fw=fly.offsetWidth,fh=fly.offsetHeight,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+      if(tr.width>tr.height){fly.style.left=cl(br.left,6,VW()-fw-6)+'px';fly.style.top=Math.max(6,tr.top-fh-6)+'px'}
+      else{fly.style.left=(tr.right+6)+'px';fly.style.top=cl(br.top,6,VH()-fh-6)+'px'}}
+    else{const r=fly.getBoundingClientRect(),dx=r.right-(innerWidth-6),dy=r.bottom-(innerHeight-6);
+    if(dx>0)fly.style.left=Math.max(fly.offsetLeft-dx,fly.offsetLeft-r.left+6)+'px';if(dy>0&&r.top-dy>6)fly.style.top=(fly.offsetTop-dy)+'px'}
     fly.querySelectorAll('[data-pick]').forEach(b=>b.classList.toggle('on',b.dataset.pick===tool))}};
   fly.querySelectorAll('[data-pick]').forEach(b=>b.onclick=e=>{e.stopPropagation();closeFly();setTool(b.dataset.pick)});
   if(gsel[g.dataset.g]&&list.includes(gsel[g.dataset.g]))showInGroup(gsel[g.dataset.g])});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.tg'))closeFly()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeFly()});
+const VW=()=>document.documentElement.clientWidth,VH=()=>document.documentElement.clientHeight;
+const txtW=()=>(isMob()?Math.min(220,VW()*.7):180)+10; // largeur du champ texte + marge, pour qu'il reste dans le graphique
+const isMob=()=>matchMedia('(max-width:700px),(pointer:coarse) and (max-height:500px)').matches;
 const pressed=(id,on)=>{$(id).classList.toggle('on',on);$(id).setAttribute('aria-pressed',on)};
 document.querySelectorAll('#tools [data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
 function toggleMag(){opts.magnet=!opts.magnet;save('opts2',opts);pressed('mag',opts.magnet)}
@@ -658,9 +737,25 @@ let clrT=null;$('clr').onclick=()=>{if(clrT){clearTimeout(clrT);clrT=null;$('clr
   else{$('clr').classList.add('on');$('clr').title='Cliquer encore pour tout effacer';clrT=setTimeout(()=>{clrT=null;$('clr').classList.remove('on');$('clr').title='Tout effacer (cliquer deux fois)'},2500)}};
 const CNAMES={'#f0b90b':'Jaune','#ffffff':'Blanc','#0ecb81':'Vert','#f6465d':'Rouge','#388bfd':'Bleu','#ab47bc':'Violet','#ff9800':'Orange','#8a929c':'Gris'};
 $('cols').innerHTML=COLORS.map(c=>`<button class="c" data-c="${c}" style="background:${c}" title="${CNAMES[c]}" aria-label="Couleur ${CNAMES[c]}"></button>`).join('');
-function paintCols(){document.querySelectorAll('#cols .c').forEach(b=>{b.classList.toggle('on',b.dataset.c===color);b.setAttribute('aria-pressed',b.dataset.c===color)})}
+function paintCols(){document.querySelectorAll('#cols .c').forEach(b=>{b.classList.toggle('on',b.dataset.c===color);b.setAttribute('aria-pressed',b.dataset.c===color)});$('colBtn').style.setProperty('--cur',color)}
 document.querySelectorAll('#cols .c').forEach(b=>b.onclick=()=>{color=b.dataset.c;save('color',color);paintCols();if(sel>=0){snapshot();drawings[sel].color=color;persist()}});
 paintCols();setTool('cursor');
+/* ---------- téléphone : menus, palette de couleurs, rétablir ---------- */
+$('red').onclick=redo;
+function colClose(){$('tools').classList.remove('colopen');$('colBtn').setAttribute('aria-expanded','false')}
+$('colBtn').onclick=e=>{e.stopPropagation();flyT=Date.now();closeFly();const open=!$('tools').classList.contains('colopen');colClose();if(!open)return;
+  $('tools').classList.add('colopen');$('colBtn').setAttribute('aria-expanded','true');const c=$('cols'),br=$('colBtn').getBoundingClientRect(),tr=$('tools').getBoundingClientRect();c.style.left=c.style.top=c.style.bottom='';
+  if(tr.width>tr.height){c.style.left=Math.max(6,Math.min(br.right-c.offsetWidth,VW()-c.offsetWidth-6))+'px';c.style.top=Math.max(6,tr.top-c.offsetHeight-6)+'px'}
+  else{c.style.left=(tr.right+6)+'px';c.style.top=Math.max(6,Math.min(br.top,VH()-c.offsetHeight-6))+'px'}};
+document.querySelectorAll('#cols .c').forEach(b=>b.addEventListener('click',()=>{if(isMob())colClose()}));
+let flyT=0;$('tools').addEventListener('scroll',()=>{if(Date.now()-flyT>400){closeFly();colClose()}},{passive:true});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#cols,#colBtn'))colClose();
+  if(isMob()&&!e.target.closest('details'))document.querySelectorAll('details[open]').forEach(d=>d.open=false)});
+/* menus du haut : sur téléphone, une feuille pleine largeur sous l'en-tête, un seul menu ouvert à la fois */
+document.querySelectorAll('header details').forEach(d=>d.addEventListener('toggle',()=>{if(!d.open||!isMob())return;
+  document.querySelectorAll('header details[open]').forEach(o=>{if(o!==d)o.open=false});
+  const m=d.querySelector('.menu'),top=document.querySelector('header').getBoundingClientRect().bottom+6;m.style.top=top+'px';m.style.maxHeight=(VH()-top-12)+'px'}));
+$('tHint').onclick=()=>$('tHint').classList.toggle('full');
 
 $('tfs').innerHTML=Object.keys(TFS).map(k=>`<button data-tf="${k}">${k}</button>`).join('');
 function paintTF(){document.querySelectorAll('#tfs button').forEach(b=>{b.classList.toggle('on',b.dataset.tf===tf);b.setAttribute('aria-pressed',b.dataset.tf===tf)})}
