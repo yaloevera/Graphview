@@ -198,7 +198,7 @@ body.training #panes{display:none}body.training #chart{bottom:0}
       <label><input type="checkbox" data-m="nl"> Positions longues nettes</label>
       <label><input type="checkbox" data-m="ns"> Positions courtes nettes</label>
       <label><input type="checkbox" data-m="szd"> Volume Delta par taille d'ordre (en direct)</label>
-      <div class="note">Données publiques Binance Futures (BTCUSDT), mises à jour toutes les 30 s. Open Interest et positions nettes : 30 derniers jours, par tranches de 5 min. Les positions nettes sont une estimation (variation de l'Open Interest × sens des ordres agressifs).<br>Volume Delta par taille d'ordre : ordres agressifs de Binance (perp et spot), OKX et Bybit, classés par montant comme Hyblock. Enregistré seulement pendant que l'appli est ouverte (gardé 7 jours).</div>
+      <div class="note">Données publiques Binance Futures (BTCUSDT), mises à jour toutes les 30 s. Open Interest et positions nettes : 30 derniers jours, par tranches de 5 min. Les positions nettes sont une estimation (variation de l'Open Interest × sens des ordres agressifs).<br>Volume Delta par taille d'ordre : ordres agressifs de Binance (perp et spot), OKX et Bybit, classés par montant comme Hyblock. Historique jusqu'à hier : rempli chaque nuit par un robot gratuit à partir des fichiers publics de tous les trades. Aujourd'hui : enregistré pendant que l'appli est ouverte (gardé 7 jours).</div>
     </div>
   </details>
   <details><summary>Bougies ▾</summary>
@@ -918,7 +918,7 @@ $('tol').value=String(opts.tol);$('tol').onchange=()=>{opts.tol=+$('tol').value;
      quand l'OI baisse, la baisse est retirée des courtes si les achats dominent (rachats), sinon des longues (ventes). */
 const BNF='https://fapi.binance.com',BNS='https://api.binance.com',BTF={'1m':'1m','5m':'5m','15m':'15m','1H':'1h','4H':'4h','1J':'1d'};
 const MDEF=[{k:'oi',name:'Open Interest',src:'Binance perp · BTC'},
-  {k:'nl',name:'Positions longues nettes',src:'estimation · BTC'},{k:'ns',name:'Positions courtes nettes',src:'estimation · BTC'},{k:'szd',name:'Volume Delta par taille d\'ordre',src:'en direct · Binance + OKX + Bybit'}];
+  {k:'nl',name:'Positions longues nettes',src:'estimation · BTC'},{k:'ns',name:'Positions courtes nettes',src:'estimation · BTC'},{k:'szd',name:'Volume Delta par taille d\'ordre',src:'historique + direct · Binance + OKX + Bybit'}];
 let mopt=Object.assign({oi:false,nl:false,ns:false,szd:false},load('mkt',{}));delete mopt.cvd;
 const panes={};let oic={pts:[],kl:new Map(),live:null,ok:false},mErr='',mBusy=false,mTimer=null,mSync=false;
 const nfr=(v,d=2)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -992,10 +992,32 @@ const SZF={
   'bybit':szFeed('bybit','wss://stream.bybit.com/v5/public/linear',{op:'subscribe',args:['publicTrade.BTCUSDT']},(m,on)=>{if(m.topic==='publicTrade.BTCUSDT'&&Array.isArray(m.data))for(const r of m.data)on(+r.T,r.S==='Buy',(+r.p)*(+r.v))},JSON.stringify({op:'ping'}))};
 function szFeeds(on){for(const[n,f]of Object.entries(SZF)){if(on&&!szFeedsOn[n]){szFeedsOn[n]=true;f.open()}else if(!on&&szFeedsOn[n]){szFeedsOn[n]=false;f.close()}}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;for(const[n,f]of Object.entries(SZF))if(szFeedsOn[n]&&!f.st.ws){clearTimeout(f.st.timer);f.open()}});
-function szLines(){const n=bars.length,out=[[],[],[]],acc=[0,0,0],keys=Object.keys(szd).map(Number).sort((a,b)=>a-b);let j=0;
+/* ---- historique : fichiers construits chaque nuit par le robot gratuit (tools/szd_build.py, GitHub Actions)
+   à partir des fichiers publics de tous les trades de la veille (Binance perp + spot, OKX, Bybit), même règle qu'en direct.
+   Une journée présente dans l'historique remplace l'enregistrement en direct de cette journée ; le reste vient du direct. */
+const fetchT=(u,ms=15000)=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(tm))};
+const szH={ix:null,ixAt:0,day:{},pend:{},arr:[],first:null};
+const szDayKey=ms=>new Date(ms).toISOString().slice(0,10);
+function szHistArr(){const a=[],ds=Object.keys(szH.day).sort();for(const d of ds){const b=Date.parse(d+'T00:00:00Z');for(const r of szH.day[d].r)a.push([b+r[0]*6e4,r[1],r[2],r[3]])}
+  szH.arr=a;szH.first=a.length?a[0][0]:null}
+async function szHistNeed(){if(!panes.szd||training||!bars.length)return;
+  if(!szH.ix||Date.now()-szH.ixAt>6e5){if(szH.pend.ix)return;szH.pend.ix=1;
+    try{const r=await fetchT('data/szd/index.json?t='+Math.floor(Date.now()/6e5));if(r.ok){const ix=await r.json();
+        for(const d in szH.day)if(!ix.days[d]||ix.days[d].rev!==szH.day[d].rev)delete szH.day[d]; // journée refaite avec plus de sources
+        szH.ix=ix;szH.ixAt=Date.now();szHistArr()}}catch(e){}finally{szH.pend.ix=0}if(!szH.ix)return}
+  const a=(bars[0].time-TZ)*1000,b=(bars[bars.length-1].time-TZ)*1000+period*1000,want=[];
+  for(const d in szH.ix.days){const t=Date.parse(d+'T00:00:00Z');if(t+864e5>a&&t<b&&!szH.day[d]&&!szH.pend[d])want.push(d)}
+  want.sort().reverse();let i=0,chg=false;
+  const worker=async()=>{while(i<want.length){const d=want[i++],rev=szH.ix.days[d].rev;szH.pend[d]=1;
+    try{const r=await fetchT(`data/szd/${d}.json?v=${rev}`);if(r.ok){const j=await r.json();szH.day[d]={r:j.r,src:j.src,rev};chg=true}}catch(e){}finally{delete szH.pend[d]}}};
+  await Promise.all([worker(),worker(),worker(),worker()]);
+  if(chg){szHistArr();if(panes.szd){const q=panes.szd;q.data=szLines();q.ser.forEach((x,k)=>x.setData(q.data[k]));legend('szd',null)}}}
+function szLines(){const n=bars.length,out=[[],[],[]],acc=[0,0,0],H=szH.arr;
+  const live=Object.keys(szd).map(Number).filter(k=>!szH.day[szDayKey(k)]).sort((a,b)=>a-b);let j=0,h=0;
   for(let k=0;k<n;k++){const t=bars[k].time,st=(t-TZ)*1000,en=st+period*1000;let any=false;
-    while(j<keys.length&&keys[j]<st)j++;
-    while(j<keys.length&&keys[j]<en){const r=szd[keys[j]];for(let i=0;i<3;i++)acc[i]+=r[i];any=true;j++}
+    while(j<live.length&&live[j]<st)j++;while(h<H.length&&H[h][0]<st)h++;
+    while(j<live.length&&live[j]<en){const r=szd[live[j]];for(let i=0;i<3;i++)acc[i]+=r[i];any=true;j++}
+    while(h<H.length&&H[h][0]<en){const r=H[h];for(let i=0;i<3;i++)acc[i]+=r[i+1];any=true;h++}
     for(let i=0;i<3;i++)out[i].push(any?{time:t,value:acc[i]}:{time:t})}
   return out}
 setInterval(()=>{if(panes.szd&&!training&&!document.hidden){const q=panes.szd;q.data=szLines();const few=q.data[0].filter(d=>d.value!==undefined).length<30;q.ser.forEach((x,i)=>{x.setData(q.data[i]);x.applyOptions({pointMarkersVisible:few,pointMarkersRadius:2})});legend('szd',null)}},2000);
@@ -1031,7 +1053,7 @@ ts.subscribeVisibleLogicalRangeChange(r=>{if(!r||mSync)return;mSync=true;for(con
 function legend(k,idx){const q=panes[k];if(!q)return;const el2=q.box.querySelector('.pv');
   if(mErr&&k!=='szd'){el2.innerHTML=`<i style="color:var(--dn)">${mErr}</i>`;return}
   const pick=arr=>{if(!arr||!arr.length)return null;if(idx==null){for(let i=arr.length-1;i>=0;i--)if(arr[i].value!==undefined||arr[i].close!==undefined)return arr[i];return null}return arr[idx]||null};
-  if(k==='szd'){const t0=szFirst();el2.innerHTML=q.ser.map((x,i)=>{const v=pick(q.data[i]);return`<i style="color:${x._c}">${x._t} ${v&&v.value!==undefined?big(v.value)+' $':'–'}</i>`}).join('')+`<i>${t0?'depuis '+szWhen(t0):'enregistrement en cours…'}</i>`+(t0&&q.data[0]&&q.data[0].filter(d=>d.value!==undefined).length<6?'<i style="color:var(--acc)">peu de données : regarde en 1m ou 5m</i>':'');return}
+  if(k==='szd'){const f=szFirst(),t0=szH.first!==null&&(f===null||szH.first<f)?szH.first:f;el2.innerHTML=q.ser.map((x,i)=>{const v=pick(q.data[i]);return`<i style="color:${x._c}">${x._t} ${v&&v.value!==undefined?big(v.value)+' $':'–'}</i>`}).join('')+`<i>${t0?'depuis '+szWhen(t0):'enregistrement en cours…'}</i>`+(t0&&q.data[0]&&q.data[0].filter(d=>d.value!==undefined).length<6?'<i style="color:var(--acc)">peu de données : regarde en 1m ou 5m</i>':'');return}
   {const v=pick(q.data[0]);el2.innerHTML=v&&v.close!==undefined?`<i>O ${big(v.open)}</i><i>H ${big(v.high)}</i><i>B ${big(v.low)}</i><i style="color:${v.close>=v.open?cc.up:cc.dn}">C ${big(v.close)}</i>`:(!oic.ok?'<i>chargement…</i>':'<i>pas de données sur cette période</i>')}}
 function idxOf(t){let lo=0,hi=bars.length-1;while(lo<=hi){const m=(lo+hi)>>1;if(bars[m].time===t)return m;if(bars[m].time<t)lo=m+1;else hi=m-1}return null}
 function crossFrom(src,prm){if(mSync)return;mSync=true;const t=prm&&prm.time,idx=t!=null?idxOf(t):null;
@@ -1055,7 +1077,7 @@ new ResizeObserver(()=>{if(Object.keys(panes).length){const n=Object.keys(panes)
 let lastPsw=-1;setInterval(()=>{const q=Object.values(panes);if(!q.length||training)return;
   const w=Math.max(chart.priceScale('right').width(),...q.map(x=>x.c.priceScale('right').width()));
   if(w&&w!==lastPsw){lastPsw=w;chart.applyOptions({rightPriceScale:{minimumWidth:w}});for(const x of q)x.c.applyOptions({rightPriceScale:{minimumWidth:w}})}},400);
-function mktDraw(){if(training||!bars.length)return;const net=(panes.oi||panes.nl||panes.ns)&&oic.ok?netSeries():[];
+function mktDraw(){if(training||!bars.length)return;szHistNeed();const net=(panes.oi||panes.nl||panes.ns)&&oic.ok?netSeries():[];
   for(const[k,q]of Object.entries(panes)){q.data=k==='szd'?szLines():[toCandles(net,k==='oi'?'v':k)];
     q.ser.forEach((x,i)=>x.setData(q.data[i]));
     if(k!=='szd')q.ser[0].applyOptions({upColor:cc.up,downColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn});
