@@ -1,0 +1,34 @@
+# Robot gratuit : chaque nuit, construit l'historique du « Volume Delta par taille d'ordre »
+# à partir des fichiers publics de trades (Binance perp + spot, OKX, Bybit) de la veille.
+# Plusieurs passages par jour, car chaque plateforme publie son fichier à une heure différente.
+name: Historique Volume Delta
+on:
+  schedule:
+    - cron: "40 1 * * *"
+    - cron: "40 6 * * *"
+    - cron: "40 14 * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Nombre de jours à remplir (en partant d'hier)"
+        default: "10"
+permissions:
+  contents: write
+concurrency:
+  group: szd
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pandas numpy
+      - name: Construire les jours manquants
+        run: |
+          git config user.name "graphview-robot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python tools/szd_build.py --days "${{ github.event.inputs.days || '10' }}" --commit-every 5
