@@ -347,7 +347,7 @@ function closeWS(){clearTimeout(wsTimer);if(ws){ws.onclose=null;ws.onmessage=nul
 function connectWS(){
   closeWS();
   const ch='candle'+TFS[tf][0], id=loadId;
-  let sock;try{sock=new WebSocket('wss://ws.okx.com:8443/ws/v5/business')}catch(e){live(false);wsTimer=setTimeout(()=>id===loadId&&!training&&connectWS(),3000);return}
+  let sock;try{sock=new WebSocket('wss://ws.okx.com/ws/v5/business')}catch(e){live(false);wsTimer=setTimeout(()=>id===loadId&&!training&&connectWS(),3000);return}
   ws=sock;lastMsg=Date.now();
   sock.onopen=()=>{sock.send(JSON.stringify({op:'subscribe',args:[{channel:ch,instId:INST}]}));live(true);lastMsg=Date.now();
     clearInterval(ping);ping=setInterval(()=>ws&&ws.readyState===1&&ws.send('ping'),25000);fillGap(id)};
