@@ -98,6 +98,11 @@ body.training #panes{display:none}body.training #chart{bottom:0}
 .plab b{color:var(--ink);font-weight:600}.plab i{font-style:normal;margin-left:8px}
 .pclose{position:absolute;left:4px;top:2px;z-index:4;width:20px;height:20px;border:0;border-radius:4px;background:none;color:var(--mute);cursor:pointer;font-size:15px;line-height:1;padding:0}
 .pclose:hover{color:var(--ink);background:#1e242b}
+/* poignée en haut de chaque panneau : tirer vers le haut pour l'agrandir, double-clic pour revenir à la taille auto */
+.pgrip{position:absolute;left:0;right:0;top:-4px;height:8px;z-index:5;cursor:ns-resize;touch-action:none}
+.pgrip::after{content:"";position:absolute;left:50%;top:2px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#2b323b;opacity:0;transition:opacity .15s}
+.pane:hover .pgrip::after,.pgrip.drag::after{opacity:1}.pgrip:hover::after,.pgrip.drag::after{background:var(--acc)}
+@media (pointer:coarse){.pgrip{top:-8px;height:16px}.pgrip::after{top:6px;opacity:1}}
 .dmenu{display:flex;flex-direction:column;gap:6px;min-width:250px}.dmenu .btn{text-align:left}
 .dmenu .dsep{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}.dmenu .rng{display:grid;grid-template-columns:150px minmax(80px,1fr) 46px;gap:8px}.dmenu .rng input{min-width:0;width:100%;accent-color:var(--acc)}.dmenu .rng output{white-space:nowrap;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
 .dmenu textarea{font:inherit;font-size:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;resize:vertical;min-height:54px}
@@ -920,7 +925,7 @@ const BNF='https://fapi.binance.com',BNS='https://api.binance.com',BTF={'1m':'1m
 const MDEF=[{k:'oi',name:'Open Interest',src:'Binance perp · BTC'},
   {k:'nl',name:'Positions longues nettes',src:'estimation · BTC'},{k:'ns',name:'Positions courtes nettes',src:'estimation · BTC'},{k:'szd',name:'Volume Delta par taille d\'ordre',src:'historique + direct · Binance + OKX + Bybit'}];
 let mopt=Object.assign({oi:false,nl:false,ns:false,szd:false},load('mkt',{}));delete mopt.cvd;
-const panes={};let oic={pts:[],kl:new Map(),live:null,ok:false},mErr='',mBusy=false,mTimer=null,mSync=false;
+const panes={},paneH=load('paneh',{});let paneSig='';let oic={pts:[],kl:new Map(),live:null,ok:false},mErr='',mBusy=false,mTimer=null,mSync=false;
 const nfr=(v,d=2)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
 function big(v){if(!isFinite(v))return'–';if(v===0)return'0';const a=Math.abs(v),s=v<0?'−':'';return s+(a>=1e9?nfr(a/1e9)+' Md':a>=1e6?nfr(a/1e6)+' M':a>=1e3?nfr(a/1e3)+' K':nfr(a,a<10?3:1))}
 async function bn(url){const c=new AbortController(),tm=setTimeout(()=>c.abort(),12000);
@@ -1032,7 +1037,7 @@ function bzProv(k){return orig=>{const r=orig();if(!r||!r.priceRange)return r;co
   if(bzRaw[k]!==v){bzRaw[k]=v;bzKick()}const m=bzMax();if(!m)return r;const span=m*bzF*bzH(k),mid=(hi+lo)/2;
   return{priceRange:{minValue:mid-span/2,maxValue:mid+span/2},margins:r.margins}}}
 function mkPane(k){const def=MDEF.find(d=>d.k===k),box=document.createElement('div');box.className='pane';box.dataset.k=k;
-  box.innerHTML=`<button class="pclose" title="Masquer" aria-label="Masquer ${def.name}">×</button><div class="plab"><b>${def.name}</b> <span class="mute">${def.src}</span><span class="pv"></span></div><div class="pc"></div>`;
+  box.innerHTML=`<div class="pgrip" title="Tirer vers le haut ou le bas pour changer la taille · double-clic : taille auto"></div><button class="pclose" title="Masquer" aria-label="Masquer ${def.name}">×</button><div class="plab"><b>${def.name}</b> <span class="mute">${def.src}</span><span class="pv"></span></div><div class="pc"></div>`;
   $('panes').appendChild(box);
   const c=LightweightCharts.createChart(box.querySelector('.pc'),{autoSize:true,localization:{locale:'fr-FR',priceFormatter:big,timeFormatter:chart.options().localization.timeFormatter},
     layout:{background:{color:'#0b0e11'},textColor:'#8a929c',fontFamily:'Inter,system-ui,sans-serif',fontSize:11,attributionLogo:false},grid:{vertLines:{color:'#151a20'},horzLines:{color:'#151a20'}},crosshair:{mode:0},
@@ -1046,6 +1051,12 @@ function mkPane(k){const def=MDEF.find(d=>d.k===k),box=document.createElement('d
   if(BZK.includes(k)){const fin=()=>setTimeout(()=>{if(!panes[k]||panes[k].c!==c||c.priceScale('right').options().autoScale)return;const h=box.querySelector('.pc').clientHeight,a=ser[0].coordinateToPrice(0),b=ser[0].coordinateToPrice(h),m=bzMax();
       if(a!=null&&b!=null&&m&&h)bzF=Math.min(50,Math.max(.02,Math.abs(a-b)/h/m));for(const j of BZK)if(panes[j])panes[j].c.priceScale('right').applyOptions({autoScale:true});bzKick()},30);
     box.addEventListener('pointerup',fin);box.addEventListener('touchend',fin,{passive:true});box.addEventListener('dblclick',()=>setTimeout(()=>{if(!panes[k])return;bzF=1;for(const j of BZK)if(panes[j])panes[j].c.priceScale('right').applyOptions({autoScale:true});bzKick()},30))}
+  {const g=box.querySelector('.pgrip');let y0=0,h0=0;
+    g.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();g.setPointerCapture(e.pointerId);g.classList.add('drag');y0=e.clientY;h0=box.offsetHeight});
+    g.addEventListener('pointermove',e=>{if(!g.classList.contains('drag'))return;paneH[k]=Math.round(h0+(y0-e.clientY));paneLayout(k)});
+    const end=e=>{if(!g.classList.contains('drag'))return;g.classList.remove('drag');paneLayout(k);save('paneh',paneH)};
+    g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
+    g.addEventListener('dblclick',e=>{e.stopPropagation();delete paneH[k];save('paneh',paneH);paneLayout()})}
   box.querySelector('.pclose').onclick=()=>{mopt[k]=false;save('mkt',mopt);const cb=document.querySelector(`[data-m="${k}"]`);if(cb)cb.checked=false;mktLayout()};
   panes[k]={c,ser,box,data:[]};}
 ts.subscribeVisibleLogicalRangeChange(r=>{if(!r||mSync)return;mSync=true;for(const q of Object.values(panes))q.c.timeScale().setVisibleLogicalRange(r);mSync=false});
@@ -1066,13 +1077,22 @@ function mktLayout(){const on=MDEF.filter(d=>mopt[d.k]).map(d=>d.k);
   for(const k of on)if(!panes[k])mkPane(k);
   for(const k of on)$('panes').appendChild(panes[k].box); // ordre fixe
   const vis=on.length&&!training;document.body.classList.toggle('panes-on',!!vis);
-  const H=wrap.clientHeight,ph=on.length?Math.max(64,Math.min(170,Math.round(H*(on.length<=2?.2:.15)))):0;
-  wrap.style.setProperty('--pane-h',ph+'px');wrap.style.setProperty('--ph',(ph*on.length)+'px');
+  paneSig='';paneLayout();
   chart.applyOptions({rightPriceScale:{minimumWidth:0}});lastPsw=-1;
   szFeeds(!!panes.szd&&!training);
   if(vis){mktDraw();mktFetch()}dirty=true}
-new ResizeObserver(()=>{if(Object.keys(panes).length){const n=Object.keys(panes).length,H=wrap.clientHeight,ph=Math.max(64,Math.min(170,Math.round(H*(n<=2?.2:.15))));
-  if(wrap.style.getPropertyValue('--pane-h')!==ph+'px'){wrap.style.setProperty('--pane-h',ph+'px');wrap.style.setProperty('--ph',(ph*n)+'px')}}}).observe(wrap);
+/* hauteurs des panneaux : taille auto, ou celle choisie avec la poignée (gardée par indicateur) ;
+   le graphique principal garde toujours au moins 120 px. k = panneau qu'on tire : c'est lui qui s'adapte si la place manque. */
+function paneLayout(k){const on=MDEF.filter(d=>panes[d.k]).map(d=>d.k);if(!on.length){paneSig='';wrap.style.setProperty('--ph','0px');return}
+  const H=wrap.clientHeight,auto=Math.max(64,Math.min(170,Math.round(H*(on.length<=2?.2:.15)))),MIN=48,room=Math.max(MIN*on.length,H-120);
+  const hs={};for(const j of on)hs[j]=Math.max(MIN,paneH[j]||auto);
+  let tot=on.reduce((a,j)=>a+hs[j],0);
+  if(k&&hs[k]!==undefined&&tot>room){hs[k]=Math.max(MIN,hs[k]-(tot-room));paneH[k]=hs[k];tot=on.reduce((a,j)=>a+hs[j],0)}
+  if(tot>room){const f=room/tot;for(const j of on)hs[j]=Math.max(MIN,Math.floor(hs[j]*f));tot=on.reduce((a,j)=>a+hs[j],0)}
+  const sig=H+'|'+on.map(j=>hs[j]).join(',');if(sig===paneSig)return;paneSig=sig;
+  for(const j of on)panes[j].box.style.height=hs[j]+'px';
+  wrap.style.setProperty('--pane-h',auto+'px');wrap.style.setProperty('--ph',tot+'px');if(typeof bzKick==='function')bzKick()}
+new ResizeObserver(()=>{if(Object.keys(panes).length)paneLayout()}).observe(wrap);
 /* même largeur d'échelle de prix partout, pour que les bougies tombent l'une sous l'autre */
 let lastPsw=-1;setInterval(()=>{const q=Object.values(panes);if(!q.length||training)return;
   const w=Math.max(chart.priceScale('right').width(),...q.map(x=>x.c.priceScale('right').width()));
