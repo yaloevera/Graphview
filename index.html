@@ -1042,11 +1042,12 @@ function mkPane(k){const def=MDEF.find(d=>d.k===k),box=document.createElement('d
   const c=LightweightCharts.createChart(box.querySelector('.pc'),{autoSize:true,localization:{locale:'fr-FR',priceFormatter:big,timeFormatter:chart.options().localization.timeFormatter},
     layout:{background:{color:'#0b0e11'},textColor:'#8a929c',fontFamily:'Inter,system-ui,sans-serif',fontSize:11,attributionLogo:false},grid:{vertLines:{color:'#151a20'},horzLines:{color:'#151a20'}},crosshair:{mode:0},
     rightPriceScale:{borderColor:'#232931',scaleMargins:{top:.18,bottom:.08}},timeScale:{visible:false,rightOffset:20},handleScale:{axisPressedMouseMove:{time:false,price:true}}});
-  const pf={type:'custom',formatter:big,minMove:0.01},ser=k==='szd'?SZB.map((b,i)=>{const x=c.addLineSeries({color:b.c,lineWidth:1,priceFormat:pf,priceLineVisible:false,lastValueVisible:true,crosshairMarkerRadius:3});x._t=b.t;x._c=b.c;return x})
+  const pf={type:'custom',formatter:big,minMove:0.01},ser=k==='szd'?SZB.map((b,i)=>{const x=c.addLineSeries(Object.assign({color:b.c,lineWidth:1,priceFormat:pf,priceLineVisible:false,lastValueVisible:true,crosshairMarkerRadius:3},i===1?{priceScaleId:'z10'}:{}));x._t=b.t+(i===1?' (échelle propre)':'');x._c=b.c;return x})
     :[c.addCandlestickSeries(Object.assign({upColor:cc.up,downColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn,borderVisible:false,priceFormat:pf,priceLineVisible:false},BZK.includes(k)?{autoscaleInfoProvider:bzProv(k)}:{}))];
   /* seul un geste de l'utilisateur sur ce panneau fait défiler le graphique principal (pas un simple rechargement des données) */
   let user=0;const act=()=>{user=Date.now()+1500};for(const ev of['pointerdown','pointermove','wheel','touchstart','touchmove'])box.addEventListener(ev,e=>{if(ev!=='pointermove'||e.buttons)act()},{passive:true});
   c.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r||mSync||Date.now()>user)return;mSync=true;const cur=ts.getVisibleLogicalRange();if(!cur||Math.abs(cur.from-r.from)>1e-6||Math.abs(cur.to-r.to)>1e-6)ts.setVisibleLogicalRange(r);for(const q of Object.values(panes))if(q.c!==c)q.c.timeScale().setVisibleLogicalRange(r);mSync=false});
+  if(k==='szd')c.priceScale('z10').applyOptions({scaleMargins:{top:.18,bottom:.08}});
   c.subscribeCrosshairMove(prm=>crossFrom(c,prm));
   if(BZK.includes(k)){const fin=()=>setTimeout(()=>{if(!panes[k]||panes[k].c!==c||c.priceScale('right').options().autoScale)return;const h=box.querySelector('.pc').clientHeight,a=ser[0].coordinateToPrice(0),b=ser[0].coordinateToPrice(h),m=bzMax();
       if(a!=null&&b!=null&&m&&h)bzF=Math.min(50,Math.max(.02,Math.abs(a-b)/h/m));for(const j of BZK)if(panes[j])panes[j].c.priceScale('right').applyOptions({autoScale:true});bzKick()},30);
