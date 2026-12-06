@@ -185,7 +185,7 @@ body.training #panes{display:none}body.training #chart{bottom:0}
   </details>
   <details><summary>Indicateurs marché ▾</summary>
     <div class="menu">
-      <label><input type="checkbox" data-m="cvd"> Volume Delta cumulé</label>
+      <label><input type="checkbox" data-m="cvd"> Volume Delta cumulé (toutes tailles d'ordres)</label>
       <label><input type="checkbox" data-m="oi"> Open Interest (bougies)</label>
       <label><input type="checkbox" data-m="nl"> Positions longues nettes</label>
       <label><input type="checkbox" data-m="ns"> Positions courtes nettes</label>
@@ -804,7 +804,7 @@ $('tol').value=String(opts.tol);$('tol').onchange=()=>{opts.tol=+$('tol').value;
      en nouvelles positions longues si les achats agressifs dominent la tranche de 5 min, sinon en nouvelles courtes ;
      quand l'OI baisse, la baisse est retirée des courtes si les achats dominent (rachats), sinon des longues (ventes). */
 const BNF='https://fapi.binance.com',BNS='https://api.binance.com',BTF={'1m':'1m','5m':'5m','15m':'15m','1H':'1h','4H':'4h','1J':'1d'};
-const MDEF=[{k:'cvd',name:'Volume Delta cumulé',src:'Binance perp + spot'},{k:'oi',name:'Open Interest',src:'Binance perp · BTC'},
+const MDEF=[{k:'cvd',name:'Volume Delta cumulé',src:'toutes tailles d\'ordres · Binance perp + spot (pas le filtre par taille de Hyblock)'},{k:'oi',name:'Open Interest',src:'Binance perp · BTC'},
   {k:'nl',name:'Positions longues nettes',src:'estimation · BTC'},{k:'ns',name:'Positions courtes nettes',src:'estimation · BTC'}];
 let mopt=Object.assign({cvd:false,oi:false,nl:false,ns:false},load('mkt',{}));
 const panes={};let kc={tf:null,perp:new Map(),spot:new Map()},oic={pts:[],kl:new Map(),live:null,ok:false},mErr='',mBusy=false,mTimer=null,mSync=false;
