@@ -189,7 +189,8 @@ body.training #panes{display:none}body.training #chart{bottom:0}
       <label><input type="checkbox" data-m="oi"> Open Interest (bougies)</label>
       <label><input type="checkbox" data-m="nl"> Positions longues nettes</label>
       <label><input type="checkbox" data-m="ns"> Positions courtes nettes</label>
-      <div class="note">Données publiques Binance Futures (BTCUSDT), mises à jour toutes les 30 s. Open Interest et positions nettes : 30 derniers jours, par tranches de 5 min. Les positions nettes sont une estimation (variation de l'Open Interest × sens des ordres agressifs).</div>
+      <label><input type="checkbox" data-m="szd"> Volume Delta par taille d'ordre (en direct)</label>
+      <div class="note">Données publiques Binance Futures (BTCUSDT), mises à jour toutes les 30 s. Open Interest et positions nettes : 30 derniers jours, par tranches de 5 min. Les positions nettes sont une estimation (variation de l'Open Interest × sens des ordres agressifs).<br>Volume Delta par taille d'ordre : ordres agressifs de Binance (perp et spot), OKX et Bybit, classés par montant comme Hyblock. Enregistré seulement pendant que l'appli est ouverte (gardé 7 jours).</div>
     </div>
   </details>
   <details><summary>Bougies ▾</summary>
@@ -805,8 +806,8 @@ $('tol').value=String(opts.tol);$('tol').onchange=()=>{opts.tol=+$('tol').value;
      quand l'OI baisse, la baisse est retirée des courtes si les achats dominent (rachats), sinon des longues (ventes). */
 const BNF='https://fapi.binance.com',BNS='https://api.binance.com',BTF={'1m':'1m','5m':'5m','15m':'15m','1H':'1h','4H':'4h','1J':'1d'};
 const MDEF=[{k:'cvd',name:'Volume Delta cumulé',src:'toutes tailles d\'ordres · Binance perp + spot (pas le filtre par taille de Hyblock)'},{k:'oi',name:'Open Interest',src:'Binance perp · BTC'},
-  {k:'nl',name:'Positions longues nettes',src:'estimation · BTC'},{k:'ns',name:'Positions courtes nettes',src:'estimation · BTC'}];
-let mopt=Object.assign({cvd:false,oi:false,nl:false,ns:false},load('mkt',{}));
+  {k:'nl',name:'Positions longues nettes',src:'estimation · BTC'},{k:'ns',name:'Positions courtes nettes',src:'estimation · BTC'},{k:'szd',name:'Volume Delta par taille d\'ordre',src:'en direct · Binance + OKX + Bybit'}];
+let mopt=Object.assign({cvd:false,oi:false,nl:false,ns:false,szd:false},load('mkt',{}));
 const panes={};let kc={tf:null,perp:new Map(),spot:new Map()},oic={pts:[],kl:new Map(),live:null,ok:false},mErr='',mBusy=false,mTimer=null,mSync=false;
 const nfr=(v,d=2)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
 function big(v){if(!isFinite(v))return'–';const a=Math.abs(v),s=v<0?'−':'';return s+(a>=1e9?nfr(a/1e9)+' Md':a>=1e6?nfr(a/1e6)+' M':a>=1e3?nfr(a/1e3)+' K':nfr(a,a<10?3:1))}
@@ -863,13 +864,52 @@ function cvdLines(){const n=bars.length,A=[],P=[],S=[];let a=0,p=0,s=0,started=f
     started=true;p+=dp||0;s+=ds||0;a=p+s;A.push({time:t,value:a});P.push({time:t,value:p});S.push({time:t,value:s})}
   return[A,P,S]}
 /* ---- panneaux ---- */
+/* ---- Volume Delta par taille d'ordre, en direct ----
+   Chaque ordre agressif (taker) est reconstitué en regroupant ses exécutions de la même milliseconde et du même sens,
+   puis classé selon son montant en dollars, comme le filtre de Hyblock : 100 k$–10 M$, 10 M$ et plus, 10 k$–1 M$
+   (les tranches se chevauchent, comme sur ta capture). Achat agressif = +montant, vente agressive = −montant,
+   cumulé minute par minute. Rien n'existe avant l'ouverture de l'appli : les heures où elle était fermée restent vides. */
+const SZB=[{lo:1e5,hi:1e7,t:'100 k$–10 M$',c:'#f0b90b'},{lo:1e7,hi:Infinity,t:'10 M$ et +',c:'#0ecb81'},{lo:1e4,hi:1e6,t:'10 k$–1 M$',c:'#e6e8ea'}];
+let szd=load('szd',{}),szDirty=false;const szFeedsOn={};
+function szAdd(T,buy,usd){if(!(usd>=1e4))return;const m=Math.floor(T/60000)*60000;let r=szd[m];
+  SZB.forEach((b,i)=>{if(usd>=b.lo&&usd<b.hi){if(!r)r=szd[m]=[0,0,0];r[i]+=buy?usd:-usd;szDirty=true}})}
+const szFirst=()=>{let f=null;for(const k in szd){const v=+k;if(f===null||v<f)f=v}return f};
+const szWhen=ms=>{const d=new Date(ms);return`${pad(d.getDate())} ${MO[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+setInterval(()=>{if(!szDirty)return;szDirty=false;const lim=Date.now()-7*864e5;for(const k in szd)if(+k<lim)delete szd[k];
+  for(const k in szd)szd[k]=szd[k].map(v=>Math.round(v));save('szd',szd)},20000);
+/* un flux par plateforme ; regroupement des exécutions d'un même ordre */
+function szFeed(name,url,sub,parse,pingMsg){const st={ws:null,timer:null,pend:null,flushT:null,last:0,ping:null};
+  const flush=()=>{clearTimeout(st.flushT);if(st.pend){szAdd(st.pend.T,st.pend.buy,st.pend.usd);st.pend=null}};
+  const onTrade=(T,buy,usd)=>{if(st.pend&&st.pend.T===T&&st.pend.buy===buy){st.pend.usd+=usd}else{flush();st.pend={T,buy,usd}}clearTimeout(st.flushT);st.flushT=setTimeout(flush,250)};
+  const open=()=>{if(!szFeedsOn[name])return;let w;try{w=new WebSocket(url)}catch(e){st.timer=setTimeout(open,5000);return}st.ws=w;st.last=Date.now();
+    w.onopen=()=>{if(sub)w.send(JSON.stringify(sub));clearInterval(st.ping);if(pingMsg)st.ping=setInterval(()=>w.readyState===1&&w.send(pingMsg),20000)};
+    w.onmessage=e=>{st.last=Date.now();if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}parse(m,onTrade)};
+    w.onclose=()=>{clearInterval(st.ping);if(st.ws!==w)return;st.ws=null;flush();if(szFeedsOn[name])st.timer=setTimeout(open,3000)}};
+  const close=()=>{clearTimeout(st.timer);clearInterval(st.ping);flush();if(st.ws){const w=st.ws;st.ws=null;try{w.close()}catch(e){}}};
+  setInterval(()=>{if(st.ws&&st.ws.readyState===1&&Date.now()-st.last>60000)st.ws.close()},15000); // flux muet : on relance
+  return{open,close,st}}
+const bnP=(m,on)=>{if(m&&m.e==='aggTrade')on(+m.T,!m.m,(+m.p)*(+m.q))};
+const SZF={
+  'binance-perp':szFeed('binance-perp','wss://fstream.binance.com/market/ws/btcusdt@aggTrade',null,bnP),
+  'binance-spot':szFeed('binance-spot','wss://stream.binance.com:9443/ws/btcusdt@aggTrade',null,bnP),
+  'okx':szFeed('okx','wss://ws.okx.com/ws/v5/public',{op:'subscribe',args:[{channel:'trades',instId:'BTC-USDT-SWAP'}]},(m,on)=>{if(m.data&&m.arg&&m.arg.channel==='trades')for(const r of m.data)on(+r.ts,r.side==='buy',(+r.px)*(+r.sz)*0.01)},'ping'), // 1 contrat = 0,01 BTC
+  'bybit':szFeed('bybit','wss://stream.bybit.com/v5/public/linear',{op:'subscribe',args:['publicTrade.BTCUSDT']},(m,on)=>{if(m.topic==='publicTrade.BTCUSDT'&&Array.isArray(m.data))for(const r of m.data)on(+r.T,r.S==='Buy',(+r.p)*(+r.v))},JSON.stringify({op:'ping'}))};
+function szFeeds(on){for(const[n,f]of Object.entries(SZF)){if(on&&!szFeedsOn[n]){szFeedsOn[n]=true;f.open()}else if(!on&&szFeedsOn[n]){szFeedsOn[n]=false;f.close()}}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;for(const[n,f]of Object.entries(SZF))if(szFeedsOn[n]&&!f.st.ws){clearTimeout(f.st.timer);f.open()}});
+function szLines(){const n=bars.length,out=[[],[],[]],acc=[0,0,0],keys=Object.keys(szd).map(Number).sort((a,b)=>a-b);let j=0;
+  for(let k=0;k<n;k++){const t=bars[k].time,st=(t-TZ)*1000,en=st+period*1000;let any=false;
+    while(j<keys.length&&keys[j]<st)j++;
+    while(j<keys.length&&keys[j]<en){const r=szd[keys[j]];for(let i=0;i<3;i++)acc[i]+=r[i];any=true;j++}
+    for(let i=0;i<3;i++)out[i].push(any?{time:t,value:acc[i]}:{time:t})}
+  return out}
+setInterval(()=>{if(panes.szd&&!training&&!document.hidden){const q=panes.szd;q.data=szLines();q.ser.forEach((x,i)=>x.setData(q.data[i]));legend('szd',null)}},2000);
 function mkPane(k){const def=MDEF.find(d=>d.k===k),box=document.createElement('div');box.className='pane';box.dataset.k=k;
   box.innerHTML=`<button class="pclose" title="Masquer" aria-label="Masquer ${def.name}">×</button><div class="plab"><b>${def.name}</b> <span class="mute">${def.src}</span><span class="pv"></span></div><div class="pc"></div>`;
   $('panes').appendChild(box);
   const c=LightweightCharts.createChart(box.querySelector('.pc'),{autoSize:true,localization:{locale:'fr-FR',priceFormatter:big,timeFormatter:chart.options().localization.timeFormatter},
     layout:{background:{color:'#0b0e11'},textColor:'#8a929c',fontFamily:'Inter,system-ui,sans-serif',fontSize:11,attributionLogo:false},grid:{vertLines:{color:'#151a20'},horzLines:{color:'#151a20'}},crosshair:{mode:0},
     rightPriceScale:{borderColor:'#232931',scaleMargins:{top:.18,bottom:.08}},timeScale:{visible:false,rightOffset:20},handleScale:{axisPressedMouseMove:{time:false,price:true}}});
-  const pf={type:'custom',formatter:big,minMove:0.01},ser=k==='cvd'?[['#e6e8ea','Agrégé'],['#f0b90b','Perp'],['#0ecb81','Spot']].map(([col,t])=>{const x=c.addLineSeries({color:col,lineWidth:1,priceFormat:pf,priceLineVisible:false,lastValueVisible:t!=='Spot',crosshairMarkerRadius:3,priceScaleId:t==='Spot'?'spot':'right'});if(t==='Spot')c.priceScale('spot').applyOptions({scaleMargins:{top:.18,bottom:.08}}); /* le spot, bien plus petit, a sa propre échelle (sinon les courbes sont écrasées) */x._t=t;x._c=col;return x})
+  const pf={type:'custom',formatter:big,minMove:0.01},ser=k==='szd'?SZB.map((b,i)=>{const x=c.addLineSeries({color:b.c,lineWidth:1,priceFormat:pf,priceLineVisible:false,lastValueVisible:i===0,crosshairMarkerRadius:3,priceScaleId:i?'z'+i:'right'});if(i)c.priceScale('z'+i).applyOptions({scaleMargins:{top:.18,bottom:.08}});x._t=b.t;x._c=b.c;return x}):k==='cvd'?[['#e6e8ea','Agrégé'],['#f0b90b','Perp'],['#0ecb81','Spot']].map(([col,t])=>{const x=c.addLineSeries({color:col,lineWidth:1,priceFormat:pf,priceLineVisible:false,lastValueVisible:t!=='Spot',crosshairMarkerRadius:3,priceScaleId:t==='Spot'?'spot':'right'});if(t==='Spot')c.priceScale('spot').applyOptions({scaleMargins:{top:.18,bottom:.08}}); /* le spot, bien plus petit, a sa propre échelle (sinon les courbes sont écrasées) */x._t=t;x._c=col;return x})
     :[c.addCandlestickSeries({upColor:cc.up,downColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn,borderVisible:false,priceFormat:pf,priceLineVisible:false})];
   /* seul un geste de l'utilisateur sur ce panneau fait défiler le graphique principal (pas un simple rechargement des données) */
   let user=0;const act=()=>{user=Date.now()+1500};for(const ev of['pointerdown','pointermove','wheel','touchstart','touchmove'])box.addEventListener(ev,e=>{if(ev!=='pointermove'||e.buttons)act()},{passive:true});
@@ -880,8 +920,9 @@ function mkPane(k){const def=MDEF.find(d=>d.k===k),box=document.createElement('d
 ts.subscribeVisibleLogicalRangeChange(r=>{if(!r||mSync)return;mSync=true;for(const q of Object.values(panes))q.c.timeScale().setVisibleLogicalRange(r);mSync=false});
 /* légendes : valeurs sous le réticule, sinon les dernières */
 function legend(k,idx){const q=panes[k];if(!q)return;const el2=q.box.querySelector('.pv');
-  if(mErr){el2.innerHTML=`<i style="color:var(--dn)">${mErr}</i>`;return}
+  if(mErr&&k!=='szd'){el2.innerHTML=`<i style="color:var(--dn)">${mErr}</i>`;return}
   const pick=arr=>{if(!arr||!arr.length)return null;if(idx==null){for(let i=arr.length-1;i>=0;i--)if(arr[i].value!==undefined||arr[i].close!==undefined)return arr[i];return null}return arr[idx]||null};
+  if(k==='szd'){const t0=szFirst();el2.innerHTML=q.ser.map((x,i)=>{const v=pick(q.data[i]);return`<i style="color:${x._c}">${x._t} ${v&&v.value!==undefined?big(v.value)+' $':'–'}</i>`}).join('')+`<i>${t0?'depuis '+szWhen(t0):'enregistrement en cours…'}</i>`;return}
   if(k==='cvd'){el2.innerHTML=q.ser.map((x,i)=>{const v=pick(q.data[i]);return`<i style="color:${x._c}">${x._t} ${v&&v.value!==undefined?big(v.value)+' $':'–'}</i>`}).join('')}
   else{const v=pick(q.data[0]);el2.innerHTML=v&&v.close!==undefined?`<i>O ${big(v.open)}</i><i>H ${big(v.high)}</i><i>B ${big(v.low)}</i><i style="color:${v.close>=v.open?cc.up:cc.dn}">C ${big(v.close)}</i>`:(k!=='cvd'&&!oic.ok?'<i>chargement…</i>':'<i>pas de données sur cette période</i>')}}
 function idxOf(t){let lo=0,hi=bars.length-1;while(lo<=hi){const m=(lo+hi)>>1;if(bars[m].time===t)return m;if(bars[m].time<t)lo=m+1;else hi=m-1}return null}
@@ -898,6 +939,7 @@ function mktLayout(){const on=MDEF.filter(d=>mopt[d.k]).map(d=>d.k);
   const H=wrap.clientHeight,ph=on.length?Math.max(64,Math.min(170,Math.round(H*(on.length<=2?.2:.15)))):0;
   wrap.style.setProperty('--pane-h',ph+'px');wrap.style.setProperty('--ph',(ph*on.length)+'px');
   chart.applyOptions({rightPriceScale:{minimumWidth:0}});lastPsw=-1;
+  szFeeds(!!panes.szd&&!training);
   if(vis){mktDraw();mktFetch()}dirty=true}
 new ResizeObserver(()=>{if(Object.keys(panes).length){const n=Object.keys(panes).length,H=wrap.clientHeight,ph=Math.max(64,Math.min(170,Math.round(H*(n<=2?.2:.15))));
   if(wrap.style.getPropertyValue('--pane-h')!==ph+'px'){wrap.style.setProperty('--pane-h',ph+'px');wrap.style.setProperty('--ph',(ph*n)+'px')}}}).observe(wrap);
@@ -906,13 +948,13 @@ let lastPsw=-1;setInterval(()=>{const q=Object.values(panes);if(!q.length||train
   const w=Math.max(chart.priceScale('right').width(),...q.map(x=>x.c.priceScale('right').width()));
   if(w&&w!==lastPsw){lastPsw=w;chart.applyOptions({rightPriceScale:{minimumWidth:w}});for(const x of q)x.c.applyOptions({rightPriceScale:{minimumWidth:w}})}},400);
 function mktDraw(){if(training||!bars.length)return;const net=(panes.oi||panes.nl||panes.ns)&&oic.ok?netSeries():[];
-  for(const[k,q]of Object.entries(panes)){q.data=k==='cvd'?cvdLines():[toCandles(net,k==='oi'?'v':k)];
+  for(const[k,q]of Object.entries(panes)){q.data=k==='szd'?szLines():k==='cvd'?cvdLines():[toCandles(net,k==='oi'?'v':k)];
     q.ser.forEach((x,i)=>x.setData(q.data[i]));
-    if(k!=='cvd')q.ser[0].applyOptions({upColor:cc.up,downColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn});
+    if(k!=='cvd'&&k!=='szd')q.ser[0].applyOptions({upColor:cc.up,downColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn});
     legend(k,null)}
   const r=ts.getVisibleLogicalRange();if(r){mSync=true;for(const q of Object.values(panes))q.c.timeScale().setVisibleLogicalRange(r);mSync=false}}
 async function mktFetch(){if(mBusy||training||!bars.length||!Object.keys(panes).length)return;mBusy=true;const id=loadId;
-  try{const jobs=[];if(panes.cvd)jobs.push(loadCVD(id));if(panes.oi||panes.nl||panes.ns)jobs.push(loadOI());await Promise.all(jobs);mErr=''}
+  try{const jobs=[];if(panes.cvd)jobs.push(loadCVD(id));if(!panes.cvd&&!panes.oi&&!panes.nl&&!panes.ns){mBusy=false;return}if(panes.oi||panes.nl||panes.ns)jobs.push(loadOI());await Promise.all(jobs);mErr=''}
   catch(e){mErr='Données Binance indisponibles ('+e.message+'), nouvel essai dans 30 s'}
   finally{mBusy=false}
   if(id===loadId)mktDraw()}
