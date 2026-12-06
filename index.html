@@ -83,6 +83,17 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 #tCount{color:var(--mute)}
 kbd{background:#2b3139;border-radius:3px;padding:0 5px;color:var(--ink)}
 .mob,.mobtxt,#tools .mob{display:none}
+/* panneaux d'indicateurs de marché sous le graphique */
+#panes{position:absolute;left:0;right:0;bottom:0;display:none;flex-direction:column;z-index:2;background:var(--bg)}
+body.panes-on #panes{display:flex}body.panes-on #chart{bottom:var(--ph,0px)}
+body.training #panes{display:none}body.training #chart{bottom:0}
+.pane{position:relative;flex:none;height:var(--pane-h,120px);border-top:1px solid var(--line)}
+.pane .pc{position:absolute;inset:0}
+.plab{position:absolute;left:28px;top:4px;z-index:3;font-size:11px;color:var(--mute);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 110px)}
+.plab b{color:var(--ink);font-weight:600}.plab i{font-style:normal;margin-left:8px}
+.pclose{position:absolute;left:4px;top:2px;z-index:4;width:20px;height:20px;border:0;border-radius:4px;background:none;color:var(--mute);cursor:pointer;font-size:15px;line-height:1;padding:0}
+.pclose:hover{color:var(--ink);background:#1e242b}
+.menu .note{color:var(--mute);font-size:11.5px;line-height:1.45;margin-top:6px;max-width:300px}
 .hbar{display:contents}
 /* ---------- téléphone et tablette (portrait, et paysage au doigt) ---------- */
 @media (max-width:700px),(pointer:coarse) and (max-height:500px){
@@ -172,6 +183,15 @@ kbd{background:#2b3139;border-radius:3px;padding:0 5px;color:var(--ink)}
         <select id="len"><option value="3">3</option><option value="5">5</option><option value="8">8</option><option value="12">12</option></select></label>
     </div>
   </details>
+  <details><summary>Indicateurs marché ▾</summary>
+    <div class="menu">
+      <label><input type="checkbox" data-m="cvd"> Volume Delta cumulé</label>
+      <label><input type="checkbox" data-m="oi"> Open Interest (bougies)</label>
+      <label><input type="checkbox" data-m="nl"> Positions longues nettes</label>
+      <label><input type="checkbox" data-m="ns"> Positions courtes nettes</label>
+      <div class="note">Données publiques Binance Futures (BTCUSDT), mises à jour toutes les 30 s. Open Interest et positions nettes : 30 derniers jours, par tranches de 5 min. Les positions nettes sont une estimation (variation de l'Open Interest × sens des ordres agressifs).</div>
+    </div>
+  </details>
   <details><summary>Bougies ▾</summary>
     <div class="menu">
       <label><input type="color" id="cUp"> Bougie haussière</label>
@@ -220,7 +240,7 @@ kbd{background:#2b3139;border-radius:3px;padding:0 5px;color:var(--ink)}
     <button id="colBtn" class="mob" title="Couleur des dessins" aria-label="Couleur des dessins" aria-haspopup="true" aria-expanded="false"><i></i></button>
     <div class="cols" id="cols"></div>
   </aside>
-  <div id="wrap"><div id="chart"></div><canvas id="ov"></canvas><div id="msg" role="status" aria-live="polite">Chargement des bougies…</div>
+  <div id="wrap"><div id="chart"></div><canvas id="ov"></canvas><div id="msg" role="status" aria-live="polite">Chargement des bougies…</div><div id="panes"></div>
     <div id="train">
       <div class="trow"><button class="btn" id="tPrev">◀</button><b id="tName"></b><button class="btn" id="tNext">▶</button><button class="btn" id="tRand" title="Une date et une unité de temps au hasard">Aléatoire</button><span id="tCount"></span></div>
       <div class="trow"><span class="mute">Marquer :</span>
@@ -281,7 +301,7 @@ const merge=a=>{const m=new Map();for(const b of a)m.set(b.time,b);return [...m.
 const volOf=b=>({time:b.time,value:b.volume,color:b.close>=b.open?'rgba(14,203,129,.3)':'rgba(246,70,93,.3)'});
 function setData(keep){
   const r=keep?ts.getVisibleLogicalRange():null;
-  cs.setData(bars);vs.setData(bars.map(volOf));computeSMC();dirty=true;
+  cs.setData(bars);vs.setData(bars.map(volOf));computeSMC();dirty=true;mktSoon();
   if(r&&keep!==true)ts.setVisibleLogicalRange({from:r.from+keep,to:r.to+keep});
 }
 async function loadTF(){
@@ -355,7 +375,7 @@ function onBar(b){
   if(!isFinite(b.time)||!isFinite(b.close))return;
   if(b.time-last.time>period){fillGap(loadId);return} // bougies manquées : on comble d'abord le trou
   const isNew=b.time>last.time; if(isNew)bars.push(b);else bars[bars.length-1]=b;
-  cs.update(b);vs.update(volOf(b));showPx(b.close);if(isNew)computeSMC();dirty=true;
+  cs.update(b);vs.update(volOf(b));showPx(b.close);if(isNew){computeSMC();mktSoon()}dirty=true;
 }
 let open24=null;
 function showPx(p){if(training||!isFinite(p))return;$('px').textContent=fmt(p);document.title=fmt(p)+' · BTC/USDT';
@@ -774,6 +794,133 @@ $('fvgMin').value=String(opts.fvgMin);$('fvgMin').onchange=()=>{opts.fvgMin=+$('
 $('obs').value=String(opts.obs);$('obs').onchange=()=>{opts.obs=+$('obs').value;save('opts2',opts);computeSMC()};
 $('tol').value=String(opts.tol);$('tol').onchange=()=>{opts.tol=+$('tol').value;save('opts2',opts);computeSMC()};
 
+/* ---------- indicateurs de marché : Volume Delta, Open Interest, positions nettes ----------
+   Source : API publique et gratuite de Binance Futures (BTCUSDT), la même que Coinglass utilise pour « Binance BTCUSDT ».
+   Les statistiques équivalentes d'OKX refusent les requêtes venant d'un navigateur ; les bougies restent celles d'OKX.
+   - Volume Delta cumulé : somme, bougie après bougie, de (achats agressifs − ventes agressives) en dollars,
+     pour le perpétuel, le spot, et les deux additionnés (« agrégé »). Départ à 0 sur la première bougie chargée.
+   - Open Interest : relevés de Binance toutes les 5 min (30 derniers jours), regroupés en bougies de l'unité de temps.
+   - Positions longues / courtes nettes : estimation à partir de ces mêmes relevés. Quand l'OI monte, la hausse est comptée
+     en nouvelles positions longues si les achats agressifs dominent la tranche de 5 min, sinon en nouvelles courtes ;
+     quand l'OI baisse, la baisse est retirée des courtes si les achats dominent (rachats), sinon des longues (ventes). */
+const BNF='https://fapi.binance.com',BNS='https://api.binance.com',BTF={'1m':'1m','5m':'5m','15m':'15m','1H':'1h','4H':'4h','1J':'1d'};
+const MDEF=[{k:'cvd',name:'Volume Delta cumulé',src:'Binance perp + spot'},{k:'oi',name:'Open Interest',src:'Binance perp · BTC'},
+  {k:'nl',name:'Positions longues nettes',src:'estimation · BTC'},{k:'ns',name:'Positions courtes nettes',src:'estimation · BTC'}];
+let mopt=Object.assign({cvd:false,oi:false,nl:false,ns:false},load('mkt',{}));
+const panes={};let kc={tf:null,perp:new Map(),spot:new Map()},oic={pts:[],kl:new Map(),live:null,ok:false},mErr='',mBusy=false,mTimer=null,mSync=false;
+const nfr=(v,d=2)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+function big(v){if(!isFinite(v))return'–';const a=Math.abs(v),s=v<0?'−':'';return s+(a>=1e9?nfr(a/1e9)+' Md':a>=1e6?nfr(a/1e6)+' M':a>=1e3?nfr(a/1e3)+' K':nfr(a,a<10?3:1))}
+async function bn(url){const c=new AbortController(),tm=setTimeout(()=>c.abort(),12000);
+  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}
+  catch(e){throw new Error(e.name==='AbortError'?'Binance ne répond pas':e.message==='Failed to fetch'?'Binance injoignable':e.message)}finally{clearTimeout(tm)}}
+/* bougies Binance (perp ou spot) entre deux dates, page par page */
+async function bnKlines(spot,itv,from,to,ms){const lim=spot?1000:1500,out=[];let st=from;
+  for(let k=0;k<40&&st<to;k++){const d=await bn(`${spot?BNS+'/api/v3':BNF+'/fapi/v1'}/klines?symbol=BTCUSDT&interval=${itv}&startTime=${st}&endTime=${to}&limit=${lim}`);
+    if(!Array.isArray(d)||!d.length)break;out.push(...d);const last=+d[d.length-1][0];if(d.length<lim)break;st=last+ms}
+  return out}
+const deltaQ=r=>2*(+r[10])-(+r[7]); // achats agressifs − ventes agressives, en dollars
+async function loadCVD(id){
+  if(!bars.length)return;const itv=BTF[tf],ms=period*1000,first=(bars[0].time-TZ)*1000,now=Date.now();
+  if(kc.tf!==tf)kc={tf,perp:new Map(),spot:new Map()};
+  const keys=kc.perp.size?[...kc.perp.keys()]:null,have=keys&&Math.min(...keys),top=keys&&Math.max(...keys);
+  const jobs=[];
+  if(!keys)jobs.push([first,now]);else{if(first<have)jobs.push([first,have-ms]);jobs.push([top-ms,now])} // plus ancien si besoin, puis la fin (bougie en cours)
+  for(const[a,b]of jobs){const[p,sp]=await Promise.all([bnKlines(false,itv,a,b,ms),bnKlines(true,itv,a,b,ms)]);if(id!==loadId||kc.tf!==tf)return;
+    for(const r of p)kc.perp.set(+r[0],deltaQ(r));for(const r of sp)kc.spot.set(+r[0],deltaQ(r))}
+}
+/* relevés d'Open Interest toutes les 5 min (30 jours max chez Binance) et bougies 5 min du perp pour le sens des ordres */
+async function loadOI(){
+  const now=Date.now(),FIVE=300000,from=now-29.5*864e5;
+  if(!oic.ok){const wins=[];for(let a=from;a<now;a+=500*FIVE)wins.push([a,Math.min(now,a+500*FIVE-1)]);
+    const pts=[];for(let k=0;k<wins.length;k+=6){const res=await Promise.all(wins.slice(k,k+6).map(([a,b])=>bn(`${BNF}/futures/data/openInterestHist?symbol=BTCUSDT&period=5m&startTime=${a}&endTime=${b}&limit=500`)));for(const d of res)if(Array.isArray(d))pts.push(...d)}
+    const kl=await bnKlines(false,'5m',from-FIVE,now,FIVE);
+    oic.pts=[];const seen=new Set();for(const r of pts.sort((a,b)=>a.timestamp-b.timestamp)){if(seen.has(r.timestamp))continue;seen.add(r.timestamp);oic.pts.push({t:+r.timestamp,v:+r.sumOpenInterest})}
+    oic.kl=new Map(kl.map(r=>[+r[0],r]));oic.ok=oic.pts.length>1}
+  else{const[d,kl]=await Promise.all([bn(`${BNF}/futures/data/openInterestHist?symbol=BTCUSDT&period=5m&limit=6`),bnKlines(false,'5m',now-4*FIVE,now,FIVE)]);
+    const lastT=oic.pts[oic.pts.length-1].t;for(const r of d)if(+r.timestamp>lastT)oic.pts.push({t:+r.timestamp,v:+r.sumOpenInterest});
+    for(const r of kl)oic.kl.set(+r[0],r);while(oic.pts.length&&oic.pts[0].t<now-30*864e5)oic.pts.shift()}
+  try{const o=await bn(`${BNF}/fapi/v1/openInterest?symbol=BTCUSDT`);oic.live={t:+o.time,v:+o.openInterest}}catch(e){oic.live=null}
+}
+/* positions nettes : cumul sur les relevés (voir l'explication en tête de section) */
+function netSeries(){const P=oic.pts.slice();if(oic.live&&P.length&&oic.live.t>P[P.length-1].t)P.push(oic.live);
+  const out=[];let nl=0,ns=0;
+  for(let i=0;i<P.length;i++){if(i){const d=P[i].v-P[i-1].v,k=oic.kl.get(Math.floor(P[i-1].t/300000)*300000);
+      let buy;if(k){const dq=2*(+k[9])-(+k[5]);buy=dq!==0?dq>0:+k[4]>=+k[1]}else buy=null;
+      if(buy!==null){if(d>0){if(buy)nl+=d;else ns+=d}else if(d<0){if(buy)ns+=d;else nl+=d}}}
+    out.push({t:P[i].t,v:P[i].v,nl,ns})}
+  return out}
+/* range des relevés dans les bougies : un relevé à l'instant t appartient à la bougie qui se termine à t ou après */
+function toCandles(pts,key){const n=bars.length,res=new Array(n);let j=0,prev=null;
+  for(let k=0;k<n;k++){const st=(bars[k].time-TZ)*1000,en=st+period*1000;
+    while(j<pts.length&&pts[j].t<=st){prev=pts[j][key];j++}
+    let o=prev,h=-Infinity,l=Infinity,c=null;
+    while(j<pts.length&&pts[j].t<=en){const v=pts[j][key];if(o===null)o=v;c=v;h=Math.max(h,v);l=Math.min(l,v);prev=v;j++}
+    res[k]=c===null?{time:bars[k].time}:{time:bars[k].time,open:o,high:Math.max(h,o),low:Math.min(l,o),close:c}}
+  return res}
+function cvdLines(){const n=bars.length,A=[],P=[],S=[];let a=0,p=0,s=0,started=false;
+  for(let k=0;k<n;k++){const t=bars[k].time,key=(t-TZ)*1000,dp=kc.perp.get(key),ds=kc.spot.get(key);
+    if(dp===undefined&&ds===undefined){A.push({time:t});P.push({time:t});S.push({time:t});continue}
+    started=true;p+=dp||0;s+=ds||0;a=p+s;A.push({time:t,value:a});P.push({time:t,value:p});S.push({time:t,value:s})}
+  return[A,P,S]}
+/* ---- panneaux ---- */
+function mkPane(k){const def=MDEF.find(d=>d.k===k),box=document.createElement('div');box.className='pane';box.dataset.k=k;
+  box.innerHTML=`<button class="pclose" title="Masquer" aria-label="Masquer ${def.name}">×</button><div class="plab"><b>${def.name}</b> <span class="mute">${def.src}</span><span class="pv"></span></div><div class="pc"></div>`;
+  $('panes').appendChild(box);
+  const c=LightweightCharts.createChart(box.querySelector('.pc'),{autoSize:true,localization:{locale:'fr-FR',priceFormatter:big,timeFormatter:chart.options().localization.timeFormatter},
+    layout:{background:{color:'#0b0e11'},textColor:'#8a929c',fontFamily:'Inter,system-ui,sans-serif',fontSize:11,attributionLogo:false},grid:{vertLines:{color:'#151a20'},horzLines:{color:'#151a20'}},crosshair:{mode:0},
+    rightPriceScale:{borderColor:'#232931',scaleMargins:{top:.18,bottom:.08}},timeScale:{visible:false,rightOffset:20},handleScale:{axisPressedMouseMove:{time:false,price:true}}});
+  const pf={type:'custom',formatter:big,minMove:0.01},ser=k==='cvd'?[['#e6e8ea','Agrégé'],['#f0b90b','Perp'],['#0ecb81','Spot']].map(([col,t])=>{const x=c.addLineSeries({color:col,lineWidth:1,priceFormat:pf,priceLineVisible:false,lastValueVisible:true,crosshairMarkerRadius:3});x._t=t;x._c=col;return x})
+    :[c.addCandlestickSeries({upColor:cc.up,downColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn,borderVisible:false,priceFormat:pf,priceLineVisible:false})];
+  /* seul un geste de l'utilisateur sur ce panneau fait défiler le graphique principal (pas un simple rechargement des données) */
+  let user=0;const act=()=>{user=Date.now()+1500};for(const ev of['pointerdown','pointermove','wheel','touchstart','touchmove'])box.addEventListener(ev,e=>{if(ev!=='pointermove'||e.buttons)act()},{passive:true});
+  c.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r||mSync||Date.now()>user)return;mSync=true;const cur=ts.getVisibleLogicalRange();if(!cur||Math.abs(cur.from-r.from)>1e-6||Math.abs(cur.to-r.to)>1e-6)ts.setVisibleLogicalRange(r);for(const q of Object.values(panes))if(q.c!==c)q.c.timeScale().setVisibleLogicalRange(r);mSync=false});
+  c.subscribeCrosshairMove(prm=>crossFrom(c,prm));
+  box.querySelector('.pclose').onclick=()=>{mopt[k]=false;save('mkt',mopt);const cb=document.querySelector(`[data-m="${k}"]`);if(cb)cb.checked=false;mktLayout()};
+  panes[k]={c,ser,box,data:[]};}
+ts.subscribeVisibleLogicalRangeChange(r=>{if(!r||mSync)return;mSync=true;for(const q of Object.values(panes))q.c.timeScale().setVisibleLogicalRange(r);mSync=false});
+/* légendes : valeurs sous le réticule, sinon les dernières */
+function legend(k,idx){const q=panes[k];if(!q)return;const el2=q.box.querySelector('.pv');
+  if(mErr){el2.innerHTML=`<i style="color:var(--dn)">${mErr}</i>`;return}
+  const pick=arr=>{if(!arr||!arr.length)return null;if(idx==null){for(let i=arr.length-1;i>=0;i--)if(arr[i].value!==undefined||arr[i].close!==undefined)return arr[i];return null}return arr[idx]||null};
+  if(k==='cvd'){el2.innerHTML=q.ser.map((x,i)=>{const v=pick(q.data[i]);return`<i style="color:${x._c}">${x._t} ${v&&v.value!==undefined?big(v.value)+' $':'–'}</i>`}).join('')}
+  else{const v=pick(q.data[0]);el2.innerHTML=v&&v.close!==undefined?`<i>O ${big(v.open)}</i><i>H ${big(v.high)}</i><i>B ${big(v.low)}</i><i style="color:${v.close>=v.open?cc.up:cc.dn}">C ${big(v.close)}</i>`:(k!=='cvd'&&!oic.ok?'<i>chargement…</i>':'<i>pas de données sur cette période</i>')}}
+function idxOf(t){let lo=0,hi=bars.length-1;while(lo<=hi){const m=(lo+hi)>>1;if(bars[m].time===t)return m;if(bars[m].time<t)lo=m+1;else hi=m-1}return null}
+function crossFrom(src,prm){if(mSync)return;mSync=true;const t=prm&&prm.time,idx=t!=null?idxOf(t):null;
+  try{for(const[k,q]of Object.entries(panes)){if(q.c!==src){const d=idx!=null?q.data[0]&&q.data[0][idx]:null,v=d&&(d.value!==undefined?d.value:d.close);
+      if(v!==undefined&&v!==null&&t!=null)q.c.setCrosshairPosition(v,t,q.ser[0]);else q.c.clearCrosshairPosition()}legend(k,idx)}
+    if(src!==chart){if(idx!=null)chart.setCrosshairPosition(bars[idx].close,t,cs);else chart.clearCrosshairPosition()}}finally{mSync=false}}
+chart.subscribeCrosshairMove(prm=>crossFrom(chart,prm));
+function mktLayout(){const on=MDEF.filter(d=>mopt[d.k]).map(d=>d.k);
+  for(const k of Object.keys(panes))if(!on.includes(k)){panes[k].c.remove();panes[k].box.remove();delete panes[k]}
+  for(const k of on)if(!panes[k])mkPane(k);
+  for(const k of on)$('panes').appendChild(panes[k].box); // ordre fixe
+  const vis=on.length&&!training;document.body.classList.toggle('panes-on',!!vis);
+  const H=wrap.clientHeight,ph=on.length?Math.max(64,Math.min(170,Math.round(H*(on.length<=2?.2:.15)))):0;
+  wrap.style.setProperty('--pane-h',ph+'px');wrap.style.setProperty('--ph',(ph*on.length)+'px');
+  chart.applyOptions({rightPriceScale:{minimumWidth:0}});lastPsw=-1;
+  if(vis){mktDraw();mktFetch()}dirty=true}
+new ResizeObserver(()=>{if(Object.keys(panes).length){const n=Object.keys(panes).length,H=wrap.clientHeight,ph=Math.max(64,Math.min(170,Math.round(H*(n<=2?.2:.15))));
+  if(wrap.style.getPropertyValue('--pane-h')!==ph+'px'){wrap.style.setProperty('--pane-h',ph+'px');wrap.style.setProperty('--ph',(ph*n)+'px')}}}).observe(wrap);
+/* même largeur d'échelle de prix partout, pour que les bougies tombent l'une sous l'autre */
+let lastPsw=-1;setInterval(()=>{const q=Object.values(panes);if(!q.length||training)return;
+  const w=Math.max(chart.priceScale('right').width(),...q.map(x=>x.c.priceScale('right').width()));
+  if(w&&w!==lastPsw){lastPsw=w;chart.applyOptions({rightPriceScale:{minimumWidth:w}});for(const x of q)x.c.applyOptions({rightPriceScale:{minimumWidth:w}})}},400);
+function mktDraw(){if(training||!bars.length)return;const net=(panes.oi||panes.nl||panes.ns)&&oic.ok?netSeries():[];
+  for(const[k,q]of Object.entries(panes)){q.data=k==='cvd'?cvdLines():[toCandles(net,k==='oi'?'v':k)];
+    q.ser.forEach((x,i)=>x.setData(q.data[i]));
+    if(k!=='cvd')q.ser[0].applyOptions({upColor:cc.up,downColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn});
+    legend(k,null)}
+  const r=ts.getVisibleLogicalRange();if(r){mSync=true;for(const q of Object.values(panes))q.c.timeScale().setVisibleLogicalRange(r);mSync=false}}
+async function mktFetch(){if(mBusy||training||!bars.length||!Object.keys(panes).length)return;mBusy=true;const id=loadId;
+  try{const jobs=[];if(panes.cvd)jobs.push(loadCVD(id));if(panes.oi||panes.nl||panes.ns)jobs.push(loadOI());await Promise.all(jobs);mErr=''}
+  catch(e){mErr='Données Binance indisponibles ('+e.message+'), nouvel essai dans 30 s'}
+  finally{mBusy=false}
+  if(id===loadId)mktDraw()}
+function mktSoon(){if(!Object.keys(panes).length||training)return;clearTimeout(mTimer);mTimer=setTimeout(()=>{mktDraw();if(!kc.perp.size||kc.tf!==tf||(bars.length&&(bars[0].time-TZ)*1000<Math.min(...kc.perp.keys())))mktFetch()},400)}
+setInterval(()=>{if(!document.hidden)mktFetch()},30000);
+document.querySelectorAll('[data-m]').forEach(cb=>{cb.checked=!!mopt[cb.dataset.m];cb.onchange=()=>{mopt[cb.dataset.m]=cb.checked;save('mkt',mopt);mktLayout()}});
+mktLayout();
+
 /* ---------- mode entraînement ---------- */
 $('tCmp').addEventListener('change',()=>computeSMC());
 const tro=new ResizeObserver(()=>wrap.style.setProperty('--th',$('train').offsetHeight+'px'));tro.observe($('train'));
@@ -804,7 +951,7 @@ async function loadSit(){
   }catch(e){$('msg').textContent='Erreur OKX : '+e.message}
 }
 function enterTraining(on){
-  training=on;document.body.classList.toggle('training',on);$('trainBtn').classList.toggle('on',on);
+  training=on;document.body.classList.toggle('training',on);$('trainBtn').classList.toggle('on',on);mktLayout();
   if(on){mainDrawings=drawings;closeWS();$('live').className='';$('live').lastChild.textContent='Entraînement';$('px').textContent='—';document.title='SMC Chart BTC';countMarks();loadSit()}
   else{drawings=mainDrawings||load('drawings',[]);hist=[];fut=[];sel=-1;tf=load('tf','15m');period=TFS[tf][1];paintTF();bars=[];cs.setData([]);vs.setData([]);loadTF();stats()}
 }
