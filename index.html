@@ -810,7 +810,7 @@ const MDEF=[{k:'cvd',name:'Volume Delta cumulé',src:'toutes tailles d\'ordres �
 let mopt=Object.assign({cvd:false,oi:false,nl:false,ns:false,szd:false},load('mkt',{}));
 const panes={};let kc={tf:null,perp:new Map(),spot:new Map()},oic={pts:[],kl:new Map(),live:null,ok:false},mErr='',mBusy=false,mTimer=null,mSync=false;
 const nfr=(v,d=2)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
-function big(v){if(!isFinite(v))return'–';const a=Math.abs(v),s=v<0?'−':'';return s+(a>=1e9?nfr(a/1e9)+' Md':a>=1e6?nfr(a/1e6)+' M':a>=1e3?nfr(a/1e3)+' K':nfr(a,a<10?3:1))}
+function big(v){if(!isFinite(v))return'–';if(v===0)return'0';const a=Math.abs(v),s=v<0?'−':'';return s+(a>=1e9?nfr(a/1e9)+' Md':a>=1e6?nfr(a/1e6)+' M':a>=1e3?nfr(a/1e3)+' K':nfr(a,a<10?3:1))}
 async function bn(url){const c=new AbortController(),tm=setTimeout(()=>c.abort(),12000);
   try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}
   catch(e){throw new Error(e.name==='AbortError'?'Binance ne répond pas':e.message==='Failed to fetch'?'Binance injoignable':e.message)}finally{clearTimeout(tm)}}
