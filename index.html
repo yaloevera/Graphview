@@ -301,8 +301,9 @@ const merge=a=>{const m=new Map();for(const b of a)m.set(b.time,b);return [...m.
 const volOf=b=>({time:b.time,value:b.volume,color:b.close>=b.open?'rgba(14,203,129,.3)':'rgba(246,70,93,.3)'});
 function setData(keep){
   const r=keep?ts.getVisibleLogicalRange():null;
-  cs.setData(bars);vs.setData(bars.map(volOf));computeSMC();dirty=true;mktSoon();
+  cs.setData(bars);vs.setData(bars.map(volOf));computeSMC();dirty=true;
   if(r&&keep!==true)ts.setVisibleLogicalRange({from:r.from+keep,to:r.to+keep});
+  mktNow();
 }
 async function loadTF(){
   const id=++loadId;$('msg').textContent='Chargement des bougies…';noMore=false;
@@ -779,7 +780,7 @@ $('tHint').onclick=()=>$('tHint').classList.toggle('full');
 
 $('tfs').innerHTML=Object.keys(TFS).map(k=>`<button data-tf="${k}">${k}</button>`).join('');
 function paintTF(){document.querySelectorAll('#tfs button').forEach(b=>{b.classList.toggle('on',b.dataset.tf===tf);b.setAttribute('aria-pressed',b.dataset.tf===tf)})}
-document.querySelectorAll('#tfs button').forEach(b=>b.onclick=()=>{if(b.dataset.tf===tf||training)return;pending=null;tf=b.dataset.tf;period=TFS[tf][1];save('tf',tf);paintTF();bars=[];smc={brk:[],obs:[],fvg:[],liq:[]};cs.setData([]);vs.setData([]);loadTF()});
+document.querySelectorAll('#tfs button').forEach(b=>b.onclick=()=>{if(b.dataset.tf===tf||training)return;pending=null;tf=b.dataset.tf;period=TFS[tf][1];save('tf',tf);paintTF();bars=[];smc={brk:[],obs:[],fvg:[],liq:[]};cs.setData([]);vs.setData([]);mktClear();loadTF()});
 paintTF();
 document.querySelectorAll('[data-o]').forEach(c=>{c.checked=!!opts[c.dataset.o];c.onchange=()=>{opts[c.dataset.o]=c.checked;save('opts2',opts);computeSMC()}});
 $('len').value=String(opts.len);$('len').onchange=()=>{opts.len=+$('len').value;save('opts2',opts);computeSMC()};
@@ -951,6 +952,10 @@ async function mktFetch(){if(mBusy||training||!bars.length||!Object.keys(panes).
   catch(e){mErr='Données Binance indisponibles ('+e.message+'), nouvel essai dans 30 s'}
   finally{mBusy=false}
   if(id===loadId)mktDraw()}
+/* redessin immédiat quand les bougies changent (unité de temps, historique ajouté) : les panneaux gardent
+   toujours autant de points que le graphique, sinon ils se décalent et clignotent pendant le chargement */
+function mktNow(){if(!Object.keys(panes).length||training)return;clearTimeout(mTimer);mktDraw()}
+function mktClear(){clearTimeout(mTimer);for(const q of Object.values(panes)){q.data=q.ser.map(()=>[]);q.ser.forEach(x=>x.setData([]))}}
 function mktSoon(){if(!Object.keys(panes).length||training)return;clearTimeout(mTimer);mTimer=setTimeout(mktDraw,400)}
 setInterval(()=>{if(!document.hidden)mktFetch()},30000);
 document.querySelectorAll('[data-m]').forEach(cb=>{cb.checked=!!mopt[cb.dataset.m];cb.onchange=()=>{mopt[cb.dataset.m]=cb.checked;save('mkt',mopt);mktLayout()}});
