@@ -46,6 +46,10 @@ summary::-webkit-details-marker{display:none}
 #tools{display:flex;flex-direction:column;gap:4px;padding:6px;border-right:1px solid var(--line);background:var(--panel)}
 #tools button{width:38px;height:38px;display:grid;place-items:center;background:none;border:1px solid transparent;border-radius:6px;color:var(--mute);cursor:pointer}
 #tools button:hover{color:var(--ink);background:#1e242b}
+#clrBox{position:fixed;z-index:60;width:240px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:13px;line-height:1.4;color:var(--ink)}
+#clrBox[hidden],#clrBox [hidden]{display:none}#clrBox p{margin:0 0 10px}#clrBox div{display:flex;gap:8px;justify-content:flex-end}
+#clrBox button{font:inherit;min-height:34px;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:#1e242b;color:var(--ink);cursor:pointer}
+#clrBox .yes{background:#f6465d;border-color:#f6465d;color:#fff;font-weight:600}
 #tools button.on{color:var(--acc);border-color:#3a3220;background:#1f1b10}
 #tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 #tools hr{width:100%;border:0;border-top:1px solid var(--line);margin:4px 0}
@@ -235,7 +239,7 @@ body.training #panes{display:none}body.training #chart{bottom:0}
     <button id="und" title="Annuler (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10h-3"/></svg></button>
     <button id="red" class="mob" title="Rétablir (Ctrl+Y)" aria-label="Rétablir"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H9a5 5 0 000 10h3"/></svg></button>
     <button id="del" title="Effacer la sélection (Suppr)"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
-    <button id="clr" title="Tout effacer (cliquer deux fois)"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></button>
+    <button id="clr" title="Tout effacer (demande une confirmation)" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></button>
     <hr>
     <button id="colBtn" class="mob" title="Couleur des dessins" aria-label="Couleur des dessins" aria-haspopup="true" aria-expanded="false"><i></i></button>
     <div class="cols" id="cols"></div>
@@ -250,6 +254,7 @@ body.training #panes{display:none}body.training #chart{bottom:0}
       <div class="mute" id="tHint">Choisis un type puis trace la zone (clic-clic ou glisser). Tu peux écrire pourquoi juste après, ou appuyer sur Échap.</div>
     </div><input id="txt" placeholder="Texte puis Entrée" aria-label="Texte du dessin"></div>
 </div>
+<div id="clrBox" role="dialog" aria-label="Confirmer l'effacement des dessins" hidden><p></p><div><button class="no">Annuler</button><button class="yes">Tout effacer</button></div></div>
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 /* Si la bibliothèque de graphiques n'a pas pu être chargée (pas de connexion, unpkg indisponible), on le dit au lieu d'afficher une page vide. */
@@ -754,8 +759,18 @@ $('mid').onclick=toggleMid;pressed('mid',midDef);
 function toggleQ(){const d=drawings[sel];if(d&&d.type==='rect'){snapshot();d.q=!d.q;qDef=d.q;persist()}else qDef=!qDef;save('quart',qDef);pressed('quart',qDef)}
 $('quart').onclick=toggleQ;pressed('quart',qDef);pressed('mag',opts.magnet);
 $('und').onclick=undo;$('del').onclick=removeSel;
-let clrT=null;$('clr').onclick=()=>{if(clrT){clearTimeout(clrT);clrT=null;$('clr').classList.remove('on');if(drawings.length){snapshot();drawings=[];sel=-1;persist()}}
-  else{$('clr').classList.add('on');$('clr').title='Cliquer encore pour tout effacer';clrT=setTimeout(()=>{clrT=null;$('clr').classList.remove('on');$('clr').title='Tout effacer (cliquer deux fois)'},2500)}};
+/* « Tout effacer » : demande une confirmation écrite, avec un second bouton à appuyer à côté */
+const clrBox=$('clrBox');function clrClose(){clrBox.hidden=true;$('clr').classList.remove('on')}
+$('clr').onclick=()=>{if(!clrBox.hidden){clrClose();return}const n=drawings.length;
+  clrBox.querySelector('p').textContent=n?`Effacer tous les dessins (${n}) ? Tu pourras les récupérer avec la flèche ↶ (Ctrl+Z).`:'Il n\'y a aucun dessin à effacer.';
+  clrBox.querySelector('.yes').hidden=!n;clrBox.querySelector('.no').textContent=n?'Annuler':'OK';clrBox.hidden=false;$('clr').classList.add('on');
+  const r=$('clr').getBoundingClientRect(),w=clrBox.offsetWidth,h=clrBox.offsetHeight;let x=Math.max(r.right,$('tools').getBoundingClientRect().right)+8,y=r.top+r.height/2-h/2;
+  if((isMob()&&r.top>VH()/2)||x+w>VW()-6){x=r.left+r.width/2-w/2;y=r.top-h-8}
+  clrBox.style.left=Math.max(6,Math.min(x,VW()-w-6))+'px';clrBox.style.top=Math.max(6,Math.min(y,VH()-h-6))+'px'};
+clrBox.querySelector('.yes').onclick=()=>{if(drawings.length){snapshot();drawings=[];sel=-1;persist()}clrClose()};
+clrBox.querySelector('.no').onclick=clrClose;
+document.addEventListener('pointerdown',e=>{if(!clrBox.hidden&&!clrBox.contains(e.target)&&!$('clr').contains(e.target))clrClose()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!clrBox.hidden)clrClose()});
 const CNAMES={'#f0b90b':'Jaune','#ffffff':'Blanc','#0ecb81':'Vert','#f6465d':'Rouge','#388bfd':'Bleu','#ab47bc':'Violet','#ff9800':'Orange','#8a929c':'Gris'};
 $('cols').innerHTML=COLORS.map(c=>`<button class="c" data-c="${c}" style="background:${c}" title="${CNAMES[c]}" aria-label="Couleur ${CNAMES[c]}"></button>`).join('');
 function paintCols(){document.querySelectorAll('#cols .c').forEach(b=>{b.classList.toggle('on',b.dataset.c===color);b.setAttribute('aria-pressed',b.dataset.c===color)});$('colBtn').style.setProperty('--cur',color)}
@@ -901,7 +916,7 @@ function mkPane(k){const def=MDEF.find(d=>d.k===k),box=document.createElement('d
   const c=LightweightCharts.createChart(box.querySelector('.pc'),{autoSize:true,localization:{locale:'fr-FR',priceFormatter:big,timeFormatter:chart.options().localization.timeFormatter},
     layout:{background:{color:'#0b0e11'},textColor:'#8a929c',fontFamily:'Inter,system-ui,sans-serif',fontSize:11,attributionLogo:false},grid:{vertLines:{color:'#151a20'},horzLines:{color:'#151a20'}},crosshair:{mode:0},
     rightPriceScale:{borderColor:'#232931',scaleMargins:{top:.18,bottom:.08}},timeScale:{visible:false,rightOffset:20},handleScale:{axisPressedMouseMove:{time:false,price:true}}});
-  const pf={type:'custom',formatter:big,minMove:0.01},ser=k==='szd'?SZB.map((b,i)=>{const x=c.addLineSeries({color:b.c,lineWidth:1,priceFormat:pf,priceLineVisible:false,lastValueVisible:i===0,crosshairMarkerRadius:3,priceScaleId:i?'z'+i:'right'});if(i)c.priceScale('z'+i).applyOptions({scaleMargins:{top:.18,bottom:.08}});x._t=b.t;x._c=b.c;return x})
+  const pf={type:'custom',formatter:big,minMove:0.01},ser=k==='szd'?SZB.map((b,i)=>{const x=c.addLineSeries({color:b.c,lineWidth:1,priceFormat:pf,priceLineVisible:false,lastValueVisible:true,crosshairMarkerRadius:3});x._t=b.t;x._c=b.c;return x})
     :[c.addCandlestickSeries(Object.assign({upColor:cc.up,downColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn,borderVisible:false,priceFormat:pf,priceLineVisible:false},BZK.includes(k)?{autoscaleInfoProvider:bzProv(k)}:{}))];
   /* seul un geste de l'utilisateur sur ce panneau fait défiler le graphique principal (pas un simple rechargement des données) */
   let user=0;const act=()=>{user=Date.now()+1500};for(const ev of['pointerdown','pointermove','wheel','touchstart','touchmove'])box.addEventListener(ev,e=>{if(ev!=='pointermove'||e.buttons)act()},{passive:true});
