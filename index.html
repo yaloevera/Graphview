@@ -185,7 +185,6 @@ body.training #panes{display:none}body.training #chart{bottom:0}
   </details>
   <details><summary>Indicateurs marché ▾</summary>
     <div class="menu">
-      <label><input type="checkbox" data-m="cvd"> Volume Delta cumulé (toutes tailles d'ordres)</label>
       <label><input type="checkbox" data-m="oi"> Open Interest (bougies)</label>
       <label><input type="checkbox" data-m="nl"> Positions longues nettes</label>
       <label><input type="checkbox" data-m="ns"> Positions courtes nettes</label>
@@ -798,17 +797,15 @@ $('tol').value=String(opts.tol);$('tol').onchange=()=>{opts.tol=+$('tol').value;
 /* ---------- indicateurs de marché : Volume Delta, Open Interest, positions nettes ----------
    Source : API publique et gratuite de Binance Futures (BTCUSDT), la même que Coinglass utilise pour « Binance BTCUSDT ».
    Les statistiques équivalentes d'OKX refusent les requêtes venant d'un navigateur ; les bougies restent celles d'OKX.
-   - Volume Delta cumulé : somme, bougie après bougie, de (achats agressifs − ventes agressives) en dollars,
-     pour le perpétuel, le spot, et les deux additionnés (« agrégé »). Départ à 0 sur la première bougie chargée.
    - Open Interest : relevés de Binance toutes les 5 min (30 derniers jours), regroupés en bougies de l'unité de temps.
    - Positions longues / courtes nettes : estimation à partir de ces mêmes relevés. Quand l'OI monte, la hausse est comptée
      en nouvelles positions longues si les achats agressifs dominent la tranche de 5 min, sinon en nouvelles courtes ;
      quand l'OI baisse, la baisse est retirée des courtes si les achats dominent (rachats), sinon des longues (ventes). */
 const BNF='https://fapi.binance.com',BNS='https://api.binance.com',BTF={'1m':'1m','5m':'5m','15m':'15m','1H':'1h','4H':'4h','1J':'1d'};
-const MDEF=[{k:'cvd',name:'Volume Delta cumulé',src:'toutes tailles d\'ordres · Binance perp + spot (pas le filtre par taille de Hyblock)'},{k:'oi',name:'Open Interest',src:'Binance perp · BTC'},
+const MDEF=[{k:'oi',name:'Open Interest',src:'Binance perp · BTC'},
   {k:'nl',name:'Positions longues nettes',src:'estimation · BTC'},{k:'ns',name:'Positions courtes nettes',src:'estimation · BTC'},{k:'szd',name:'Volume Delta par taille d\'ordre',src:'en direct · Binance + OKX + Bybit'}];
-let mopt=Object.assign({cvd:false,oi:false,nl:false,ns:false,szd:false},load('mkt',{}));
-const panes={};let kc={tf:null,perp:new Map(),spot:new Map()},oic={pts:[],kl:new Map(),live:null,ok:false},mErr='',mBusy=false,mTimer=null,mSync=false;
+let mopt=Object.assign({oi:false,nl:false,ns:false,szd:false},load('mkt',{}));delete mopt.cvd;
+const panes={};let oic={pts:[],kl:new Map(),live:null,ok:false},mErr='',mBusy=false,mTimer=null,mSync=false;
 const nfr=(v,d=2)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
 function big(v){if(!isFinite(v))return'–';if(v===0)return'0';const a=Math.abs(v),s=v<0?'−':'';return s+(a>=1e9?nfr(a/1e9)+' Md':a>=1e6?nfr(a/1e6)+' M':a>=1e3?nfr(a/1e3)+' K':nfr(a,a<10?3:1))}
 async function bn(url){const c=new AbortController(),tm=setTimeout(()=>c.abort(),12000);
@@ -819,16 +816,6 @@ async function bnKlines(spot,itv,from,to,ms){const lim=spot?1000:1500,out=[];let
   for(let k=0;k<40&&st<to;k++){const d=await bn(`${spot?BNS+'/api/v3':BNF+'/fapi/v1'}/klines?symbol=BTCUSDT&interval=${itv}&startTime=${st}&endTime=${to}&limit=${lim}`);
     if(!Array.isArray(d)||!d.length)break;out.push(...d);const last=+d[d.length-1][0];if(d.length<lim)break;st=last+ms}
   return out}
-const deltaQ=r=>2*(+r[10])-(+r[7]); // achats agressifs − ventes agressives, en dollars
-async function loadCVD(id){
-  if(!bars.length)return;const itv=BTF[tf],ms=period*1000,first=(bars[0].time-TZ)*1000,now=Date.now();
-  if(kc.tf!==tf)kc={tf,perp:new Map(),spot:new Map()};
-  const keys=kc.perp.size?[...kc.perp.keys()]:null,have=keys&&Math.min(...keys),top=keys&&Math.max(...keys);
-  const jobs=[];
-  if(!keys)jobs.push([first,now]);else{if(first<have)jobs.push([first,have-ms]);jobs.push([top-ms,now])} // plus ancien si besoin, puis la fin (bougie en cours)
-  for(const[a,b]of jobs){const[p,sp]=await Promise.all([bnKlines(false,itv,a,b,ms),bnKlines(true,itv,a,b,ms)]);if(id!==loadId||kc.tf!==tf)return;
-    for(const r of p)kc.perp.set(+r[0],deltaQ(r));for(const r of sp)kc.spot.set(+r[0],deltaQ(r))}
-}
 /* relevés d'Open Interest toutes les 5 min (30 jours max chez Binance) et bougies 5 min du perp pour le sens des ordres */
 async function loadOI(){
   const now=Date.now(),FIVE=300000,from=now-29.5*864e5;
@@ -858,12 +845,6 @@ function toCandles(pts,key){const n=bars.length,res=new Array(n);let j=0,prev=nu
     while(j<pts.length&&pts[j].t<=en){const v=pts[j][key];if(o===null)o=v;c=v;h=Math.max(h,v);l=Math.min(l,v);prev=v;j++}
     res[k]=c===null?{time:bars[k].time}:{time:bars[k].time,open:o,high:Math.max(h,o),low:Math.min(l,o),close:c}}
   return res}
-function cvdLines(){const n=bars.length,A=[],P=[],S=[];let a=0,p=0,s=0,started=false;
-  for(let k=0;k<n;k++){const t=bars[k].time,key=(t-TZ)*1000,dp=kc.perp.get(key),ds=kc.spot.get(key);
-    if(dp===undefined&&ds===undefined){A.push({time:t});P.push({time:t});S.push({time:t});continue}
-    started=true;p+=dp||0;s+=ds||0;a=p+s;A.push({time:t,value:a});P.push({time:t,value:p});S.push({time:t,value:s})}
-  return[A,P,S]}
-/* ---- panneaux ---- */
 /* ---- Volume Delta par taille d'ordre, en direct ----
    Chaque ordre agressif (taker) est reconstitué en regroupant ses exécutions de la même milliseconde et du même sens,
    puis classé selon son montant en dollars, comme le filtre de Hyblock : 100 k$–10 M$, 10 M$ et plus, 10 k$–1 M$
@@ -902,14 +883,14 @@ function szLines(){const n=bars.length,out=[[],[],[]],acc=[0,0,0],keys=Object.ke
     while(j<keys.length&&keys[j]<en){const r=szd[keys[j]];for(let i=0;i<3;i++)acc[i]+=r[i];any=true;j++}
     for(let i=0;i<3;i++)out[i].push(any?{time:t,value:acc[i]}:{time:t})}
   return out}
-setInterval(()=>{if(panes.szd&&!training&&!document.hidden){const q=panes.szd;q.data=szLines();q.ser.forEach((x,i)=>x.setData(q.data[i]));legend('szd',null)}},2000);
+setInterval(()=>{if(panes.szd&&!training&&!document.hidden){const q=panes.szd;q.data=szLines();const few=q.data[0].filter(d=>d.value!==undefined).length<30;q.ser.forEach((x,i)=>{x.setData(q.data[i]);x.applyOptions({pointMarkersVisible:few,pointMarkersRadius:2})});legend('szd',null)}},2000);
 function mkPane(k){const def=MDEF.find(d=>d.k===k),box=document.createElement('div');box.className='pane';box.dataset.k=k;
   box.innerHTML=`<button class="pclose" title="Masquer" aria-label="Masquer ${def.name}">×</button><div class="plab"><b>${def.name}</b> <span class="mute">${def.src}</span><span class="pv"></span></div><div class="pc"></div>`;
   $('panes').appendChild(box);
   const c=LightweightCharts.createChart(box.querySelector('.pc'),{autoSize:true,localization:{locale:'fr-FR',priceFormatter:big,timeFormatter:chart.options().localization.timeFormatter},
     layout:{background:{color:'#0b0e11'},textColor:'#8a929c',fontFamily:'Inter,system-ui,sans-serif',fontSize:11,attributionLogo:false},grid:{vertLines:{color:'#151a20'},horzLines:{color:'#151a20'}},crosshair:{mode:0},
     rightPriceScale:{borderColor:'#232931',scaleMargins:{top:.18,bottom:.08}},timeScale:{visible:false,rightOffset:20},handleScale:{axisPressedMouseMove:{time:false,price:true}}});
-  const pf={type:'custom',formatter:big,minMove:0.01},ser=k==='szd'?SZB.map((b,i)=>{const x=c.addLineSeries({color:b.c,lineWidth:1,priceFormat:pf,priceLineVisible:false,lastValueVisible:i===0,crosshairMarkerRadius:3,priceScaleId:i?'z'+i:'right'});if(i)c.priceScale('z'+i).applyOptions({scaleMargins:{top:.18,bottom:.08}});x._t=b.t;x._c=b.c;return x}):k==='cvd'?[['#e6e8ea','Agrégé'],['#f0b90b','Perp'],['#0ecb81','Spot']].map(([col,t])=>{const x=c.addLineSeries({color:col,lineWidth:1,priceFormat:pf,priceLineVisible:false,lastValueVisible:t!=='Spot',crosshairMarkerRadius:3,priceScaleId:t==='Spot'?'spot':'right'});if(t==='Spot')c.priceScale('spot').applyOptions({scaleMargins:{top:.18,bottom:.08}}); /* le spot, bien plus petit, a sa propre échelle (sinon les courbes sont écrasées) */x._t=t;x._c=col;return x})
+  const pf={type:'custom',formatter:big,minMove:0.01},ser=k==='szd'?SZB.map((b,i)=>{const x=c.addLineSeries({color:b.c,lineWidth:1,priceFormat:pf,priceLineVisible:false,lastValueVisible:i===0,crosshairMarkerRadius:3,priceScaleId:i?'z'+i:'right'});if(i)c.priceScale('z'+i).applyOptions({scaleMargins:{top:.18,bottom:.08}});x._t=b.t;x._c=b.c;return x})
     :[c.addCandlestickSeries({upColor:cc.up,downColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn,borderVisible:false,priceFormat:pf,priceLineVisible:false})];
   /* seul un geste de l'utilisateur sur ce panneau fait défiler le graphique principal (pas un simple rechargement des données) */
   let user=0;const act=()=>{user=Date.now()+1500};for(const ev of['pointerdown','pointermove','wheel','touchstart','touchmove'])box.addEventListener(ev,e=>{if(ev!=='pointermove'||e.buttons)act()},{passive:true});
@@ -922,9 +903,8 @@ ts.subscribeVisibleLogicalRangeChange(r=>{if(!r||mSync)return;mSync=true;for(con
 function legend(k,idx){const q=panes[k];if(!q)return;const el2=q.box.querySelector('.pv');
   if(mErr&&k!=='szd'){el2.innerHTML=`<i style="color:var(--dn)">${mErr}</i>`;return}
   const pick=arr=>{if(!arr||!arr.length)return null;if(idx==null){for(let i=arr.length-1;i>=0;i--)if(arr[i].value!==undefined||arr[i].close!==undefined)return arr[i];return null}return arr[idx]||null};
-  if(k==='szd'){const t0=szFirst();el2.innerHTML=q.ser.map((x,i)=>{const v=pick(q.data[i]);return`<i style="color:${x._c}">${x._t} ${v&&v.value!==undefined?big(v.value)+' $':'–'}</i>`}).join('')+`<i>${t0?'depuis '+szWhen(t0):'enregistrement en cours…'}</i>`;return}
-  if(k==='cvd'){el2.innerHTML=q.ser.map((x,i)=>{const v=pick(q.data[i]);return`<i style="color:${x._c}">${x._t} ${v&&v.value!==undefined?big(v.value)+' $':'–'}</i>`}).join('')}
-  else{const v=pick(q.data[0]);el2.innerHTML=v&&v.close!==undefined?`<i>O ${big(v.open)}</i><i>H ${big(v.high)}</i><i>B ${big(v.low)}</i><i style="color:${v.close>=v.open?cc.up:cc.dn}">C ${big(v.close)}</i>`:(k!=='cvd'&&!oic.ok?'<i>chargement…</i>':'<i>pas de données sur cette période</i>')}}
+  if(k==='szd'){const t0=szFirst();el2.innerHTML=q.ser.map((x,i)=>{const v=pick(q.data[i]);return`<i style="color:${x._c}">${x._t} ${v&&v.value!==undefined?big(v.value)+' $':'–'}</i>`}).join('')+`<i>${t0?'depuis '+szWhen(t0):'enregistrement en cours…'}</i>`+(t0&&q.data[0]&&q.data[0].filter(d=>d.value!==undefined).length<6?'<i style="color:var(--acc)">peu de données : regarde en 1m ou 5m</i>':'');return}
+  {const v=pick(q.data[0]);el2.innerHTML=v&&v.close!==undefined?`<i>O ${big(v.open)}</i><i>H ${big(v.high)}</i><i>B ${big(v.low)}</i><i style="color:${v.close>=v.open?cc.up:cc.dn}">C ${big(v.close)}</i>`:(!oic.ok?'<i>chargement…</i>':'<i>pas de données sur cette période</i>')}}
 function idxOf(t){let lo=0,hi=bars.length-1;while(lo<=hi){const m=(lo+hi)>>1;if(bars[m].time===t)return m;if(bars[m].time<t)lo=m+1;else hi=m-1}return null}
 function crossFrom(src,prm){if(mSync)return;mSync=true;const t=prm&&prm.time,idx=t!=null?idxOf(t):null;
   try{for(const[k,q]of Object.entries(panes)){if(q.c!==src){const d=idx!=null?q.data[0]&&q.data[0][idx]:null,v=d&&(d.value!==undefined?d.value:d.close);
@@ -948,17 +928,17 @@ let lastPsw=-1;setInterval(()=>{const q=Object.values(panes);if(!q.length||train
   const w=Math.max(chart.priceScale('right').width(),...q.map(x=>x.c.priceScale('right').width()));
   if(w&&w!==lastPsw){lastPsw=w;chart.applyOptions({rightPriceScale:{minimumWidth:w}});for(const x of q)x.c.applyOptions({rightPriceScale:{minimumWidth:w}})}},400);
 function mktDraw(){if(training||!bars.length)return;const net=(panes.oi||panes.nl||panes.ns)&&oic.ok?netSeries():[];
-  for(const[k,q]of Object.entries(panes)){q.data=k==='szd'?szLines():k==='cvd'?cvdLines():[toCandles(net,k==='oi'?'v':k)];
+  for(const[k,q]of Object.entries(panes)){q.data=k==='szd'?szLines():[toCandles(net,k==='oi'?'v':k)];
     q.ser.forEach((x,i)=>x.setData(q.data[i]));
-    if(k!=='cvd'&&k!=='szd')q.ser[0].applyOptions({upColor:cc.up,downColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn});
+    if(k!=='szd')q.ser[0].applyOptions({upColor:cc.up,downColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn});
     legend(k,null)}
   const r=ts.getVisibleLogicalRange();if(r){mSync=true;for(const q of Object.values(panes))q.c.timeScale().setVisibleLogicalRange(r);mSync=false}}
 async function mktFetch(){if(mBusy||training||!bars.length||!Object.keys(panes).length)return;mBusy=true;const id=loadId;
-  try{const jobs=[];if(panes.cvd)jobs.push(loadCVD(id));if(!panes.cvd&&!panes.oi&&!panes.nl&&!panes.ns){mBusy=false;return}if(panes.oi||panes.nl||panes.ns)jobs.push(loadOI());await Promise.all(jobs);mErr=''}
+  try{const jobs=[];if(!panes.oi&&!panes.nl&&!panes.ns){mBusy=false;return}if(panes.oi||panes.nl||panes.ns)jobs.push(loadOI());await Promise.all(jobs);mErr=''}
   catch(e){mErr='Données Binance indisponibles ('+e.message+'), nouvel essai dans 30 s'}
   finally{mBusy=false}
   if(id===loadId)mktDraw()}
-function mktSoon(){if(!Object.keys(panes).length||training)return;clearTimeout(mTimer);mTimer=setTimeout(()=>{mktDraw();if(!kc.perp.size||kc.tf!==tf||(bars.length&&(bars[0].time-TZ)*1000<Math.min(...kc.perp.keys())))mktFetch()},400)}
+function mktSoon(){if(!Object.keys(panes).length||training)return;clearTimeout(mTimer);mTimer=setTimeout(mktDraw,400)}
 setInterval(()=>{if(!document.hidden)mktFetch()},30000);
 document.querySelectorAll('[data-m]').forEach(cb=>{cb.checked=!!mopt[cb.dataset.m];cb.onchange=()=>{mopt[cb.dataset.m]=cb.checked;save('mkt',mopt);mktLayout()}});
 mktLayout();
