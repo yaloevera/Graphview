@@ -97,6 +97,9 @@ body.training #panes{display:none}body.training #chart{bottom:0}
 .plab b{color:var(--ink);font-weight:600}.plab i{font-style:normal;margin-left:8px}
 .pclose{position:absolute;left:4px;top:2px;z-index:4;width:20px;height:20px;border:0;border-radius:4px;background:none;color:var(--mute);cursor:pointer;font-size:15px;line-height:1;padding:0}
 .pclose:hover{color:var(--ink);background:#1e242b}
+.dmenu{display:flex;flex-direction:column;gap:6px;min-width:250px}.dmenu .btn{text-align:left}
+.dmenu textarea{font:inherit;font-size:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;resize:vertical;min-height:54px}
+.dmenu .note.ok{color:var(--up,#0ecb81)}.dmenu .note.err{color:#f6465d}
 .menu .note{color:var(--mute);font-size:11.5px;line-height:1.45;margin-top:6px;max-width:300px}
 .hbar{display:contents}
 /* ---------- téléphone et tablette (portrait, et paysage au doigt) ---------- */
@@ -115,7 +118,7 @@ body.training #panes{display:none}body.training #chart{bottom:0}
   .grp button{padding:9px 11px}
   summary{padding:8px 11px;white-space:nowrap}.btn{padding:8px 11px;white-space:nowrap}
   .menu{position:fixed;left:8px;right:8px;top:auto;margin:0;min-width:0;overflow:auto;z-index:40;-webkit-user-select:none;user-select:none}
-  .menu label{padding:8px 0}
+  .menu label{padding:8px 0}.dmenu textarea{font-size:16px}
   .mobtxt{display:inline}
   #tools .mob{display:grid}
   #tools button{width:44px;height:44px}
@@ -203,6 +206,16 @@ body.training #panes{display:none}body.training #chart{bottom:0}
       <label><input type="checkbox" id="cBorder"> Contour des bougies</label>
       <label><input type="checkbox" id="cHollow"> Bougies haussières creuses</label>
       <button class="btn" id="cReset">Couleurs par défaut</button>
+    </div>
+  </details>
+  <details><summary>Dessins ▾</summary>
+    <div class="menu dmenu">
+      <button class="btn" id="dExp">Exporter dans un fichier</button>
+      <button class="btn" id="dCopy">Copier en texte</button>
+      <button class="btn" id="dImpF">Importer un fichier</button><input type="file" id="dFile" accept=".json,application/json,text/plain" hidden>
+      <textarea id="dTxt" rows="3" placeholder="…ou colle ici un texte de dessins"></textarea>
+      <button class="btn" id="dImpT">Importer le texte collé</button>
+      <div class="note" id="dNote">Envoie le fichier ou le texte à ton téléphone ou à un ami (WhatsApp, e-mail…), puis importe-le de l'autre côté. Les dessins importés s'ajoutent aux tiens, rien n'est effacé (flèche ↶ pour annuler).</div>
     </div>
   </details>
   <button class="btn acc" id="trainBtn">Entraînement</button>
@@ -704,7 +717,7 @@ function undo(){if(!hist.length)return;fut.push(JSON.stringify(drawings));drawin
 function redo(){if(!fut.length)return;hist.push(JSON.stringify(drawings));drawings=JSON.parse(fut.pop());sel=-1;persist()}
 const KEYS={v:'cursor',l:'line',y:'ray',h:'hline',r:'rect',f:'fib',t:'text'};
 document.addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA')return;
   if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||(e.shiftKey&&e.key.toLowerCase()==='z'))){e.preventDefault();redo();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
   if(e.key==='Delete'||e.key==='Backspace'){removeSel();return}
@@ -771,6 +784,37 @@ clrBox.querySelector('.yes').onclick=()=>{if(drawings.length){snapshot();drawing
 clrBox.querySelector('.no').onclick=clrClose;
 document.addEventListener('pointerdown',e=>{if(!clrBox.hidden&&!clrBox.contains(e.target)&&!$('clr').contains(e.target))clrClose()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!clrBox.hidden)clrClose()});
+/* ---------- export / import des dessins ----------
+   Les heures sont exportées en UTC : un dessin retombe au même endroit sur un autre appareil, même dans un autre fuseau.
+   L'import ajoute les dessins (sans doublons) et ne supprime rien ; la flèche ↶ (Ctrl+Z) l'annule. */
+const DTYPES=new Set(['line','xline','hray','arrow','ray','hline','vline','rect','pos','range','fib','text','plabel','arrowUp','arrowDown']);
+const okPt=q=>q&&typeof q==='object'&&Number.isFinite(q.t)&&Number.isFinite(q.p);
+function dNote(t,c){const n=$('dNote');n.textContent=t;n.className='note'+(c?' '+c:'')}
+function dOut(){const src=training?(mainDrawings||[]):drawings;
+  return JSON.stringify({app:'smc-chart-btc',v:1,heures:'UTC',exporte:new Date().toISOString(),dessins:src.filter(d=>!d.mark).map(d=>{const x=JSON.parse(JSON.stringify(d));for(const k of['a','b'])if(okPt(x[k]))x[k].t-=TZ;return x})})}
+function dCount(){return(training?(mainDrawings||[]):drawings).filter(d=>!d.mark).length}
+function dIn(txt){let o;try{o=JSON.parse(String(txt).trim())}catch(e){return['Ce texte n\'est pas un export de dessins SMC Chart.','err']}
+  const arr=o&&o.app==='smc-chart-btc'&&Array.isArray(o.dessins)?o.dessins:null;if(!arr)return['Ce fichier ne contient pas de dessins SMC Chart.','err'];
+  if(training)return['Quitte le mode entraînement pour importer tes dessins.','err'];
+  const ok=arr.filter(d=>d&&DTYPES.has(d.type)&&okPt(d.a)&&(d.b===undefined||okPt(d.b))).map(d=>{const x=JSON.parse(JSON.stringify(d));delete x.mark;for(const k of['a','b'])if(x[k])x[k].t+=TZ;
+    if(typeof x.color!=='string')x.color='#f0b90b';if(x.text!==undefined)x.text=String(x.text).slice(0,80);return x});
+  if(!ok.length)return['Aucun dessin valable dans ce fichier.','err'];
+  const have=new Set(drawings.map(d=>JSON.stringify(d))),add=ok.filter(d=>!have.has(JSON.stringify(d)));
+  if(!add.length)return['Ces dessins sont déjà tous sur ton graphique.',''];
+  snapshot();drawings=drawings.concat(add);sel=-1;persist();dirty=true;
+  const sk=ok.length<arr.length?` (${arr.length-ok.length} ignoré${arr.length-ok.length>1?'s':''})`:'';
+  return[`${add.length} dessin${add.length>1?'s':''} importé${add.length>1?'s':''} ✓${sk}`,'ok']}
+$('dExp').onclick=()=>{const n=dCount();if(!n){dNote('Aucun dessin à exporter.','err');return}
+  const d=new Date(),f=`mes-dessins-smc-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  const u=URL.createObjectURL(new Blob([dOut()],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=f;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+  dNote(`${n} dessin${n>1?'s':''} exporté${n>1?'s':''} dans « ${f} » ✓`,'ok')};
+$('dCopy').onclick=async()=>{const n=dCount();if(!n){dNote('Aucun dessin à copier.','err');return}const t=dOut();
+  try{await navigator.clipboard.writeText(t);dNote(`${n} dessin${n>1?'s':''} copié${n>1?'s':''} ✓ Colle le texte dans un message.`,'ok')}
+  catch(e){const ta=$('dTxt');ta.value=t;ta.focus({preventScroll:true});ta.select();dNote('Copie automatique impossible ici : le texte est sélectionné dans la case, copie-le toi-même.','')}};
+$('dImpF').onclick=()=>$('dFile').click();
+$('dFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>5e6){dNote('Fichier trop gros pour un export de dessins.','err');return}
+  const[t,c]=dIn(await f.text());dNote(t,c)};
+$('dImpT').onclick=()=>{const v=$('dTxt').value;if(!v.trim()){dNote('Colle d\'abord le texte dans la case.','err');return}const[t,c]=dIn(v);dNote(t,c);if(c==='ok')$('dTxt').value=''};
 const CNAMES={'#f0b90b':'Jaune','#ffffff':'Blanc','#0ecb81':'Vert','#f6465d':'Rouge','#388bfd':'Bleu','#ab47bc':'Violet','#ff9800':'Orange','#8a929c':'Gris'};
 $('cols').innerHTML=COLORS.map(c=>`<button class="c" data-c="${c}" style="background:${c}" title="${CNAMES[c]}" aria-label="Couleur ${CNAMES[c]}"></button>`).join('');
 function paintCols(){document.querySelectorAll('#cols .c').forEach(b=>{b.classList.toggle('on',b.dataset.c===color);b.setAttribute('aria-pressed',b.dataset.c===color)});$('colBtn').style.setProperty('--cur',color)}
