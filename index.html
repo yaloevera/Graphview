@@ -21,7 +21,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:8px 1
 .sym summary>b{font-size:15px}.sym summary>span{color:var(--mute);margin-left:6px}
 .sym{position:relative}.sym summary{list-style:none;cursor:pointer;white-space:nowrap;border-radius:6px;padding:2px 4px;margin:-2px -4px}.sym summary::-webkit-details-marker{display:none}.sym summary:hover{background:#1e242b}
 .sym .car{color:var(--mute);font-size:11px;margin-left:4px}
-.pmenu{width:320px;padding:8px}#pq{width:100%;box-sizing:border-box;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit;margin-bottom:6px}
+.pmenu{width:320px;padding:8px}.ptabs{display:flex;gap:4px;margin-bottom:6px}.ptabs button{flex:1;font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}.ptabs button.on{background:#1e242b;color:var(--ink);border-color:#3a424c}#pq{width:100%;box-sizing:border-box;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit;margin-bottom:6px}
 #plist{max-height:min(55vh,420px);overflow:auto}.prow{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:5px;cursor:pointer;font-size:13px}
 .prow b{flex:1;font-weight:600}.prow .pp{color:var(--mute);font-variant-numeric:tabular-nums}.prow .pc2{width:62px;text-align:right;font-variant-numeric:tabular-nums}
 .prow:hover,.prow.kb{background:#1e242b}.prow.on b{color:var(--acc)}
@@ -210,8 +210,8 @@ body.training #panes{display:none}body.training #chart{bottom:0}
 <div id="inst" role="region" aria-label="Installer l'appli"><img alt="" src="icons/icon-192.png"><div class="it"><b>Installer l'appli SMC Chart</b><span id="instTxt"></span></div><button class="go" id="instGo" hidden>Installer</button><button class="x" id="instX" aria-label="Fermer">×</button></div>
 <header>
   <details class="sym" id="symD"><summary title="Changer de paire"><b id="symB">BTC/USDT</b><i class="car">▾</i><span>Perpétuel · OKX</span></summary>
-    <div class="menu pmenu"><input id="pq" type="search" placeholder="Rechercher une paire (ex. ETH, SOL)" autocomplete="off" spellcheck="false"><div id="plist"><div class="note">Chargement…</div></div>
-      <div class="note">Contrats perpétuels USDT d'OKX, triés par volume sur 24 h. Tes dessins sont gardés pour chaque paire. Open Interest, Volume Delta et mode entraînement : BTC uniquement.</div></div></details>
+    <div class="menu pmenu"><div class="ptabs"><button data-x="mexc">MEXC</button><button data-x="okx">OKX</button></div><input id="pq" type="search" placeholder="Rechercher une paire (ex. ETH, SOL)" autocomplete="off" spellcheck="false"><div id="plist"><div class="note">Chargement…</div></div>
+      <div class="note">Contrats perpétuels USDT, triés par volume sur 24 h. Tes dessins sont gardés pour chaque paire (les mêmes sur MEXC et OKX). Open Interest et Volume Delta : BTC uniquement ; mode entraînement : BTC d'OKX.</div></div></details>
   <div id="px">…</div>
   <div class="stat">24h <b id="chg">–</b></div>
   <div class="stat">Funding <b id="fund">–</b></div>
@@ -352,9 +352,16 @@ if(!window.LightweightCharts){document.getElementById('msg').textContent='Imposs
 else{
 const BTC='BTC-USDT-SWAP', API='https://www.okx.com/api/v5/';
 /* paire choisie (contrat perpétuel USDT d'OKX) ; pas de prix (tickSz) mémorisé par paire pour le nombre de décimales */
-let INST=(()=>{try{const v=JSON.parse(localStorage.getItem('smc_inst'));return typeof v==='string'&&/^[A-Z0-9]+-USDT-SWAP$/.test(v)?v:BTC}catch(e){return BTC}})();
-const isBTC=()=>INST===BTC,symName=i=>i.replace('-SWAP','').replace('-','/');
-let TICK=(()=>{try{return JSON.parse(localStorage.getItem('smc_ticks')||'{}')[INST]||(INST===BTC?'0.1':'0.0001')}catch(e){return '0.1'}})();
+/* identifiant de paire : OKX « BTC-USDT-SWAP », MEXC « mexc:BTC_USDT » */
+const INSTRE=/^([A-Z0-9]+-USDT-SWAP|mexc:[A-Z0-9]+_USDT)$/;
+let INST=(()=>{try{const v=JSON.parse(localStorage.getItem('smc_inst'));return typeof v==='string'&&INSTRE.test(v)?v:BTC}catch(e){return BTC}})();
+const isMX=(i=INST)=>i.startsWith('mexc:'),asset=(i=INST)=>isMX(i)?i.slice(5).replace('_','-')+'-SWAP':i; // même actif sur les deux plateformes
+const isBTC=()=>asset()===BTC,symName=i=>asset(i).replace('-SWAP','').replace('-','/'),exName=(i=INST)=>isMX(i)?'MEXC':'OKX';
+/* MEXC : le navigateur ne peut pas lire l'historique de MEXC directement (pas d'autorisation CORS), d'où un petit relais
+   (Cloudflare Worker gratuit, code dans relay/mexc-worker.js). Le temps réel passe en direct par le WebSocket de MEXC. */
+const MX_RELAY=(()=>{try{return JSON.parse(localStorage.getItem('smc_mxrelay'))||''}catch(e){return ''}})()||'';
+const MXTF={'1m':'Min1','5m':'Min5','15m':'Min15','1H':'Min60','4H':'Hour4','1J':'Day1'};
+let TICK=(()=>{try{return JSON.parse(localStorage.getItem('smc_ticks')||'{}')[INST]||(isBTC()?'0.1':'0.0001')}catch(e){return '0.1'}})();
 let PD=(TICK.split('.')[1]||'').length;
 /* Décalage interne fixe : figé au premier lancement pour que les dessins enregistrés ne glissent pas d'une heure
    au passage heure d'hiver / heure d'été. L'affichage des dates est ensuite corrigé par les formateurs (vraie heure locale). */
@@ -375,7 +382,7 @@ const $=id=>document.getElementById(id);
 
 let tf=load('tf','15m'); if(!TFS[tf])tf='15m';
 let period=TFS[tf][1], bars=[], loadId=0, older=false, noMore=false;
-const dk=()=>INST===BTC?'drawings':'dw_'+INST;
+const dk=()=>asset()===BTC?'drawings':'dw_'+asset(); // dessins par actif : BTC sur OKX et sur MEXC partagent les mêmes
 let drawings=load(dk(),[]), hist=[];
 let opts=Object.assign({bos:false,ob:false,fvg:false,liq:false,len:5,tol:0.0002,obs:0.8,fvgMin:0.6,magnet:true},load('opts2',{}));
 const CDEF={up:'#0ecb81',dn:'#f6465d',border:false,hollow:false};let cc=Object.assign({},CDEF,load('candles',{}));
@@ -411,15 +418,23 @@ function setData(keep){
   if(r&&keep!==true)ts.setVisibleLogicalRange({from:r.from+keep,to:r.to+keep});
   mktNow();
 }
+/* ---- MEXC (via le relais pour l'historique) ---- */
+async function mxGet(path){if(!MX_RELAY)throw new Error('relais MEXC pas encore installé');const c=new AbortController(),tm=setTimeout(()=>c.abort(),12000);
+  try{const r=await fetch(MX_RELAY.replace(/\/$/,'')+path,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!j.success)throw new Error(j.message||'code '+j.code);return j.data}
+  catch(e){throw new Error(e.name==='AbortError'?'MEXC ne répond pas':e.message==='Failed to fetch'?'relais MEXC injoignable':e.message)}finally{clearTimeout(tm)}}
+/* jusqu'à 2 000 bougies se terminant à endSec (exclu si strict) */
+async function mxKl(endSec){const d=await mxGet(`/api/v1/contract/kline/${INST.slice(5)}?interval=${MXTF[tf]}&end=${Math.floor(endSec)}`),out=[];
+  if(d&&Array.isArray(d.time))for(let i=0;i<d.time.length;i++){const b={time:d.time[i]+TZ,open:+d.open[i],high:+d.high[i],low:+d.low[i],close:+d.close[i],volume:+d.vol[i]};if(isFinite(b.time)&&isFinite(b.close))out.push(b)}
+  return out}
 async function loadTF(){
   const id=++loadId;$('msg').textContent='Chargement des bougies…';noMore=false;
   try{
-    const d=await get(`market/candles?instId=${INST}&bar=${TFS[tf][0]}&limit=300`);
+    const d=isMX()?await mxKl(Date.now()/1000):await get(`market/candles?instId=${INST}&bar=${TFS[tf][0]}&limit=300`);
     if(id!==loadId)return;
     bars=merge(d);setData();
     ts.setVisibleLogicalRange({from:bars.length-160,to:bars.length+15});
     $('msg').textContent='';connectWS();bgLoad(id);
-  }catch(e){$('msg').textContent='Erreur de chargement OKX : '+e.message+'. Nouvelle tentative…';setTimeout(()=>id===loadId&&loadTF(),4000)}
+  }catch(e){$('msg').textContent='Erreur de chargement '+exName()+' : '+e.message+'. Nouvelle tentative…';setTimeout(()=>id===loadId&&loadTF(),4000)}
 }
 /* Historique en arrière-plan : jusqu'à 10 000 bougies, par vagues de 9 requêtes en parallèle
    (OKX autorise 20 requêtes / 2 s), chaque requête couvrant 100 bougies calculées à l'avance. */
@@ -429,7 +444,11 @@ async function bgLoad(id){
   while(older&&id===loadId)await sleep(200);if(id!==loadId)return;
   older=true;const pf=TFS[tf][0],ms=period*1000;
   try{
-    while(id===loadId&&!training&&!noMore&&bars.length<TARGET){
+    while(id===loadId&&!training&&!noMore&&bars.length<TARGET&&isMX()){ // MEXC : 2 000 bougies par requête
+      const t0=Date.now();let m=null;try{m=await mxKl(bars[0].time-TZ-1)}catch(e){}if(id!==loadId||training)break;
+      if(m===null){await sleep(2000);continue}if(!m.length){noMore=true;break}const n0=bars.length;bars=merge(m.concat(bars));if(bars.length>n0)setData(bars.length-n0);else noMore=true;
+      $('msg').textContent=bars.length<TARGET&&!noMore?`Historique : ${bars.length.toLocaleString('fr-FR')} / ${TARGET.toLocaleString('fr-FR')} bougies…`:'';await sleep(Math.max(0,300-(Date.now()-t0)))}
+    while(id===loadId&&!training&&!noMore&&bars.length<TARGET&&!isMX()){
       const oldest=(bars[0].time-TZ)*1000,wave=[];
       for(let k=0;k<9;k++)wave.push(get(`market/history-candles?instId=${INST}&bar=${pf}&after=${oldest-k*100*ms}&limit=100`).catch(()=>null));
       const t0=Date.now(),res=await Promise.all(wave);if(id!==loadId||training)break;
@@ -443,7 +462,7 @@ async function bgLoad(id){
 }
 async function loadOlder(){
   if(older||noMore||!bars.length)return; older=true;const id=loadId;
-  try{const m=await get(`market/history-candles?instId=${INST}&bar=${TFS[tf][0]}&after=${(bars[0].time-TZ)*1000}&limit=100`);
+  try{const m=isMX()?await mxKl(bars[0].time-TZ-1):await get(`market/history-candles?instId=${INST}&bar=${TFS[tf][0]}&after=${(bars[0].time-TZ)*1000}&limit=100`);
     if(id===loadId){if(!m.length)noMore=true;else{const n0=bars.length;bars=merge(m.concat(bars));setData(bars.length-n0)}}
   }catch(e){} older=false;
 }
@@ -453,6 +472,7 @@ let ws=null,ping=null,lastMsg=0,filling=false,wsTimer=null;
 function closeWS(){clearTimeout(wsTimer);if(ws){ws.onclose=null;ws.onmessage=null;try{ws.close()}catch(e){}ws=null}}
 function connectWS(){
   closeWS();
+  if(isMX())return mxWS();
   const ch='candle'+TFS[tf][0], id=loadId;
   let sock;try{sock=new WebSocket('wss://ws.okx.com/ws/v5/business')}catch(e){live(false);wsTimer=setTimeout(()=>id===loadId&&!training&&connectWS(),3000);return}
   ws=sock;lastMsg=Date.now();
@@ -461,13 +481,22 @@ function connectWS(){
   sock.onmessage=e=>{lastMsg=Date.now();if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(!m.data||!m.arg||m.arg.channel!==ch)return;for(const r of m.data)onBar(parse(r))};
   sock.onclose=()=>{if(ws!==sock)return;ws=null;live(false);wsTimer=setTimeout(()=>id===loadId&&!training&&connectWS(),3000)};
 }
+/* MEXC : bougies en direct par son WebSocket public (pas besoin du relais) */
+function mxWS(){const id=loadId,sym=INST.slice(5),itv=MXTF[tf];let sock;
+  try{sock=new WebSocket('wss://contract.mexc.com/edge')}catch(e){live(false);wsTimer=setTimeout(()=>id===loadId&&!training&&connectWS(),3000);return}
+  ws=sock;lastMsg=Date.now();
+  sock.onopen=()=>{sock.send(JSON.stringify({method:'sub.kline',param:{symbol:sym,interval:itv}}));live(true);lastMsg=Date.now();
+    clearInterval(ping);ping=setInterval(()=>ws&&ws.readyState===1&&ws.send(JSON.stringify({method:'ping'})),15000);fillGap(id)};
+  sock.onmessage=e=>{lastMsg=Date.now();let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.channel!=='push.kline'||!m.data||m.data.symbol!==sym||m.data.interval!==itv)return;const k=m.data;
+    onBar({time:+k.t+TZ,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.q})};
+  sock.onclose=()=>{if(ws!==sock)return;ws=null;live(false);wsTimer=setTimeout(()=>id===loadId&&!training&&connectWS(),3000)}}
 /* Chien de garde : une connexion muette depuis plus d'une minute (veille, changement de réseau) est relancée. */
 setInterval(()=>{if(ws&&ws.readyState===1&&Date.now()-lastMsg>60000)ws.close()},15000);
 /* Complète les bougies manquantes entre la dernière connue et maintenant (reconnexion, onglet resté en veille). */
 async function fillGap(id){
   if(filling||!bars.length||training)return;filling=true;
-  try{let d=await get(`market/candles?instId=${INST}&bar=${TFS[tf][0]}&limit=300`);
-    for(let k=0;k<40&&d.length&&id===loadId&&d[0].time>bars[bars.length-1].time;k++){const m=await get(`market/history-candles?instId=${INST}&bar=${TFS[tf][0]}&after=${(d[0].time-TZ)*1000}&limit=100`);if(!m.length)break;d=m.concat(d)}
+  try{let d=isMX()?await mxKl(Date.now()/1000):await get(`market/candles?instId=${INST}&bar=${TFS[tf][0]}&limit=300`);
+    for(let k=0;k<40&&!isMX()&&d.length&&id===loadId&&d[0].time>bars[bars.length-1].time;k++){const m=await get(`market/history-candles?instId=${INST}&bar=${TFS[tf][0]}&after=${(d[0].time-TZ)*1000}&limit=100`);if(!m.length)break;d=m.concat(d)}
     if(id!==loadId||training||!bars.length)return;
     if(d.length&&d[0].time>bars[bars.length-1].time){loadTF();return} // trou trop grand : rechargement complet
     if(d.length){bars=merge(bars.concat(d));setData(true)}
@@ -488,28 +517,36 @@ let open24=null;
 function showPx(p){if(training||!isFinite(p))return;$('px').textContent=fmt(p);document.title=fmt(p)+' · '+symName(INST);
   if(open24){const c=(p/open24-1)*100;$('chg').textContent=(c>=0?'+':'')+c.toFixed(2)+' %';$('chg').style.color=c>=0?'var(--up)':'var(--dn)';$('px').style.color=$('chg').style.color}}
 async function stats(){
+  if(isMX()){const at=INST;try{const r=await mxGet('/api/v1/contract/ticker?symbol='+INST.slice(5));if(at!==INST)return;const last=+r.lastPrice;
+      if(last>0){open24=last/(1+(+r.riseFallRate||0));showPx(last)}const f=+r.fundingRate*100;if(isFinite(f)){$('fund').textContent=f.toFixed(4)+' %';$('fund').style.color=f>=0?'var(--up)':'var(--dn)'}}catch(e){}return}
   try{const r=await api('market/ticker?instId='+INST);if(+r[0].open24h>0)open24=+r[0].open24h;if(+r[0].last>0)showPx(+r[0].last)}catch(e){}
   try{const r=await api('public/funding-rate?instId='+INST);const f=+r[0].fundingRate*100;if(isFinite(f)){$('fund').textContent=f.toFixed(4)+' %';$('fund').style.color=f>=0?'var(--up)':'var(--dn)'}}catch(e){}
 }
 stats();setInterval(stats,30000);
 /* ---------- choix de la paire (contrats perpétuels USDT d'OKX) ----------
    Liste triée par volume sur 24 h ; chaque paire garde ses propres dessins. Open Interest, Volume Delta et entraînement : BTC seulement. */
-let pairs=null,pairsAt=0,pkb=-1;
-function symHead(){$('symB').textContent=symName(INST);$('trainBtn').hidden=!isBTC()}
+const PX={okx:{list:null,at:0,err:''},mexc:{list:null,at:0,err:''}};let pex=isMX()?'mexc':'okx',pkb=-1;
+function symHead(){$('symB').textContent=symName(INST);$('symD').querySelector('summary>span').textContent='Perpétuel · '+exName();$('trainBtn').hidden=INST!==BTC}
 function applyTick(){PD=(TICK.split('.')[1]||'').length;cs.applyOptions({priceFormat:{type:'price',precision:PD,minMove:+TICK}})}
-async function loadPairs(){if(pairs&&Date.now()-pairsAt<3e5)return;
-  try{const[tk,ins]=await Promise.all([api('market/tickers?instType=SWAP'),api('public/instruments?instType=SWAP')]);
-    const tick={};for(const i of ins)if(i.settleCcy==='USDT'&&i.state==='live')tick[i.instId]=i.tickSz;
-    pairs=tk.filter(t=>tick[t.instId]).map(t=>({id:t.instId,px:+t.last,ch:+t.open24h>0?(t.last/t.open24h-1)*100:0,vol:(+t.volCcy24h||0)*(+t.last||0),tick:tick[t.instId]})).sort((a,b)=>b.vol-a.vol);
-    pairsAt=Date.now();const m=load('ticks',{});for(const q of pairs)m[q.id]=q.tick;save('ticks',m);
-    const mine=pairs.find(q=>q.id===INST);if(mine&&mine.tick!==TICK){TICK=mine.tick;applyTick();setData(true)}}
-  catch(e){if(!pairs)$('plist').innerHTML=`<div class="note" style="color:var(--dn)">${e.message}</div>`}}
+async function loadPairs(x){const P=PX[x];if(P.list&&Date.now()-P.at<3e5)return;
+  try{let list;
+    if(x==='okx'){const[tk,ins]=await Promise.all([api('market/tickers?instType=SWAP'),api('public/instruments?instType=SWAP')]);
+      const tick={};for(const i of ins)if(i.settleCcy==='USDT'&&i.state==='live')tick[i.instId]=i.tickSz;
+      list=tk.filter(t=>tick[t.instId]).map(t=>({id:t.instId,px:+t.last,ch:+t.open24h>0?(t.last/t.open24h-1)*100:0,vol:(+t.volCcy24h||0)*(+t.last||0),tick:tick[t.instId]}))}
+    else{const[tk,det]=await Promise.all([mxGet('/api/v1/contract/ticker'),mxGet('/api/v1/contract/detail')]);
+      const tick={};for(const d of det)if(d.settleCoin==='USDT'&&d.state===0&&/^[A-Z0-9]+_USDT$/.test(d.symbol)){const ps=Math.max(0,Math.min(12,+d.priceScale||0));tick['mexc:'+d.symbol]=ps?(1/10**ps).toFixed(ps):'1'}
+      list=tk.map(t=>({id:'mexc:'+t.symbol,px:+t.lastPrice,ch:(+t.riseFallRate||0)*100,vol:+t.amount24||0})).filter(t=>tick[t.id]).map(t=>({...t,tick:tick[t.id]}))}
+    P.list=list.sort((a,b)=>b.vol-a.vol);P.at=Date.now();P.err='';const m=load('ticks',{});for(const q of P.list)m[q.id]=q.tick;save('ticks',m);
+    const mine=P.list.find(q=>q.id===INST);if(mine&&mine.tick!==TICK){TICK=mine.tick;applyTick();setData(true)}}
+  catch(e){P.err=x==='mexc'&&!MX_RELAY?'MEXC demande un petit relais gratuit à installer une seule fois (étapes envoyées dans la discussion). En attendant, utilise OKX.':e.message}}
 const pfmt=(v,t)=>v.toLocaleString('fr-FR',{minimumFractionDigits:(t.split('.')[1]||'').length,maximumFractionDigits:(t.split('.')[1]||'').length});
-function paintPairs(){if(!pairs)return;const q=$('pq').value.trim().toUpperCase().replace(/[\/\s-]/g,'');
-  const list=pairs.filter(p=>!q||p.id.replace(/-/g,'').startsWith(q)||p.id.split('-')[0].includes(q)).slice(0,80);pkb=Math.min(pkb,list.length-1);
+function paintPairs(){document.querySelectorAll('.ptabs button').forEach(b=>b.classList.toggle('on',b.dataset.x===pex));const P=PX[pex],pairs=P.list;
+  if(!pairs){$('plist').innerHTML=`<div class="note"${P.err?' style="color:var(--dn)"':''}>${P.err||'Chargement…'}</div>`;return}const q=$('pq').value.trim().toUpperCase().replace(/[\/\s-]/g,'');
+  const list=pairs.filter(p=>{const a=asset(p.id);return !q||a.replace(/-/g,'').startsWith(q)||a.split('-')[0].includes(q)}).slice(0,80);pkb=Math.min(pkb,list.length-1);
   $('plist').innerHTML=list.length?list.map((p,i)=>`<div class="prow${p.id===INST?' on':''}${i===pkb?' kb':''}" data-id="${p.id}"><b>${symName(p.id)}</b><span class="pp">${pfmt(p.px,p.tick)}</span><span class="pc2" style="color:${p.ch>=0?'var(--up)':'var(--dn)'}">${(p.ch>=0?'+':'')+p.ch.toFixed(2)} %</span></div>`).join(''):'<div class="note">Aucune paire trouvée</div>';
   const k=$('plist').querySelector('.kb');if(k)k.scrollIntoView({block:'nearest'})}
-$('symD').addEventListener('toggle',async()=>{if(!$('symD').open)return;$('pq').value='';pkb=-1;paintPairs();if(!isMob())$('pq').focus();await loadPairs();paintPairs()});
+$('symD').addEventListener('toggle',async()=>{if(!$('symD').open)return;$('pq').value='';pkb=-1;pex=isMX()?'mexc':'okx';paintPairs();if(!isMob())$('pq').focus();await loadPairs(pex);paintPairs()});
+document.querySelector('.ptabs').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;pex=b.dataset.x;pkb=-1;paintPairs();await loadPairs(pex);paintPairs()});
 $('pq').addEventListener('input',()=>{pkb=0;paintPairs()});
 $('pq').addEventListener('keydown',e=>{const rows=[...$('plist').querySelectorAll('.prow')];
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();pkb=Math.max(0,Math.min(rows.length-1,pkb+(e.key==='ArrowDown'?1:-1)));paintPairs()}
