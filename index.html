@@ -702,12 +702,22 @@ function computeSMC(){
   const obs=findOB(B,+opts.obs);
   const fvg=findFVG(B,+opts.fvgMin);
   const liq=[],tol=+opts.tol;
-  const eq=(arr,isH)=>{for(let k=1;k<arr.length;k++){const a=arr[k-1],b=arr[k],pa=isH?B[a].high:B[a].low,pb=isH?B[b].high:B[b].low;
-    let between=true;for(let j=a+1;j<b;j++)if(isH?B[j].high>Math.max(pa,pb):B[j].low<Math.min(pa,pb)){between=false;break}
-    if(between&&Math.abs(pa-pb)/pa<=tol){const lvl=isH?Math.max(pa,pb):Math.min(pa,pb);let end=null;
-      for(let j=b+1;j<n;j++)if(isH?B[j].high>lvl:B[j].low<lvl){end=j;break}
-      if(end===null)liq.push({a,b,p:lvl,pa,pb,hi:isH})}}};
-  eq(H,true);eq(Lw,false);
+  // EQH / EQL : un sommet (ou creux) est comparé à TOUS les sommets précédents, pas seulement au voisin, tant qu'aucune bougie
+  // entre les deux ne dépasse le niveau (un petit sommet plus bas au milieu ne bloque plus). Le dernier sommet peut être récent
+  // (moins de L bougies après lui) s'il n'a pas été dépassé depuis : l'EQH apparaît sans attendre la confirmation.
+  const rec=(isH)=>{const out=[];for(let i=Math.max(L,n-L);i<n;i++){let ok=true;
+      for(let k=1;k<=L&&ok;k++)if(isH?B[i-k].high>=B[i].high:B[i-k].low<=B[i].low)ok=false;
+      for(let j=i+1;j<n&&ok;j++)if(isH?B[j].high>B[i].high:B[j].low<B[i].low)ok=false;
+      if(ok)out.push(i)}return out};
+  const eq=(arr,isH)=>{const P=i=>isH?B[i].high:B[i].low,over=(v,lim)=>isH?v>lim:v<lim;
+    for(let k=1;k<arr.length;k++){const b=arr[k],pb=P(b);let mx=isH?-Infinity:Infinity;
+      for(let m=k-1;m>=0;m--){const a=arr[m],pa=P(a);
+        for(let j=a+1;j<(m===k-1?b:arr[m+1]+1);j++)mx=isH?Math.max(mx,B[j].high):Math.min(mx,B[j].low);
+        if(Math.abs(pa-pb)/pa<=tol&&!over(mx,isH?Math.max(pa,pb):Math.min(pa,pb))){const lvl=isH?Math.max(pa,pb):Math.min(pa,pb);let end=null;
+          for(let j=b+1;j<n;j++)if(over(P(j),lvl)){end=j;break}
+          if(end===null)liq.push({a,b,p:lvl,pa,pb,hi:isH});break}
+        if(over(mx,pb*(isH?1+tol:1-tol)))break}}};
+  eq(H.concat(rec(true)),true);eq(Lw.concat(rec(false)),false);
   smc={brk:brk.slice(-30),obs:obs.filter(o=>o.end===null).slice(-12),fvg:fvg.filter(f=>f.end===null).slice(-12),liq:liq.slice(-8),allObs:obs,allFvg:fvg};
 }
 
