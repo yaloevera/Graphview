@@ -791,7 +791,7 @@ function mtfSeg(z,W,fill,stroke,txt){const g=z.segs[z.segs.length-1],x1=X(z.t1),
   if(x1===null||y1===null||y2===null||x1>W)return;const a=Math.max(x1,-5);
   ctx.fillStyle=fill;ctx.fillRect(a,y1,W-a,y2-y1);ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.setLineDash([6,4]);ctx.strokeRect(a+.5,y1+.5,W-a,y2-y1);
   ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(a,ym);ctx.lineTo(W,ym);ctx.stroke();ctx.setLineDash([]);
-  label(txt,W-6,y1+(y2-y1)/2-(Math.abs(y2-y1)>26?9:0),stroke,'right','rgba(11,14,17,.75)')}
+  label(txt,Math.max(a,0)+6,y1+(y2-y1)/2-(Math.abs(y2-y1)>26?9:0),stroke,'left','rgba(11,14,17,.75)')} // étiquette à gauche : ne chevauche plus celle des zones de l'unité courante (à droite)
 function drawMTF(W){if(!mtfOn())return;const want=INST+'|'+opts.mtf+'|'+opts.obs+'|'+opts.fvgMin;if(mtfZ.key!==want){loadMTF();return}
   if(opts.fvg)for(const f of mtfZ.fvg)mtfSeg(f,W,f.up?'rgba(56,139,253,.07)':'rgba(171,71,188,.07)',f.up?'rgba(56,139,253,.6)':'rgba(171,71,188,.6)','FVG '+mtfZ.h);
   if(opts.ob)for(const o of mtfZ.obs)mtfSeg(o,W,o.up?'rgba(14,203,129,.08)':'rgba(246,70,93,.08)',o.up?'rgba(14,203,129,.75)':'rgba(246,70,93,.75)',(o.up?'OB+ ':'OB− ')+mtfZ.h)}
@@ -1370,23 +1370,24 @@ function mkPane(k){const def=MDEF.find(d=>d.k===k),box=document.createElement('d
   box.querySelector('.pclose').onclick=()=>{mopt[k]=false;save('mkt',mopt);const cb=document.querySelector(`[data-m="${k}"]`);if(cb)cb.checked=false;mktLayout()};
   panes[k]={c,ser,box,data:[]};pdInit(k);}
 /* ---------- droites dans les panneaux d'indicateurs (clé pdw, synchronisée avec le compte) ----------
-   Outils Ligne, Rayon et Horizontale de la barre de gauche. Chaque droite est accrochée à la courbe du panneau la plus proche du clic
+   Outils de la barre de gauche : ligne, flèche, demi-droite, droite prolongée, horizontale, rayon horizontal. Chaque droite est accrochée à la courbe du panneau la plus proche du clic
    (elle suit donc l'échelle de cette courbe). Avec le curseur : clic sur une droite = sélection (on peut la déplacer ou tirer ses bouts),
    puis Suppr ou la croix rouge pour l'effacer. */
 let pdw=load('pdw',{}),pdSel=null,pdPend=null,pdDrag=null,pdEat=false;
 if(!pdw||typeof pdw!=='object'||Array.isArray(pdw))pdw={};
-const PDT=['line','ray','hline'],pdSave=()=>save('pdw',pdw);
+/* outil de la barre -> type de droite : ligne, demi-droite, droite prolongée, horizontale, rayon horizontal (comme sur le graphique principal) */
+const PDM={line:'line',arrow:'line',hray:'ray',xline:'ext',hline:'hline',ray:'hr'},PDT=Object.keys(PDM),pdSave=()=>save('pdw',pdw);
 function pdVal(q,s,i){const d=q.data&&q.data[s]&&q.data[s][i];return d?(d.value!==undefined?d.value:d.close):undefined}
 function pdW(q){return Math.max(0,q.box.querySelector('.pc').clientWidth-q.c.priceScale('right').width())}
 function pdXY(q,d,p){const x=q.c.timeScale().logicalToCoordinate(bars.length?tToL(p.t):0),y=q.ser[d.s]?q.ser[d.s].priceToCoordinate(p.v):null;return x==null||y==null?null:[x,y]}
 function pdPt(q,x,y,s){if(!bars.length)return null;const l=q.c.timeScale().coordinateToLogical(x);if(l==null)return null;const li=Math.round(l),v=q.ser[s].coordinateToPrice(y);return v==null?null:{t:lToT(li),v}}
 function pdNear(q,x,y){if(q.ser.length<2)return 0;const l=q.c.timeScale().coordinateToLogical(x),li=l==null?-1:Math.max(0,Math.min(bars.length-1,Math.round(l)));let best=0,bd=1e9;
   q.ser.forEach((se,s)=>{const v=pdVal(q,s,li);if(v===undefined)return;const yy=se.priceToCoordinate(v);if(yy!=null&&Math.abs(yy-y)<bd){bd=Math.abs(yy-y);best=s}});return best}
-function pdSeg(q,d){const A=pdXY(q,d,d.a);if(!A)return null;const W=pdW(q);if(d.type==='hline')return[0,A[1],W,A[1]];const B=pdXY(q,d,d.b);if(!B)return null;
-  if(d.type==='ray'&&Math.abs(B[0]-A[0])>.5){const k=(B[1]-A[1])/(B[0]-A[0]),xe=B[0]>=A[0]?W:0;return[A[0],A[1],xe,A[1]+k*(xe-A[0])]}return[A[0],A[1],B[0],B[1]]}
+function pdSeg(q,d){const A=pdXY(q,d,d.a);if(!A)return null;const W=pdW(q);if(d.type==='hline')return[0,A[1],W,A[1]];if(d.type==='hr')return[A[0],A[1],W,A[1]];const B=pdXY(q,d,d.b);if(!B)return null;
+  if((d.type==='ray'||d.type==='ext')&&Math.abs(B[0]-A[0])>.5){const k=(B[1]-A[1])/(B[0]-A[0]),xe=B[0]>=A[0]?W:0,xs=d.type==='ext'?W-xe:A[0];return[xs,A[1]+k*(xs-A[0]),xe,A[1]+k*(xe-A[0])]}return[A[0],A[1],B[0],B[1]]}
 function pdDist(px,py,s){const[x1,y1,x2,y2]=s,dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy;let u=L?((px-x1)*dx+(py-y1)*dy)/L:0;u=Math.max(0,Math.min(1,u));return Math.hypot(px-x1-u*dx,py-y1-u*dy)}
 function pdHit(k,x,y,tol){const q=panes[k],L=pdw[k]||[];for(let i=L.length-1;i>=0;i--){const d=L[i],sg=pdSeg(q,d);if(!sg)continue;
-    if(d.type!=='hline'){const A=pdXY(q,d,d.a),B=pdXY(q,d,d.b);if(A&&Math.hypot(x-A[0],y-A[1])<tol)return{i,part:'a'};if(B&&Math.hypot(x-B[0],y-B[1])<tol)return{i,part:'b'}}
+    if(d.b){const A=pdXY(q,d,d.a),B=pdXY(q,d,d.b);if(A&&Math.hypot(x-A[0],y-A[1])<tol)return{i,part:'a'};if(B&&Math.hypot(x-B[0],y-B[1])<tol)return{i,part:'b'}}
     if(pdDist(x,y,sg)<tol)return{i,part:'all'}}return null}
 function pdDel(){if(!pdSel||!pdw[pdSel.k])return;pdw[pdSel.k].splice(pdSel.i,1);if(!pdw[pdSel.k].length)delete pdw[pdSel.k];pdSel=null;pdSave()}
 function pdInit(k){const q=panes[k],host=q.box.querySelector('.pc'),cv=document.createElement('canvas');cv.className='pdc';q.box.appendChild(cv);
@@ -1398,8 +1399,8 @@ function pdInit(k){const q=panes[k],host=q.box.querySelector('.pc'),cv=document.
   cv.addEventListener('pointerdown',e=>{if(!PDT.includes(tool))return;e.preventDefault();const[px,py]=pos(e);if(px>pdW(q))return;
     if(pdPend&&pdPend.k===k){const p=pdPt(q,px,py,pdPend.s);if(p)pdPend.b=p;fin();return}
     const s=pdNear(q,px,py),a=pdPt(q,px,py,s);if(!a)return;
-    if(tool==='hline'){pdPend={k,type:'hline',s,a,color};fin();return}
-    pdPend={k,type:tool,s,a,b:{...a},color,x0:px,y0:py,down:true};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+    const ty=PDM[tool];if(ty==='hline'||ty==='hr'){pdPend={k,type:ty,s,a,color};fin();return}
+    pdPend={k,type:ty,s,a,b:{...a},color,x0:px,y0:py,down:true};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
   cv.addEventListener('pointermove',e=>{if(!pdPend||pdPend.k!==k)return;const[px,py]=pos(e),p=pdPt(q,px,py,pdPend.s);if(p)pdPend.b=p});
   cv.addEventListener('pointerup',e=>{if(!pdPend||pdPend.k!==k||!pdPend.down)return;pdPend.down=false;const[px,py]=pos(e);if(Math.hypot(px-pdPend.x0,py-pdPend.y0)>6)fin()});
   /* curseur : clic sur une droite = sélection / déplacement, sans faire défiler le panneau */
@@ -1414,6 +1415,8 @@ function pdInit(k){const q=panes[k],host=q.box.querySelector('.pc'),cv=document.
 window.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA')return;
   if(pdSel&&(e.key==='Delete'||e.key==='Backspace')){pdDel();e.stopImmediatePropagation();e.preventDefault()}else if(e.key==='Escape'){pdPend=null;pdSel=null}},true);
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.pane'))pdSel=null},true);
+function pdPE(){const on=PDT.includes(tool);for(const q of Object.values(panes))if(q.cv){q.cv.style.pointerEvents=on?'auto':'none';q.cv.style.cursor=on?'crosshair':''}}
+{const o=setTool;setTool=function(t,mk){o(t,mk);pdPE()}} // le calque des panneaux suit l'outil tout de suite
 function pdFrame(){for(const[k,q]of Object.entries(panes)){if(!q.cv)continue;const host=q.box.querySelector('.pc'),W=pdW(q),H=host.clientHeight,on=PDT.includes(tool);
     q.cv.style.pointerEvents=on?'auto':'none';q.cv.style.cursor=on?'crosshair':'';
     const L=(pdw[k]||[]).slice();if(pdPend&&pdPend.k===k)L.push(pdPend);
@@ -1423,8 +1426,8 @@ function pdFrame(){for(const[k,q]of Object.entries(panes)){if(!q.cv)continue;con
     if(q.cv.width!==Math.round(W*dpr)||q.cv.height!==Math.round(H*dpr)){q.cv.width=Math.round(W*dpr);q.cv.height=Math.round(H*dpr)}
     const g=q.cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
     L.forEach((d,i)=>{const sg=segs[i];if(!sg)return;const on=i===selI;g.strokeStyle=d.color||'#f0b90b';g.lineWidth=on?2:1.5;g.beginPath();g.moveTo(sg[0],sg[1]);g.lineTo(sg[2],sg[3]);g.stroke();
-      if(on&&d.type!=='hline')for(const p of[d.a,d.b]){const P=pdXY(q,d,p);if(P){g.fillStyle='#0b0e11';g.beginPath();g.arc(P[0],P[1],4,0,7);g.fill();g.stroke()}}});
-    const s=selI>=0&&segs[selI];q.pdx.hidden=!s;if(s){const hx=pdw[k][selI].type==='hline'?W-30:(s[0]+s[2])/2,hy=pdw[k][selI].type==='hline'?s[1]:(s[1]+s[3])/2;
+      if(on)for(const p of(d.b?[d.a,d.b]:[d.a])){const P=pdXY(q,d,p);if(P){g.fillStyle='#0b0e11';g.beginPath();g.arc(P[0],P[1],4,0,7);g.fill();g.stroke()}}});
+    const s=selI>=0&&segs[selI];q.pdx.hidden=!s;if(s){const hz=!pdw[k][selI].b,hx=hz?W-30:(s[0]+s[2])/2,hy=hz?s[1]:(s[1]+s[3])/2;
       q.pdx.style.left=(host.offsetLeft+Math.max(12,Math.min(W-12,hx)))+'px';q.pdx.style.top=(host.offsetTop+Math.max(12,Math.min(H-12,hy-16)))+'px'}}
   requestAnimationFrame(pdFrame)}
 requestAnimationFrame(pdFrame);
