@@ -1551,7 +1551,14 @@ $('tSave').onclick=async()=>{const b=$('tSave'),o='Télécharger';if(b.disabled)
 /* passerelle vers le module « Comptes et synchro » (script module plus bas) */
 window.GV={SYNCK,isDK,dk,inst:()=>INST,training:()=>training,busy:()=>!!(drag||pending),
   raw:(k,v)=>{try{localStorage.setItem('smc_'+k,JSON.stringify(v))}catch(e){}},
-  applyDrawings(k,arr){if(k!==dk()||training)return;const id=drawings[sel]&&drawings[sel].id;drawings=arr;sel=id?arr.findIndex(d=>d.id===id):-1;dirty=true}};
+  applyDrawings(k,arr){if(k!==dk()||training)return;const id=drawings[sel]&&drawings[sel].id;drawings=arr;sel=id?arr.findIndex(d=>d.id===id):-1;dirty=true},
+  /* réglage changé sur un autre appareil : les listes sont remplacées tout de suite en mémoire (sinon la prochaine sauvegarde ici effacerait le changement) */
+  applyKV(k,v){try{
+    if(k==='watch'&&Array.isArray(v)){watch=v.filter(i=>typeof i==='string'&&INSTRE.test(i)).slice(0,60);if($('wlD').open)paintWatch()}
+    else if(k==='alerts'&&v&&typeof v==='object'){alerts=Object.assign({list:[],zt:false,z70:false},v);alerts.list=(alerts.list||[]).filter(a=>a&&INSTRE.test(a.inst)&&isFinite(a.p));if($('alD').open)paintAlerts()}
+    else if(k==='journal'&&Array.isArray(v)){journal=v.filter(j=>j&&INSTRE.test(j.inst)&&isFinite(j.e)&&isFinite(j.st));if($('jnD').open)paintJournal()}
+    else if(k==='pdw'&&v&&typeof v==='object'&&!Array.isArray(v)){pdw=v;pdSel=null}
+    dirty=true}catch(e){}}};
 loadTF();
 }
 </script>
@@ -1748,7 +1755,7 @@ function listen() {
   unsubs.push(F.onSnapshot(F.collection(db, 'users', uid, 'kv'), snap => {
     for (const ch of snap.docChanges()) { if (ch.doc.metadata.hasPendingWrites || ch.type === 'removed') continue; const s = ch.doc.data(), k = ch.doc.id;
       if (!GV.SYNCK(k) || GV.isDK(k)) continue; const h = s.del ? undefined : h53(s.v); if (base.kv[k] === h) continue;
-      if (s.del) LS.del(k); else LS.set(k, JSON.parse(s.v)); base.kv[k] = h } // appliqué au prochain chargement de la page
+      if (s.del) LS.del(k); else { const v = JSON.parse(s.v); LS.set(k, v); if (GV.applyKV) GV.applyKV(k, v) } base.kv[k] = h } // listes (surveillance, alertes, journal, droites des panneaux) : tout de suite ; autres réglages : au prochain chargement
     saveBase() }, e => setState('err', 'Synchro interrompue (' + e.code + ')')));
 }
 function applyLive(keys) { const k = GV.dk(); if (!keys.has(k)) return; if (GV.busy()) { setTimeout(() => applyLive(keys), 400); return } GV.applyDrawings(k, LS.get(k) || []) }
