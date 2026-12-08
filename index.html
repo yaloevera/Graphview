@@ -1508,7 +1508,14 @@ loadTF();
      les réglages du compte gagnent s'il en a déjà. Sur un appareil d'un autre compte, rien n'est envoyé.
    La configuration ci-dessous est publique par nature (ce n'est pas une clé secrète) : la sécurité vient des règles Firestore
    (chacun ne lit et n'écrit que son propre dossier). */
-const FB_CONFIG = null; // ← bloc firebaseConfig collé depuis la console Firebase
+const FB_CONFIG = { // config publique Firebase (pas un secret : la sécurité vient des règles Firestore)
+  apiKey: "AIzaSyBoWl7vNFB30UqQpxsz3MXsrdSCVn1k2KQ",
+  authDomain: "graphview-smc-pat.firebaseapp.com",
+  projectId: "graphview-smc-pat",
+  storageBucket: "graphview-smc-pat.firebasestorage.app",
+  messagingSenderId: "1056603070758",
+  appId: "1:1056603070758:web:193408ada9675af9d661e7"
+};
 const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
 const T = window.GV_FB_TEST, CFG = T ? T.config : FB_CONFIG, GV = window.GV;
 const $ = id => document.getElementById(id);
