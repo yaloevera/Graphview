@@ -24,6 +24,11 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:8px 1
 .pmenu{width:320px;padding:8px}.ptabs{display:flex;gap:4px;margin-bottom:6px}.ptabs button{flex:1;font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}.ptabs button.on{background:#1e242b;color:var(--ink);border-color:#3a424c}#pq{width:100%;box-sizing:border-box;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit;margin-bottom:6px}
 #plist{max-height:min(55vh,420px);overflow:auto}.pst{font-style:normal;color:#5d656f;cursor:pointer;width:18px;text-align:center;font-size:14px}.pst.on{color:var(--acc)}.pst:hover{color:var(--acc)}
 .wmenu{width:300px;padding:8px}
+.jmenu{width:360px}#jnAdd{width:100%}#jnAdd:disabled{opacity:.45;cursor:default}
+.jstats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0}.jstats div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 4px;text-align:center;font-size:10.5px;color:var(--mute)}.jstats b{display:block;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+#jnList{max-height:min(45vh,360px);overflow:auto;border-top:1px solid var(--line)}.jr{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 2px;border-bottom:1px solid var(--line);font-size:12px}
+.jr .jt{font-weight:600}.jr .jd{color:var(--mute);font-size:11px;grid-column:1}.jr select{grid-row:1/3;grid-column:2;align-self:center;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:2px;font-size:11.5px}
+.jr .jx{border:0;background:none;color:var(--mute);cursor:pointer;font-size:11px;padding:0;text-align:left;grid-column:1}.jr .jx:hover{color:var(--dn)}.jfoot{display:flex;justify-content:flex-end;margin-top:6px}
 .amenu{width:300px}.arow{display:flex;gap:6px;margin-bottom:6px}#alP{flex:1;min-width:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
 #alLine{width:100%;margin-bottom:6px}#alList{margin-top:6px;border-top:1px solid var(--line);padding-top:6px}#alList:empty{display:none}
 .alr{display:flex;align-items:center;gap:8px;padding:4px 2px;font-size:12.5px}.alr span{flex:1}.alr.off span{color:var(--mute);text-decoration:line-through}.alr button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:15px;padding:0 4px}.alr button:hover{color:var(--dn)}
@@ -284,6 +289,15 @@ body.training #panes{display:none}body.training #chart{bottom:0}
       <label><input type="checkbox" id="alZ70"> Entrée à 70 % dans un OB</label>
       <div id="alList"></div>
       <div class="note">Notification, son et message à l'écran. Les alertes de zones portent sur les OB et FVG affichés (unité courante et unité supérieure). Elles marchent tant que GraphView est ouvert, même dans un onglet en arrière-plan : quand l'appli est fermée, il faudrait un serveur pour prévenir.</div>
+    </div>
+  </details>
+  <details id="jnD"><summary>Journal ▾</summary>
+    <div class="menu jmenu">
+      <button class="btn acc" id="jnAdd" disabled>Enregistrer la position sélectionnée</button>
+      <div class="jstats" id="jnStats"></div>
+      <div id="jnList"></div>
+      <div class="jfoot"><button class="btn" id="jnCsv">Exporter (CSV)</button></div>
+      <div class="note">Trace une position avec l'outil long/short, sélectionne-la, puis enregistre-la. Le résultat est trouvé tout seul sur les bougies (objectif ou stop touché en premier) ; tu peux toujours le corriger. Le journal suit ton compte.</div>
     </div>
   </details>
   <button class="btn acc" id="trainBtn">Entraînement</button>
@@ -580,6 +594,42 @@ $('alD').addEventListener('toggle',()=>{if($('alD').open){paintAlerts();if(bars.
 /* alertes sur les autres paires : prix relevés toutes les 20 s */
 setInterval(async()=>{const other=new Set(alerts.list.filter(a=>a.on&&a.inst!==INST).map(a=>isMX(a.inst)?'mexc':'okx'));
   for(const x of other){PX[x].at=0;await loadPairs(x);for(const q of PX[x].list||[])if(alerts.list.some(a=>a.on&&a.inst===q.id&&q.id!==INST))checkAlerts(q.px,q.id)}},20000);
+/* ---------- journal de trading ----------
+   Une entrée = une position long/short enregistrée (paire, unité, sens, entrée, stop, objectif, R:R prévu).
+   Résultat automatique sur les bougies chargées de la paire, une fois le prix d'entrée touché : objectif touché avant le stop = gagné (+R:R), stop d'abord = perdu (−1 R) ;
+   les deux dans la même bougie = perdu (choix prudent). Correction manuelle possible (gagné, perdu, à zéro, annulé). */
+let journal=(load('journal',[])||[]).filter(j=>j&&INSTRE.test(j.inst)&&isFinite(j.e)&&isFinite(j.st));
+const JST={open:'En cours',win:'Gagné',loss:'Perdu',be:'À zéro',cancel:'Annulé'};
+const jSave=()=>{save('journal',journal);paintJournal()};
+function jAuto(){if(!bars.length||training)return;let ch=false;
+  for(const j of journal){if(j.status!=='open'||j.manual||j.inst!==INST)continue;const long=j.st<j.e,t0=j.t+TZ;
+    let filled=false;
+    for(const b of bars){if(b.time<t0)continue;if(!filled){if(b.low<=j.e&&b.high>=j.e)filled=true;else continue} // l'entrée doit d'abord être touchée
+      const hitT=long?b.high>=j.tg:b.low<=j.tg,hitS=long?b.low<=j.st:b.high>=j.st;
+      if(hitS){j.status='loss';j.r=-1;j.closed=b.time-TZ;ch=true;break}if(hitT){j.status='win';j.r=j.rr;j.closed=b.time-TZ;ch=true;break}}}
+  if(ch)jSave()}
+function paintJournal(){const d=drawings[sel];$('jnAdd').disabled=!(d&&d.type==='pos'&&d.b)||training;
+  const done=journal.filter(j=>j.status==='win'||j.status==='loss'||j.status==='be'),w=done.filter(j=>j.status==='win').length,l=done.filter(j=>j.status==='loss').length;
+  const sumR=done.reduce((a,j)=>a+(j.status==='be'?0:+j.r||0),0),avgRR=journal.length?journal.reduce((a,j)=>a+(+j.rr||0),0)/journal.length:0;
+  const f=(v,d=2)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+  $('jnStats').innerHTML=`<div><b>${journal.length}</b>trades</div><div><b>${w+l?f(w/(w+l)*100,0)+' %':'–'}</b>réussite</div><div><b>${journal.length?f(avgRR,1):'–'}</b>R:R moyen</div><div><b style="color:${sumR>=0?'var(--up)':'var(--dn)'}">${done.length?(sumR>=0?'+':'')+f(sumR,1)+' R':'–'}</b>résultat</div>`;
+  $('jnList').innerHTML=journal.slice().reverse().map(j=>{const long=j.st<j.e,dt=new Date(j.t*1000),tk=TICKS()[j.inst]||TICK;
+    return`<div class="jr" data-id="${j.id}"><span class="jt" style="color:${long?'var(--up)':'var(--dn)'}">${long?'Long':'Short'} ${symName(j.inst)} <small style="color:var(--mute);font-weight:400">${exName(j.inst)} · ${j.tf}</small></span>
+      <select data-s>${Object.entries(JST).map(([k,v])=>`<option value="${k}"${k===j.status?' selected':''}>${v}${k==='win'?' (+'+f(+j.rr,1)+' R)':k==='loss'?' (−1 R)':''}</option>`).join('')}</select>
+      <span class="jd">${pad(dt.getDate())}/${pad(dt.getMonth()+1)} ${pad(dt.getHours())}:${pad(dt.getMinutes())} · entrée ${pfmt(j.e,tk)} · stop ${pfmt(j.st,tk)} · objectif ${pfmt(j.tg,tk)} · R:R ${f(+j.rr,1)}</span>
+      <button class="jx" data-x>Supprimer</button></div>`}).join('')||'<div class="note">Aucun trade enregistré.</div>'}
+$('jnAdd').onclick=()=>{const d=drawings[sel];if(!d||d.type!=='pos'||!d.b)return;const tg=posTarget(d);
+  const key=INST+'|'+(d.a.t-TZ)+'|'+d.a.p+'|'+d.b.p;if(journal.some(j=>j.key===key)){$('jnAdd').textContent='Déjà dans le journal';setTimeout(()=>$('jnAdd').textContent='Enregistrer la position sélectionnée',1800);return}
+  journal.push({id:rid(),key,inst:INST,tf,t:Math.min(d.a.t,d.b.t)-TZ,e:d.a.p,st:d.b.p,tg,rr:+(d.rr||2),status:'open',r:null,created:Date.now()});jAuto();jSave();
+  $('jnAdd').textContent='Enregistré ✓';setTimeout(()=>$('jnAdd').textContent='Enregistrer la position sélectionnée',1800)};
+$('jnList').addEventListener('change',e=>{const s2=e.target.closest('select[data-s]');if(!s2)return;const j=journal.find(x=>x.id===s2.closest('.jr').dataset.id);if(!j)return;
+  j.status=s2.value;j.manual=true;j.r=j.status==='win'?+j.rr:j.status==='loss'?-1:j.status==='be'?0:null;jSave()});
+$('jnList').addEventListener('click',e=>{if(!e.target.closest('[data-x]'))return;const id=e.target.closest('.jr').dataset.id;journal=journal.filter(j=>j.id!==id);jSave()});
+$('jnCsv').onclick=()=>{const rows=[['date_utc','plateforme','paire','unite','sens','entree','stop','objectif','rr_prevu','statut','resultat_R']].concat(journal.map(j=>[new Date(j.t*1000).toISOString(),exName(j.inst),symName(j.inst),j.tf,j.st<j.e?'long':'short',j.e,j.st,j.tg,j.rr,JST[j.status],j.r??'']));
+  const csv=rows.map(r=>r.map(v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(';')).join('\n'),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='journal-graphview.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$('jnD').addEventListener('toggle',()=>{if($('jnD').open){jAuto();paintJournal()}});
+setInterval(()=>{if($('jnD').open){const d=drawings[sel];$('jnAdd').disabled=!(d&&d.type==='pos'&&d.b)||training}},400);setInterval(jAuto,30000);
 /* ---------- choix de la paire (contrats perpétuels USDT d'OKX) ----------
    Liste triée par volume sur 24 h ; chaque paire garde ses propres dessins. Open Interest, Volume Delta et entraînement : BTC seulement. */
 const PX={okx:{list:null,at:0,err:''},mexc:{list:null,at:0,err:''}};let pex=isMX()?'mexc':'okx',pkb=-1;
