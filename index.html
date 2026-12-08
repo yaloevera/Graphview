@@ -315,7 +315,8 @@ body.training #panes{display:none}body.training #chart{bottom:0}
       <kbd>P</kbd> pointillé à 50 % · <kbd>Q</kbd> pointillés à 25 / 75 %<br>
       <kbd>Suppr</kbd> effacer la sélection<br>
       <kbd>Ctrl</kbd>+<kbd>Z</kbd> annuler · <kbd>Ctrl</kbd>+<kbd>Y</kbd> rétablir · <kbd>Échap</kbd> stop<br>
-      Clic-clic ou glisser pour tracer.<br>Clic sur un dessin pour le sélectionner,<br>glisser ses poignées pour l'ajuster.
+      Clic-clic ou glisser pour tracer.<br>Clic sur un dessin pour le sélectionner,<br>glisser ses poignées pour l'ajuster.<br>
+      Panneaux d'indicateurs : ligne, flèche, demi-droite,<br>droite prolongée, horizontale et rayon s'y tracent aussi
     </div>
   </details>
   </div>
@@ -748,7 +749,8 @@ function findOB(B,M){
    - jamais de fusion : un FVG ne traverse qu'un seul corps de bougie (celle du milieu) ;
    - une zone trop petite (moins de X fois le range moyen des bougies) est ignorée ;
    - le FVG disparaît dès qu'une mèche le traverse entièrement. */
-/* Suit une zone après sa formation : chaque mèche qui entre dedans l'affine jusqu'au bout de la mèche ;
+/* Suit une zone après sa formation. OB et FVG ne sont plus affinés (keep, demande de Pat du 8 déc.) : la zone garde sa taille et depth = plus forte entrée d'une mèche ;
+   sans keep, chaque mèche qui entre dedans l'affine jusqu'au bout de la mèche ;
    traversée à 100 % = zone utilisée (end). segs = morceaux successifs {from,top,bot}. */
 function track(B,z,from,keep){
   z.end=null;z.segs=[{from:z.i,top:z.top,bot:z.bot}];let top=z.top,bot=z.bot,dp=0;const h=z.top-z.bot;
