@@ -23,7 +23,11 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:8px 1
 .sym .car{color:var(--mute);font-size:11px;margin-left:4px}
 .pmenu{width:320px;padding:8px}.ptabs{display:flex;gap:4px;margin-bottom:6px}.ptabs button{flex:1;font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}.ptabs button.on{background:#1e242b;color:var(--ink);border-color:#3a424c}#pq{width:100%;box-sizing:border-box;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit;margin-bottom:6px}
 #plist{max-height:min(55vh,420px);overflow:auto}.pst{font-style:normal;color:#5d656f;cursor:pointer;width:18px;text-align:center;font-size:14px}.pst.on{color:var(--acc)}.pst:hover{color:var(--acc)}
-.wmenu{width:300px;padding:8px}#wlist{max-height:min(60vh,460px);overflow:auto}#wlist .prow .ex{color:var(--mute);font-size:10.5px;font-weight:400;margin-left:6px}.prow{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:5px;cursor:pointer;font-size:13px}
+.wmenu{width:300px;padding:8px}
+.amenu{width:300px}.arow{display:flex;gap:6px;margin-bottom:6px}#alP{flex:1;min-width:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
+#alLine{width:100%;margin-bottom:6px}#alList{margin-top:6px;border-top:1px solid var(--line);padding-top:6px}#alList:empty{display:none}
+.alr{display:flex;align-items:center;gap:8px;padding:4px 2px;font-size:12.5px}.alr span{flex:1}.alr.off span{color:var(--mute);text-decoration:line-through}.alr button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:15px;padding:0 4px}.alr button:hover{color:var(--dn)}
+#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:30;background:var(--panel);border:1px solid var(--acc);color:var(--ink);border-radius:8px;padding:9px 14px;font-size:13px;box-shadow:0 8px 24px #000a;max-width:min(90vw,460px);cursor:pointer}#toast[hidden]{display:none}#wlist{max-height:min(60vh,460px);overflow:auto}#wlist .prow .ex{color:var(--mute);font-size:10.5px;font-weight:400;margin-left:6px}.prow{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:5px;cursor:pointer;font-size:13px}
 .prow b{flex:1;font-weight:600}.prow .pp{color:var(--mute);font-variant-numeric:tabular-nums}.prow .pc2{width:62px;text-align:right;font-variant-numeric:tabular-nums}
 .prow:hover,.prow.kb{background:#1e242b}.prow.on b{color:var(--acc)}
 #dTf{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;color:var(--mute);margin:4px 0}#dTf[hidden]{display:none}
@@ -272,6 +276,16 @@ body.training #panes{display:none}body.training #chart{bottom:0}
       <div class="note" id="dNote">Envoie le fichier ou le texte à ton téléphone ou à un ami (WhatsApp, e-mail…), puis importe-le de l'autre côté. Les dessins importés s'ajoutent aux tiens, rien n'est effacé (flèche ↶ pour annuler).</div>
     </div>
   </details>
+  <details id="alD"><summary>Alertes ▾</summary>
+    <div class="menu amenu">
+      <div class="arow"><input id="alP" type="text" inputmode="decimal" placeholder="Prix (ex. 51000)" autocomplete="off"><button class="btn" id="alAdd">+ Alerte</button></div>
+      <button class="btn" id="alLine" hidden>Alerte sur la ligne sélectionnée</button>
+      <label><input type="checkbox" id="alZT"> Prix qui touche un OB ou une FVG</label>
+      <label><input type="checkbox" id="alZ70"> Entrée à 70 % dans un OB</label>
+      <div id="alList"></div>
+      <div class="note">Notification, son et message à l'écran. Les alertes de zones portent sur les OB et FVG affichés (unité courante et unité supérieure). Elles marchent tant que GraphView est ouvert, même dans un onglet en arrière-plan : quand l'appli est fermée, il faudrait un serveur pour prévenir.</div>
+    </div>
+  </details>
   <button class="btn acc" id="trainBtn">Entraînement</button>
   <details><summary>Raccourcis ▾</summary>
     <div class="menu" id="help">
@@ -340,7 +354,7 @@ body.training #panes{display:none}body.training #chart{bottom:0}
     <button id="colBtn" class="mob" title="Couleur des dessins" aria-label="Couleur des dessins" aria-haspopup="true" aria-expanded="false"><i></i></button>
     <div class="cols" id="cols"></div>
   </aside>
-  <div id="wrap"><div id="chart"></div><canvas id="ov"></canvas><div id="msg" role="status" aria-live="polite">Chargement des bougies…</div><div id="panes"></div>
+  <div id="wrap"><div id="chart"></div><canvas id="ov"></canvas><div id="msg" role="status" aria-live="polite">Chargement des bougies…</div><div id="toast" role="alert" hidden></div><div id="panes"></div>
     <div id="train">
       <div class="trow"><button class="btn" id="tPrev">◀</button><b id="tName"></b><button class="btn" id="tNext">▶</button><button class="btn" id="tRand" title="Une date et une unité de temps au hasard">Aléatoire</button><span id="tCount"></span></div>
       <div class="trow"><span class="mute">Marquer :</span>
@@ -518,6 +532,7 @@ function onBar(b){
   if(b.time-last.time>period){fillGap(loadId);return} // bougies manquées : on comble d'abord le trou
   const isNew=b.time>last.time; if(isNew)bars.push(b);else bars[bars.length-1]=b;
   cs.update(b);vs.update(volOf(b));showPx(b.close);if(isNew){computeSMC();mktSoon()}dirty=true;
+  checkAlerts(b.close);
 }
 let open24=null;
 function showPx(p){if(training||!isFinite(p))return;$('px').textContent=fmt(p);document.title=fmt(p)+' · '+symName(INST);
@@ -529,6 +544,42 @@ async function stats(){
   try{const r=await api('public/funding-rate?instId='+INST);const f=+r[0].fundingRate*100;if(isFinite(f)){$('fund').textContent=f.toFixed(4)+' %';$('fund').style.color=f>=0?'var(--up)':'var(--dn)'}}catch(e){}
 }
 stats();setInterval(stats,30000);
+/* ---------- alertes de prix et de zones ----------
+   Prix : une alerte se déclenche une fois quand le prix franchit le niveau (au-dessus ou en dessous selon le prix au moment de la création).
+   Zones : sur les OB et FVG affichés de la paire courante (unité courante + unité supérieure) : première entrée dans la zone,
+   et entrée à 70 % de la profondeur d'un OB (l'entrée idéale de Pat). Chaque zone ne prévient qu'une fois. */
+let alerts=Object.assign({list:[],zt:false,z70:false},load('alerts',{}));alerts.list=(alerts.list||[]).filter(a=>a&&INSTRE.test(a.inst)&&isFinite(a.p));
+const alSave=()=>{save('alerts',alerts);paintAlerts();dirty=true},alFired=new Set();
+function notify(title,body){const t=$('toast');t.textContent=title+(body?' · '+body:'');t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,12000);t.onclick=()=>t.hidden=true;
+  try{const A=window.AudioContext||window.webkitAudioContext;if(A){const c=notify.ac||(notify.ac=new A()),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.25,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.6);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.65)}}catch(e){}
+  try{if('Notification'in window&&Notification.permission==='granted')new Notification(title,{body,icon:'icons/icon-192.png',tag:title})}catch(e){}}
+const askNotif=()=>{try{if('Notification'in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}};
+const prevPx={};
+function checkAlerts(p,inst=INST){if(!isFinite(p)||training)return;const prev=prevPx[inst];prevPx[inst]=p;let ch=false;
+  for(const a of alerts.list){if(!a.on||a.inst!==inst)continue;if(a.dir==='up'?p>=a.p:p<=a.p){a.on=false;ch=true;notify(`${symName(inst)} ${a.dir==='up'?'au-dessus de':'en dessous de'} ${pfmt(a.p,TICKS()[inst]||TICK)}`,'Prix : '+pfmt(p,TICKS()[inst]||TICK)+' ('+exName(inst)+')')}}
+  if(ch)alSave();
+  if(inst!==INST||(!alerts.zt&&!alerts.z70))return;
+  const zones=[];if(opts.ob)for(const o of smc.obs)zones.push([o,'OB',tf]);if(opts.fvg)for(const f of smc.fvg)zones.push([f,'FVG',tf]);
+  if(mtfOn()&&mtfZ.key){if(opts.ob)for(const o of mtfZ.obs)zones.push([o,'OB',mtfZ.h]);if(opts.fvg)for(const f of mtfZ.fvg)zones.push([f,'FVG',mtfZ.h])}
+  for(const[z,kind,u]of zones){const g=z.segs[z.segs.length-1],top=g.top,bot=g.bot,k=INST+'|'+u+'|'+kind+'|'+(z.t1||(bars[z.i]&&bars[z.i].time))+'|'+z.top;
+    if(p>top||p<bot||top<=bot)continue;const name=`${kind}${z.up?'+':'−'} ${u}`,rng=fmt(bot)+' – '+fmt(top);
+    if(alerts.zt&&!alFired.has(k+'t')){alFired.add(k+'t');notify(`${symName(INST)} : prix dans ${kind==='OB'?'l\'':'la '}${name}`,rng)}
+    if(alerts.z70&&kind==='OB'&&!alFired.has(k+'7')){const depth=z.up?(z.top-p)/(z.top-z.bot):(p-z.bot)/(z.top-z.bot);if(depth>=.7){alFired.add(k+'7');notify(`${symName(INST)} : entrée à 70 % dans l'${name}`,rng)}}}}
+const TICKS=()=>load('ticks',{});
+function paintAlerts(){$('alZT').checked=!!alerts.zt;$('alZ70').checked=!!alerts.z70;
+  $('alList').innerHTML=alerts.list.map((a,i)=>`<div class="alr${a.on?'':' off'}"><span>${symName(a.inst)} <small style="color:var(--mute)">${exName(a.inst)}</small> ${a.dir==='up'?'≥':'≤'} ${pfmt(a.p,TICKS()[a.inst]||TICK)}${a.on?'':' (déclenchée)'}</span><button data-i="${i}" title="Supprimer">×</button></div>`).join('');
+  const d=drawings[sel];$('alLine').hidden=!(d&&d.type==='hline')}
+function addAlert(p){p=+String(p).replace(/\s/g,'').replace(',','.');const last=bars.length?bars[bars.length-1].close:null;if(!isFinite(p)||p<=0||last===null)return false;
+  alerts.list.push({inst:INST,p,dir:p>=last?'up':'down',on:true,id:rid()});askNotif();alSave();return true}
+$('alAdd').onclick=()=>{if(addAlert($('alP').value))$('alP').value='';else $('alP').focus()};
+$('alP').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('alAdd').click()});
+$('alLine').onclick=()=>{const d=drawings[sel];if(d&&d.type==='hline')addAlert(d.a.p)};
+$('alZT').onchange=()=>{alerts.zt=$('alZT').checked;if(alerts.zt)askNotif();alSave()};$('alZ70').onchange=()=>{alerts.z70=$('alZ70').checked;if(alerts.z70)askNotif();alSave()};
+$('alList').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b){alerts.list.splice(+b.dataset.i,1);alSave()}});
+$('alD').addEventListener('toggle',()=>{if($('alD').open){paintAlerts();if(bars.length&&!$('alP').value)$('alP').placeholder='Prix (actuel '+fmt(bars[bars.length-1].close)+')'}});
+/* alertes sur les autres paires : prix relevés toutes les 20 s */
+setInterval(async()=>{const other=new Set(alerts.list.filter(a=>a.on&&a.inst!==INST).map(a=>isMX(a.inst)?'mexc':'okx'));
+  for(const x of other){PX[x].at=0;await loadPairs(x);for(const q of PX[x].list||[])if(alerts.list.some(a=>a.on&&a.inst===q.id&&q.id!==INST))checkAlerts(q.px,q.id)}},20000);
 /* ---------- choix de la paire (contrats perpétuels USDT d'OKX) ----------
    Liste triée par volume sur 24 h ; chaque paire garde ses propres dessins. Open Interest, Volume Delta et entraînement : BTC seulement. */
 const PX={okx:{list:null,at:0,err:''},mexc:{list:null,at:0,err:''}};let pex=isMX()?'mexc':'okx',pkb=-1;
@@ -740,6 +791,7 @@ function render(){
   if(!training){
   if(opts.fvg)for(const f of smc.fvg)zoneSegs(f,W,f.up?'rgba(56,139,253,.13)':'rgba(171,71,188,.13)',f.up?'rgba(56,139,253,.55)':'rgba(171,71,188,.55)','FVG');
   drawMTF(W);
+  for(const a of alerts.list){if(!a.on||a.inst!==INST)continue;const y=Y(a.p);if(y===null)continue;ctx.strokeStyle='rgba(240,185,11,.8)';ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);label('🔔 '+fmt(a.p),8,y-9,'#f0b90b','left','rgba(11,14,17,.75)')}
   if(opts.ob)for(const o of smc.obs)zoneSegs(o,W,o.up?'rgba(14,203,129,.14)':'rgba(246,70,93,.14)',o.up?'rgba(14,203,129,.7)':'rgba(246,70,93,.7)',o.up?'OB+':'OB−');
   if(opts.liq)for(const q of smc.liq){const x1=XI(q.a),x2=XI(q.b),y=Y(q.p),ya=Y(q.pa),yb=Y(q.pb);if(x1===null||x2===null||y===null)continue;
     ctx.strokeStyle='#f0b90b';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();ctx.lineWidth=1;
