@@ -1543,9 +1543,9 @@ async function exportText(){
 /* Affiche un retour temporaire puis remet le libellé d'origine (avant, le bouton restait bloqué sur « Préparation… »). */
 function flash(b,t,orig){b.textContent=t;setTimeout(()=>{b.textContent=orig;b.disabled=false},2000)}
 $('tCopy').onclick=async()=>{const b=$('tCopy'),o='Copier mes marques';if(b.disabled)return;b.disabled=true;b.textContent='Préparation…';
-  try{const t=await exportText();await navigator.clipboard.writeText(t);flash(b,'Copié ✓',o)}catch(e){flash(b,'Échec, utilise Télécharger',o)}};
+  try{const t=await exportText();if(!JSON.parse(t).situations.length){flash(b,'Aucune marque à copier',o);return}await navigator.clipboard.writeText(t);flash(b,'Copié ✓',o)}catch(e){flash(b,'Échec, utilise Télécharger',o)}};
 $('tSave').onclick=async()=>{const b=$('tSave'),o='Télécharger';if(b.disabled)return;b.disabled=true;b.textContent='Préparation…';
-  try{const t=await exportText(),u=URL.createObjectURL(new Blob([t],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='mes-marques-smc.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);flash(b,'Téléchargé ✓',o)}
+  try{const t=await exportText();if(!JSON.parse(t).situations.length){flash(b,'Aucune marque à télécharger',o);return}const u=URL.createObjectURL(new Blob([t],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='mes-marques-smc.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);flash(b,'Téléchargé ✓',o)}
   catch(e){flash(b,'Échec du téléchargement',o)}};
 
 /* passerelle vers le module « Comptes et synchro » (script module plus bas) */
