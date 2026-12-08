@@ -1566,6 +1566,8 @@ window.GV={SYNCK,isDK,dk,inst:()=>INST,training:()=>training,busy:()=>!!(drag||p
     else if(k==='alerts'&&v&&typeof v==='object'){alerts=Object.assign({list:[],zt:false,z70:false},v);alerts.list=(alerts.list||[]).filter(a=>a&&INSTRE.test(a.inst)&&isFinite(a.p));if($('alD').open)paintAlerts()}
     else if(k==='journal'&&Array.isArray(v)){journal=v.filter(j=>j&&INSTRE.test(j.inst)&&isFinite(j.e)&&isFinite(j.st));if($('jnD').open)paintJournal()}
     else if(k==='pdw'&&v&&typeof v==='object'&&!Array.isArray(v)){pdw=v;pdSel=null}
+    else if(!training&&k==='marks'&&v&&typeof v==='object'&&!Array.isArray(v))marks=v
+    else if(!training&&k==='sits'&&Array.isArray(v)&&v.length)sits=v
     dirty=true}catch(e){}}};
 loadTF();
 }
