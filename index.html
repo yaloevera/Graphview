@@ -138,7 +138,7 @@ body.training #panes{display:none}body.training #chart{bottom:0}
 .pane .pc{position:absolute;inset:0}
 .plab{position:absolute;left:28px;top:4px;z-index:3;font-size:11px;color:var(--mute);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 110px)}
 .plab b{color:var(--ink);font-weight:600}.plab i{font-style:normal;margin-left:8px}
-.z10c{position:absolute;left:28px;bottom:4px;z-index:4;display:flex;align-items:center;gap:12px;font-size:11px;color:#0ecb81;background:rgba(11,14,17,.75);border-radius:4px;padding:1px 6px}.z10c label{display:flex;align-items:center;gap:5px;cursor:pointer}.z10c input{width:80px;accent-color:#0ecb81;margin:0}.z10c label:first-child input{accent-color:#e6e8ea}
+.z10c{position:absolute;left:28px;bottom:4px;z-index:4;display:flex;align-items:center;gap:12px;font-size:11px;color:#0ecb81;background:rgba(11,14,17,.75);border-radius:4px;padding:1px 6px}.z10c label{display:flex;align-items:center;gap:5px;cursor:pointer}.z10c input{width:80px;accent-color:#0ecb81;margin:0}
 @media (max-width:700px){.z10c{left:24px;gap:8px;font-size:10px;padding:0 4px;max-width:calc(100% - 100px)}.z10c input{width:48px}}
 .pdc{position:absolute;left:0;top:0;z-index:2;pointer-events:none;touch-action:none}.pdx{position:absolute;z-index:5;width:18px;height:18px;margin:-9px 0 0 -9px;border:0;border-radius:50%;background:#f6465d;color:#fff;font-size:12px;line-height:18px;padding:0;cursor:pointer}.pdx[hidden]{display:none}
 .pclose{position:absolute;left:4px;top:2px;z-index:4;width:20px;height:20px;border:0;border-radius:4px;background:none;color:var(--mute);cursor:pointer;font-size:15px;line-height:1;padding:0}
@@ -1353,17 +1353,17 @@ function mkPane(k){const def=MDEF.find(d=>d.k===k),box=document.createElement('d
   const c=LightweightCharts.createChart(box.querySelector('.pc'),{autoSize:true,localization:{locale:'fr-FR',priceFormatter:big,timeFormatter:chart.options().localization.timeFormatter},
     layout:{background:{color:'#0b0e11'},textColor:'#8a929c',fontFamily:'Inter,system-ui,sans-serif',fontSize:11,attributionLogo:false},grid:{vertLines:{color:'#151a20'},horzLines:{color:'#151a20'}},crosshair:{mode:0},
     rightPriceScale:{borderColor:'#232931',scaleMargins:{top:.18,bottom:.08}},timeScale:{visible:false,rightOffset:20},handleScale:{axisPressedMouseMove:{time:false,price:true}}});
-  const pf={type:'custom',formatter:big,minMove:0.01},ser=k==='szd'?SZB.map((b,i)=>{const x=c.addLineSeries(Object.assign({color:b.c,lineWidth:1,priceFormat:pf,priceLineVisible:false,lastValueVisible:true,crosshairMarkerRadius:3},i===1?{priceScaleId:'z10'}:i===2?{priceScaleId:'zw'}:{}));x._t=b.t;x._c=b.c;return x})
+  const pf={type:'custom',formatter:big,minMove:0.01},ser=k==='szd'?SZB.map((b,i)=>{const x=c.addLineSeries(Object.assign({color:b.c,lineWidth:1,priceFormat:pf,priceLineVisible:false,lastValueVisible:true,crosshairMarkerRadius:3},i===1?{priceScaleId:'z10'}:{}));x._t=b.t;x._c=b.c;return x})
     :[c.addCandlestickSeries(Object.assign({upColor:cc.up,downColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn,borderVisible:false,priceFormat:pf,priceLineVisible:false},BZK.includes(k)?{autoscaleInfoProvider:bzProv(k)}:{}))];
   /* seul un geste de l'utilisateur sur ce panneau fait défiler le graphique principal (pas un simple rechargement des données) */
   let user=0;const act=()=>{user=Date.now()+1500};for(const ev of['pointerdown','pointermove','wheel','touchstart','touchmove'])box.addEventListener(ev,e=>{if(ev!=='pointermove'||e.buttons)act()},{passive:true});
   c.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r||mSync||Date.now()>user)return;mSync=true;const cur=ts.getVisibleLogicalRange();if(!cur||Math.abs(cur.from-r.from)>1e-6||Math.abs(cur.to-r.to)>1e-6)ts.setVisibleLogicalRange(r);for(const q of Object.values(panes))if(q.c!==c)q.c.timeScale().setVisibleLogicalRange(r);mSync=false});
   if(k==='szd'){/* chaque courbe a sa propre échelle (seule la forme compte) et sa bande : jaune en haut, blanche juste dessous, 10M+ en bas ; deux curseurs pour les hauteurs */
     const zc=document.createElement('div');zc.className='z10c';
-    zc.innerHTML='<label title="Hauteur des courbes jaune et blanche (double-clic : par défaut)" style="color:#e6e8ea">100k/10k ↕ <input type="range" min="5" max="45" step="1" data-z="szh"></label><label title="Hauteur de la courbe 10M+ (double-clic : par défaut)">10M+ ↕ <input type="range" min="5" max="90" step="1" data-z="z10h"></label>';box.appendChild(zc);
-    const ZD={szh:22,z10h:20},zv=load('z10h',null),zh=Object.assign({},ZD,zv&&typeof zv==='object'?zv:{}),
-      zset=()=>{for(const i of zc.querySelectorAll('input'))i.value=zh[i.dataset.z];const h=zh.szh/100,m=v=>Math.max(.01,v);
-        c.priceScale('right').applyOptions({scaleMargins:{top:.18,bottom:m(.82-h)}});c.priceScale('zw').applyOptions({scaleMargins:{top:.18+h+.02,bottom:m(.8-2*h-.02)}});
+    zc.innerHTML='<label title="Hauteur de la courbe 10M+ (double-clic : par défaut)">10M+ ↕ <input type="range" min="5" max="90" step="1" data-z="z10h"></label>';box.appendChild(zc);
+    const ZD={z10h:20},zv=load('z10h',null),zh=Object.assign({},ZD,zv&&typeof zv==='object'?zv:{}),
+      zset=()=>{for(const i of zc.querySelectorAll('input'))i.value=zh[i.dataset.z];const m=v=>Math.max(.01,v);
+        c.priceScale('right').applyOptions({scaleMargins:{top:.2,bottom:.4}});
         c.priceScale('z10').applyOptions({scaleMargins:{top:m(.94-zh.z10h/100),bottom:.06}})};
     zset();zc.addEventListener('input',e=>{const i=e.target;zh[i.dataset.z]=Math.max(5,Math.min(90,+i.value||ZD[i.dataset.z]));zset();save('z10h',zh)});
     zc.addEventListener('dblclick',e=>{const l=e.target.closest('label'),i=l&&l.querySelector('input');if(!i)return;zh[i.dataset.z]=ZD[i.dataset.z];zset();save('z10h',zh)});
