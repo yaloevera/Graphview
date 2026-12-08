@@ -139,6 +139,7 @@ body.training #panes{display:none}body.training #chart{bottom:0}
 .plab{position:absolute;left:28px;top:4px;z-index:3;font-size:11px;color:var(--mute);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 110px)}
 .plab b{color:var(--ink);font-weight:600}.plab i{font-style:normal;margin-left:8px}
 .z10c{position:absolute;left:28px;bottom:4px;z-index:4;display:flex;align-items:center;gap:12px;font-size:11px;color:#0ecb81;background:rgba(11,14,17,.75);border-radius:4px;padding:1px 6px}.z10c label{display:flex;align-items:center;gap:5px;cursor:pointer}.z10c input{width:80px;accent-color:#0ecb81;margin:0}.z10c label:first-child input{accent-color:#e6e8ea}
+@media (max-width:700px){.z10c{left:24px;gap:8px;font-size:10px;padding:0 4px;max-width:calc(100% - 100px)}.z10c input{width:48px}}
 .pdc{position:absolute;left:0;top:0;z-index:2;pointer-events:none;touch-action:none}.pdx{position:absolute;z-index:5;width:18px;height:18px;margin:-9px 0 0 -9px;border:0;border-radius:50%;background:#f6465d;color:#fff;font-size:12px;line-height:18px;padding:0;cursor:pointer}.pdx[hidden]{display:none}
 .pclose{position:absolute;left:4px;top:2px;z-index:4;width:20px;height:20px;border:0;border-radius:4px;background:none;color:var(--mute);cursor:pointer;font-size:15px;line-height:1;padding:0}
 .pclose:hover{color:var(--ink);background:#1e242b}
@@ -315,7 +316,8 @@ body.training #panes{display:none}body.training #chart{bottom:0}
       <kbd>P</kbd> pointillé à 50 % · <kbd>Q</kbd> pointillés à 25 / 75 %<br>
       <kbd>Suppr</kbd> effacer la sélection<br>
       <kbd>Ctrl</kbd>+<kbd>Z</kbd> annuler · <kbd>Ctrl</kbd>+<kbd>Y</kbd> rétablir · <kbd>Échap</kbd> stop<br>
-      Clic-clic ou glisser pour tracer.<br>Clic sur un dessin pour le sélectionner,<br>glisser ses poignées pour l'ajuster.
+      Clic-clic ou glisser pour tracer.<br>Clic sur un dessin pour le sélectionner,<br>glisser ses poignées pour l'ajuster.<br>
+      Panneaux d'indicateurs : ligne, flèche, demi-droite,<br>droite prolongée, horizontale et rayon s'y tracent aussi
     </div>
   </details>
   </div>
@@ -605,6 +607,7 @@ const JST={open:'En cours',win:'Gagné',loss:'Perdu',be:'À zéro',cancel:'Annul
 const jSave=()=>{save('journal',journal);paintJournal()};
 function jAuto(){if(!bars.length||training)return;let ch=false;
   for(const j of journal){if(j.status!=='open'||j.manual||j.inst!==INST)continue;const long=j.st<j.e,t0=j.t+TZ;
+    if(t0<bars[0].time-period)continue; // les bougies chargées ne remontent pas jusqu'à l'entrée : pas de résultat deviné sur une partie des données
     let filled=false;
     for(const b of bars){if(b.time<t0)continue;if(!filled){if(b.low<=j.e&&b.high>=j.e)filled=true;else continue} // l'entrée doit d'abord être touchée
       const hitT=long?b.high>=j.tg:b.low<=j.tg,hitS=long?b.low<=j.st:b.high>=j.st;
@@ -748,13 +751,15 @@ function findOB(B,M){
    - jamais de fusion : un FVG ne traverse qu'un seul corps de bougie (celle du milieu) ;
    - une zone trop petite (moins de X fois le range moyen des bougies) est ignorée ;
    - le FVG disparaît dès qu'une mèche le traverse entièrement. */
-/* Suit une zone après sa formation : chaque mèche qui entre dedans l'affine jusqu'au bout de la mèche ;
+/* Suit une zone après sa formation. OB et FVG ne sont plus affinés (keep, demande de Pat du 8 déc.) : la zone garde sa taille et depth = plus forte entrée d'une mèche ;
+   sans keep, chaque mèche qui entre dedans l'affine jusqu'au bout de la mèche ;
    traversée à 100 % = zone utilisée (end). segs = morceaux successifs {from,top,bot}. */
 function track(B,z,from,keep){
-  z.end=null;z.segs=[{from:z.i,top:z.top,bot:z.bot}];let top=z.top,bot=z.bot;
+  z.end=null;z.segs=[{from:z.i,top:z.top,bot:z.bot}];let top=z.top,bot=z.bot,dp=0;const h=z.top-z.bot;
   for(let j=from;j<B.length;j++){
-    if(z.up){if(B[j].low<=bot){z.end=j;break}if(!keep&&B[j].low<top){top=B[j].low;z.segs.push({from:j,top,bot})}}
-    else{if(B[j].high>=top){z.end=j;break}if(!keep&&B[j].high>bot){bot=B[j].high;z.segs.push({from:j,top,bot})}}}
+    if(z.up){if(B[j].low<=bot){z.end=j;break}if(B[j].low<z.top)dp=Math.max(dp,(z.top-B[j].low)/h);if(!keep&&B[j].low<top){top=B[j].low;z.segs.push({from:j,top,bot})}}
+    else{if(B[j].high>=top){z.end=j;break}if(B[j].high>z.bot)dp=Math.max(dp,(B[j].high-z.bot)/h);if(!keep&&B[j].high>bot){bot=B[j].high;z.segs.push({from:j,top,bot})}}}
+  z.depth=h>0?dp:0; // plus forte entrée d'une mèche dans la zone (0 à 1), affichée en % sur l'étiquette
   return z;
 }
 function findFVG(B,minF){
@@ -791,7 +796,7 @@ function mtfSeg(z,W,fill,stroke,txt){const g=z.segs[z.segs.length-1],x1=X(z.t1),
   if(x1===null||y1===null||y2===null||x1>W)return;const a=Math.max(x1,-5);
   ctx.fillStyle=fill;ctx.fillRect(a,y1,W-a,y2-y1);ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.setLineDash([6,4]);ctx.strokeRect(a+.5,y1+.5,W-a,y2-y1);
   ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(a,ym);ctx.lineTo(W,ym);ctx.stroke();ctx.setLineDash([]);
-  label(txt,W-6,y1+(y2-y1)/2-(Math.abs(y2-y1)>26?9:0),stroke,'right','rgba(11,14,17,.75)')}
+  label(txt,Math.max(a,0)+6,y1+(y2-y1)/2-(Math.abs(y2-y1)>26?9:0),stroke,'left','rgba(11,14,17,.75)')} // étiquette à gauche : ne chevauche plus celle des zones de l'unité courante (à droite)
 function drawMTF(W){if(!mtfOn())return;const want=INST+'|'+opts.mtf+'|'+opts.obs+'|'+opts.fvgMin;if(mtfZ.key!==want){loadMTF();return}
   if(opts.fvg)for(const f of mtfZ.fvg)mtfSeg(f,W,f.up?'rgba(56,139,253,.07)':'rgba(171,71,188,.07)',f.up?'rgba(56,139,253,.6)':'rgba(171,71,188,.6)','FVG '+mtfZ.h);
   if(opts.ob)for(const o of mtfZ.obs)mtfSeg(o,W,o.up?'rgba(14,203,129,.08)':'rgba(246,70,93,.08)',o.up?'rgba(14,203,129,.75)':'rgba(246,70,93,.75)',(o.up?'OB+ ':'OB− ')+mtfZ.h)}
@@ -823,12 +828,15 @@ function label(t,x,y,c,al='left',bg){ctx.font='11px Inter,system-ui,sans-serif';
   if(bg){const w=ctx.measureText(t).width+8,x0=al==='left'?x-4:al==='right'?x-w+4:x-w/2;ctx.fillStyle=bg;ctx.fillRect(x0,y-8,w,16)}
   ctx.fillStyle=c;ctx.fillText(t,x,y)}
 /* Une zone utilisée en partie s'affine (épaisseur) sur toute sa longueur : on dessine seulement la partie encore libre. */
+let labY=[];const pct=z=>z.end===null&&z.depth>0?' · '+Math.round(z.depth*100)+' %':''; // % d'entrée dans la zone
 function zoneSegs(z,W,fill,stroke,txt){
   const g=z.segs[z.segs.length-1],x1=XI(z.i),x2=z.end===null?W:XI(z.end),y1=Y(g.top),y2=Y(g.bot),ym=Y((g.top+g.bot)/2);
   if(x1===null||x2===null||y1===null||y2===null||x2<0||x1>W)return;const a=Math.max(x1,-5);
   ctx.fillStyle=fill;ctx.fillRect(a,y1,x2-a,y2-y1);ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.strokeRect(a+.5,y1+.5,x2-a,y2-y1);
   ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(a,ym);ctx.lineTo(x2,ym);ctx.stroke();ctx.setLineDash([]);
-  if(txt)label(txt,Math.min(x2,W)-6,y1+(y2-y1)/2-(Math.abs(y2-y1)>26?9:0),stroke,'right')
+  if(txt){let ly=y1+(y2-y1)/2-(Math.abs(y2-y1)>26?9:0);const lx=Math.min(x2,W)-6;
+    if(labY.some(q=>Math.abs(q[0]-lx)<90&&Math.abs(q[1]-ly)<12))return; // zones collées : une seule étiquette lisible au lieu d'un fouillis
+    labY.push([lx,ly]);label(txt,lx,ly,stroke,'right')}
 }
 /* Le calque des dessins n'est redessiné que si le graphique a bougé (défilement, zoom, échelle, taille)
    ou si un événement a eu lieu : beaucoup moins de calcul quand rien ne bouge. */
@@ -846,10 +854,11 @@ function render(){
   if(!bars.length)return;
   const W=ts.width(),Hh=h-ts.height();ctx.save();ctx.beginPath();ctx.rect(0,0,W,Hh);ctx.clip();
   if(!training){
-  if(opts.fvg)for(const f of smc.fvg)zoneSegs(f,W,f.up?'rgba(56,139,253,.13)':'rgba(171,71,188,.13)',f.up?'rgba(56,139,253,.55)':'rgba(171,71,188,.55)','FVG');
+  labY=[];
+  if(opts.fvg)for(const f of smc.fvg)zoneSegs(f,W,f.up?'rgba(56,139,253,.13)':'rgba(171,71,188,.13)',f.up?'rgba(56,139,253,.55)':'rgba(171,71,188,.55)','FVG'+pct(f));
   drawMTF(W);
   for(const a of alerts.list){if(!a.on||a.inst!==INST)continue;const y=Y(a.p);if(y===null)continue;ctx.strokeStyle='rgba(240,185,11,.8)';ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);label('🔔 '+fmt(a.p),8,y-9,'#f0b90b','left','rgba(11,14,17,.75)')}
-  if(opts.ob)for(const o of smc.obs)zoneSegs(o,W,o.up?'rgba(14,203,129,.14)':'rgba(246,70,93,.14)',o.up?'rgba(14,203,129,.7)':'rgba(246,70,93,.7)',o.up?'OB+':'OB−');
+  if(opts.ob)for(const o of smc.obs)zoneSegs(o,W,o.up?'rgba(14,203,129,.14)':'rgba(246,70,93,.14)',o.up?'rgba(14,203,129,.7)':'rgba(246,70,93,.7)',(o.up?'OB+':'OB−')+pct(o));
   if(opts.liq)for(const q of smc.liq){const x1=XI(q.a),x2=XI(q.b),y=Y(q.p),ya=Y(q.pa),yb=Y(q.pb);if(x1===null||x2===null||y===null)continue;
     ctx.strokeStyle='#f0b90b';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();ctx.lineWidth=1;
     ctx.fillStyle='#f0b90b';for(const[x,yy]of[[x1,ya],[x2,yb]]){ctx.beginPath();ctx.arc(x,yy,2.5,0,7);ctx.fill()}
@@ -991,7 +1000,9 @@ function commit(d){snapshot();if(d.type==='rect'){d.mid=midDef;d.q=qDef}if(d.typ
   if(d.mark){const{bx,by,ax,ay}=pts(d),i=$('txt');i.placeholder='Pourquoi ? (facultatif) puis Entrée';i.style.left=Math.min(Math.max(ax,bx)+8,el.clientWidth-txtW())+'px';i.style.top=Math.min(ay,by)+el.offsetTop+'px';i.style.display='block';i.value='';i.dataset.note='1';i.focus({preventScroll:true});setTimeout(()=>i.focus({preventScroll:true}),30);return}
   setTool('cursor')}
 const MKC={'fvg+':'#388bfd','fvg-':'#ab47bc','ob+':'#0ecb81','ob-':'#f6465d'};
-function persist(){if(training){marks[sitKey()]=drawings;save('marks',marks);countMarks()}else if(!save(dk(),drawings)){const m=$('msg');m.textContent='Mémoire du navigateur pleine : les derniers dessins ne seront pas gardés après fermeture. Supprime une image ou exporte tes dessins.';m.style.color='#f6465d';setTimeout(()=>{m.textContent='';m.style.color=''},9000)}}
+/* mémoire pleine : on libère d'abord l'enregistrement local du Volume Delta (le robot en garde l'historique jusqu'à hier) avant d'abandonner un dessin */
+function freeSzd(){try{const lim=Date.now()-864e5;let n=0;for(const k in szd)if(+k<lim){delete szd[k];n++}if(!n)return false;save('szd',szd);return true}catch(e){return false}}
+function persist(){if(training){marks[sitKey()]=drawings;save('marks',marks);countMarks()}else if(!save(dk(),drawings)&&!(freeSzd()&&save(dk(),drawings))){const m=$('msg');m.textContent='Mémoire du navigateur pleine : les derniers dessins ne seront pas gardés après fermeture. Supprime une image ou exporte tes dessins.';m.style.color='#f6465d';setTimeout(()=>{m.textContent='';m.style.color=''},9000)}}
 function setTool(t,mk){tool=t;pending=null;wrap.style.cursor='';if(t!=='cursor')showInGroup(t);markKind=mk||null;document.querySelectorAll('.mk').forEach(b=>b.classList.toggle('on',b.dataset.k===markKind));document.querySelectorAll('#tools [data-t]').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-pressed',b.dataset.t===t)});wrap.classList.toggle('draw',t!=='cursor')}
 wrap.addEventListener('pointerdown',e=>{TOL=e.pointerType==='touch'?2:1;
   if(e.button!==0||e.target===$('txt')||e.target.closest('#train'))return;const[x,y]=rel(e);block=false; // le panneau d'entraînement n'est pas le graphique
@@ -1370,23 +1381,24 @@ function mkPane(k){const def=MDEF.find(d=>d.k===k),box=document.createElement('d
   box.querySelector('.pclose').onclick=()=>{mopt[k]=false;save('mkt',mopt);const cb=document.querySelector(`[data-m="${k}"]`);if(cb)cb.checked=false;mktLayout()};
   panes[k]={c,ser,box,data:[]};pdInit(k);}
 /* ---------- droites dans les panneaux d'indicateurs (clé pdw, synchronisée avec le compte) ----------
-   Outils Ligne, Rayon et Horizontale de la barre de gauche. Chaque droite est accrochée à la courbe du panneau la plus proche du clic
+   Outils de la barre de gauche : ligne, flèche, demi-droite, droite prolongée, horizontale, rayon horizontal. Chaque droite est accrochée à la courbe du panneau la plus proche du clic
    (elle suit donc l'échelle de cette courbe). Avec le curseur : clic sur une droite = sélection (on peut la déplacer ou tirer ses bouts),
    puis Suppr ou la croix rouge pour l'effacer. */
 let pdw=load('pdw',{}),pdSel=null,pdPend=null,pdDrag=null,pdEat=false;
 if(!pdw||typeof pdw!=='object'||Array.isArray(pdw))pdw={};
-const PDT=['line','ray','hline'],pdSave=()=>save('pdw',pdw);
+/* outil de la barre -> type de droite : ligne, demi-droite, droite prolongée, horizontale, rayon horizontal (comme sur le graphique principal) */
+const PDM={line:'line',arrow:'line',hray:'ray',xline:'ext',hline:'hline',ray:'hr'},PDT=Object.keys(PDM),pdSave=()=>save('pdw',pdw);
 function pdVal(q,s,i){const d=q.data&&q.data[s]&&q.data[s][i];return d?(d.value!==undefined?d.value:d.close):undefined}
 function pdW(q){return Math.max(0,q.box.querySelector('.pc').clientWidth-q.c.priceScale('right').width())}
 function pdXY(q,d,p){const x=q.c.timeScale().logicalToCoordinate(bars.length?tToL(p.t):0),y=q.ser[d.s]?q.ser[d.s].priceToCoordinate(p.v):null;return x==null||y==null?null:[x,y]}
 function pdPt(q,x,y,s){if(!bars.length)return null;const l=q.c.timeScale().coordinateToLogical(x);if(l==null)return null;const li=Math.round(l),v=q.ser[s].coordinateToPrice(y);return v==null?null:{t:lToT(li),v}}
 function pdNear(q,x,y){if(q.ser.length<2)return 0;const l=q.c.timeScale().coordinateToLogical(x),li=l==null?-1:Math.max(0,Math.min(bars.length-1,Math.round(l)));let best=0,bd=1e9;
   q.ser.forEach((se,s)=>{const v=pdVal(q,s,li);if(v===undefined)return;const yy=se.priceToCoordinate(v);if(yy!=null&&Math.abs(yy-y)<bd){bd=Math.abs(yy-y);best=s}});return best}
-function pdSeg(q,d){const A=pdXY(q,d,d.a);if(!A)return null;const W=pdW(q);if(d.type==='hline')return[0,A[1],W,A[1]];const B=pdXY(q,d,d.b);if(!B)return null;
-  if(d.type==='ray'&&Math.abs(B[0]-A[0])>.5){const k=(B[1]-A[1])/(B[0]-A[0]),xe=B[0]>=A[0]?W:0;return[A[0],A[1],xe,A[1]+k*(xe-A[0])]}return[A[0],A[1],B[0],B[1]]}
+function pdSeg(q,d){const A=pdXY(q,d,d.a);if(!A)return null;const W=pdW(q);if(d.type==='hline')return[0,A[1],W,A[1]];if(d.type==='hr')return[A[0],A[1],W,A[1]];const B=pdXY(q,d,d.b);if(!B)return null;
+  if((d.type==='ray'||d.type==='ext')&&Math.abs(B[0]-A[0])>.5){const k=(B[1]-A[1])/(B[0]-A[0]),xe=B[0]>=A[0]?W:0,xs=d.type==='ext'?W-xe:A[0];return[xs,A[1]+k*(xs-A[0]),xe,A[1]+k*(xe-A[0])]}return[A[0],A[1],B[0],B[1]]}
 function pdDist(px,py,s){const[x1,y1,x2,y2]=s,dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy;let u=L?((px-x1)*dx+(py-y1)*dy)/L:0;u=Math.max(0,Math.min(1,u));return Math.hypot(px-x1-u*dx,py-y1-u*dy)}
 function pdHit(k,x,y,tol){const q=panes[k],L=pdw[k]||[];for(let i=L.length-1;i>=0;i--){const d=L[i],sg=pdSeg(q,d);if(!sg)continue;
-    if(d.type!=='hline'){const A=pdXY(q,d,d.a),B=pdXY(q,d,d.b);if(A&&Math.hypot(x-A[0],y-A[1])<tol)return{i,part:'a'};if(B&&Math.hypot(x-B[0],y-B[1])<tol)return{i,part:'b'}}
+    if(d.b){const A=pdXY(q,d,d.a),B=pdXY(q,d,d.b);if(A&&Math.hypot(x-A[0],y-A[1])<tol)return{i,part:'a'};if(B&&Math.hypot(x-B[0],y-B[1])<tol)return{i,part:'b'}}
     if(pdDist(x,y,sg)<tol)return{i,part:'all'}}return null}
 function pdDel(){if(!pdSel||!pdw[pdSel.k])return;pdw[pdSel.k].splice(pdSel.i,1);if(!pdw[pdSel.k].length)delete pdw[pdSel.k];pdSel=null;pdSave()}
 function pdInit(k){const q=panes[k],host=q.box.querySelector('.pc'),cv=document.createElement('canvas');cv.className='pdc';q.box.appendChild(cv);
@@ -1398,8 +1410,8 @@ function pdInit(k){const q=panes[k],host=q.box.querySelector('.pc'),cv=document.
   cv.addEventListener('pointerdown',e=>{if(!PDT.includes(tool))return;e.preventDefault();const[px,py]=pos(e);if(px>pdW(q))return;
     if(pdPend&&pdPend.k===k){const p=pdPt(q,px,py,pdPend.s);if(p)pdPend.b=p;fin();return}
     const s=pdNear(q,px,py),a=pdPt(q,px,py,s);if(!a)return;
-    if(tool==='hline'){pdPend={k,type:'hline',s,a,color};fin();return}
-    pdPend={k,type:tool,s,a,b:{...a},color,x0:px,y0:py,down:true};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+    const ty=PDM[tool];if(ty==='hline'||ty==='hr'){pdPend={k,type:ty,s,a,color};fin();return}
+    pdPend={k,type:ty,s,a,b:{...a},color,x0:px,y0:py,down:true};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
   cv.addEventListener('pointermove',e=>{if(!pdPend||pdPend.k!==k)return;const[px,py]=pos(e),p=pdPt(q,px,py,pdPend.s);if(p)pdPend.b=p});
   cv.addEventListener('pointerup',e=>{if(!pdPend||pdPend.k!==k||!pdPend.down)return;pdPend.down=false;const[px,py]=pos(e);if(Math.hypot(px-pdPend.x0,py-pdPend.y0)>6)fin()});
   /* curseur : clic sur une droite = sélection / déplacement, sans faire défiler le panneau */
@@ -1414,6 +1426,8 @@ function pdInit(k){const q=panes[k],host=q.box.querySelector('.pc'),cv=document.
 window.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA')return;
   if(pdSel&&(e.key==='Delete'||e.key==='Backspace')){pdDel();e.stopImmediatePropagation();e.preventDefault()}else if(e.key==='Escape'){pdPend=null;pdSel=null}},true);
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.pane'))pdSel=null},true);
+function pdPE(){const on=PDT.includes(tool);for(const q of Object.values(panes))if(q.cv){q.cv.style.pointerEvents=on?'auto':'none';q.cv.style.cursor=on?'crosshair':''}}
+{const o=setTool;setTool=function(t,mk){o(t,mk);pdPE()}} // le calque des panneaux suit l'outil tout de suite
 function pdFrame(){for(const[k,q]of Object.entries(panes)){if(!q.cv)continue;const host=q.box.querySelector('.pc'),W=pdW(q),H=host.clientHeight,on=PDT.includes(tool);
     q.cv.style.pointerEvents=on?'auto':'none';q.cv.style.cursor=on?'crosshair':'';
     const L=(pdw[k]||[]).slice();if(pdPend&&pdPend.k===k)L.push(pdPend);
@@ -1423,8 +1437,8 @@ function pdFrame(){for(const[k,q]of Object.entries(panes)){if(!q.cv)continue;con
     if(q.cv.width!==Math.round(W*dpr)||q.cv.height!==Math.round(H*dpr)){q.cv.width=Math.round(W*dpr);q.cv.height=Math.round(H*dpr)}
     const g=q.cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
     L.forEach((d,i)=>{const sg=segs[i];if(!sg)return;const on=i===selI;g.strokeStyle=d.color||'#f0b90b';g.lineWidth=on?2:1.5;g.beginPath();g.moveTo(sg[0],sg[1]);g.lineTo(sg[2],sg[3]);g.stroke();
-      if(on&&d.type!=='hline')for(const p of[d.a,d.b]){const P=pdXY(q,d,p);if(P){g.fillStyle='#0b0e11';g.beginPath();g.arc(P[0],P[1],4,0,7);g.fill();g.stroke()}}});
-    const s=selI>=0&&segs[selI];q.pdx.hidden=!s;if(s){const hx=pdw[k][selI].type==='hline'?W-30:(s[0]+s[2])/2,hy=pdw[k][selI].type==='hline'?s[1]:(s[1]+s[3])/2;
+      if(on)for(const p of(d.b?[d.a,d.b]:[d.a])){const P=pdXY(q,d,p);if(P){g.fillStyle='#0b0e11';g.beginPath();g.arc(P[0],P[1],4,0,7);g.fill();g.stroke()}}});
+    const s=selI>=0&&segs[selI];q.pdx.hidden=!s;if(s){const hz=!pdw[k][selI].b,hx=hz?W-30:(s[0]+s[2])/2,hy=hz?s[1]:(s[1]+s[3])/2;
       q.pdx.style.left=(host.offsetLeft+Math.max(12,Math.min(W-12,hx)))+'px';q.pdx.style.top=(host.offsetTop+Math.max(12,Math.min(H-12,hy-16)))+'px'}}
   requestAnimationFrame(pdFrame)}
 requestAnimationFrame(pdFrame);
@@ -1540,15 +1554,24 @@ async function exportText(){
 /* Affiche un retour temporaire puis remet le libellé d'origine (avant, le bouton restait bloqué sur « Préparation… »). */
 function flash(b,t,orig){b.textContent=t;setTimeout(()=>{b.textContent=orig;b.disabled=false},2000)}
 $('tCopy').onclick=async()=>{const b=$('tCopy'),o='Copier mes marques';if(b.disabled)return;b.disabled=true;b.textContent='Préparation…';
-  try{const t=await exportText();await navigator.clipboard.writeText(t);flash(b,'Copié ✓',o)}catch(e){flash(b,'Échec, utilise Télécharger',o)}};
+  try{const t=await exportText();if(!JSON.parse(t).situations.length){flash(b,'Aucune marque à copier',o);return}await navigator.clipboard.writeText(t);flash(b,'Copié ✓',o)}catch(e){flash(b,'Échec, utilise Télécharger',o)}};
 $('tSave').onclick=async()=>{const b=$('tSave'),o='Télécharger';if(b.disabled)return;b.disabled=true;b.textContent='Préparation…';
-  try{const t=await exportText(),u=URL.createObjectURL(new Blob([t],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='mes-marques-smc.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);flash(b,'Téléchargé ✓',o)}
+  try{const t=await exportText();if(!JSON.parse(t).situations.length){flash(b,'Aucune marque à télécharger',o);return}const u=URL.createObjectURL(new Blob([t],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='mes-marques-smc.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);flash(b,'Téléchargé ✓',o)}
   catch(e){flash(b,'Échec du téléchargement',o)}};
 
 /* passerelle vers le module « Comptes et synchro » (script module plus bas) */
 window.GV={SYNCK,isDK,dk,inst:()=>INST,training:()=>training,busy:()=>!!(drag||pending),
   raw:(k,v)=>{try{localStorage.setItem('smc_'+k,JSON.stringify(v))}catch(e){}},
-  applyDrawings(k,arr){if(k!==dk()||training)return;const id=drawings[sel]&&drawings[sel].id;drawings=arr;sel=id?arr.findIndex(d=>d.id===id):-1;dirty=true}};
+  applyDrawings(k,arr){if(k!==dk()||training)return;const id=drawings[sel]&&drawings[sel].id;drawings=arr;sel=id?arr.findIndex(d=>d.id===id):-1;dirty=true},
+  /* réglage changé sur un autre appareil : les listes sont remplacées tout de suite en mémoire (sinon la prochaine sauvegarde ici effacerait le changement) */
+  applyKV(k,v){try{
+    if(k==='watch'&&Array.isArray(v)){watch=v.filter(i=>typeof i==='string'&&INSTRE.test(i)).slice(0,60);if($('wlD').open)paintWatch()}
+    else if(k==='alerts'&&v&&typeof v==='object'){alerts=Object.assign({list:[],zt:false,z70:false},v);alerts.list=(alerts.list||[]).filter(a=>a&&INSTRE.test(a.inst)&&isFinite(a.p));if($('alD').open)paintAlerts()}
+    else if(k==='journal'&&Array.isArray(v)){journal=v.filter(j=>j&&INSTRE.test(j.inst)&&isFinite(j.e)&&isFinite(j.st));if($('jnD').open)paintJournal()}
+    else if(k==='pdw'&&v&&typeof v==='object'&&!Array.isArray(v)){pdw=v;pdSel=null}
+    else if(!training&&k==='marks'&&v&&typeof v==='object'&&!Array.isArray(v))marks=v
+    else if(!training&&k==='sits'&&Array.isArray(v)&&v.length)sits=v
+    dirty=true}catch(e){}}};
 loadTF();
 }
 </script>
@@ -1745,7 +1768,7 @@ function listen() {
   unsubs.push(F.onSnapshot(F.collection(db, 'users', uid, 'kv'), snap => {
     for (const ch of snap.docChanges()) { if (ch.doc.metadata.hasPendingWrites || ch.type === 'removed') continue; const s = ch.doc.data(), k = ch.doc.id;
       if (!GV.SYNCK(k) || GV.isDK(k)) continue; const h = s.del ? undefined : h53(s.v); if (base.kv[k] === h) continue;
-      if (s.del) LS.del(k); else LS.set(k, JSON.parse(s.v)); base.kv[k] = h } // appliqué au prochain chargement de la page
+      if (s.del) LS.del(k); else { const v = JSON.parse(s.v); LS.set(k, v); if (GV.applyKV) GV.applyKV(k, v) } base.kv[k] = h } // listes (surveillance, alertes, journal, droites des panneaux) : tout de suite ; autres réglages : au prochain chargement
     saveBase() }, e => setState('err', 'Synchro interrompue (' + e.code + ')')));
 }
 function applyLive(keys) { const k = GV.dk(); if (!keys.has(k)) return; if (GV.busy()) { setTimeout(() => applyLive(keys), 400); return } GV.applyDrawings(k, LS.get(k) || []) }
