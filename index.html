@@ -756,9 +756,10 @@ function findOB(B,M){
    traversée à 100 % = zone utilisée (end). segs = morceaux successifs {from,top,bot}. */
 function track(B,z,from,keep){
   z.end=null;z.segs=[{from:z.i,top:z.top,bot:z.bot}];let top=z.top,bot=z.bot,dp=0;const h=z.top-z.bot;
+  const FERME=0.7; // zone considérée finie et effacée dès qu'une mèche ou un corps y entre à plus de 70 % (demande de Pat)
   for(let j=from;j<B.length;j++){
-    if(z.up){if(B[j].low<=bot){z.end=j;break}if(B[j].low<z.top)dp=Math.max(dp,(z.top-B[j].low)/h);if(!keep&&B[j].low<top){top=B[j].low;z.segs.push({from:j,top,bot})}}
-    else{if(B[j].high>=top){z.end=j;break}if(B[j].high>z.bot)dp=Math.max(dp,(B[j].high-z.bot)/h);if(!keep&&B[j].high>bot){bot=B[j].high;z.segs.push({from:j,top,bot})}}}
+    if(z.up){if(keep?B[j].low<z.top-FERME*h:B[j].low<=bot){z.end=j;break}if(B[j].low<z.top)dp=Math.max(dp,(z.top-B[j].low)/h);if(!keep&&B[j].low<top){top=B[j].low;z.segs.push({from:j,top,bot})}}
+    else{if(keep?B[j].high>z.bot+FERME*h:B[j].high>=top){z.end=j;break}if(B[j].high>z.bot)dp=Math.max(dp,(B[j].high-z.bot)/h);if(!keep&&B[j].high>bot){bot=B[j].high;z.segs.push({from:j,top,bot})}}}
   z.depth=h>0?dp:0; // plus forte entrée d'une mèche dans la zone (0 à 1), affichée en % sur l'étiquette
   return z;
 }
