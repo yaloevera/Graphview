@@ -66,17 +66,17 @@ summary::-webkit-details-marker{display:none}
 #amState{font-size:12.5px;display:flex;align-items:center;gap:6px}#amState::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}
 #amState[data-s=ok]::before{background:var(--up)}#amState[data-s=sync]::before{background:var(--acc)}#amState[data-s=err]::before{background:var(--dn)}
 #authDlg{position:fixed;inset:0;z-index:90;background:#000a;display:grid;place-items:center;padding:16px}#authDlg[hidden]{display:none}
-.adBox{position:relative;width:min(380px,100%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 22px 16px;box-shadow:0 20px 60px #000c;color:var(--ink)}
-.adBox h2{margin:0 0 4px;font-size:19px}.adSub{margin:0 0 16px;color:var(--mute);font-size:13px}
-.adX{position:absolute;right:10px;top:8px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer;width:32px;height:32px;border-radius:6px}.adX:hover{background:#1e242b;color:var(--ink)}
-#adGoogle{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;height:42px;border-radius:8px;border:1px solid #dadce0;background:#fff;color:#1f1f1f;font:500 14px Inter,system-ui,sans-serif;cursor:pointer}
-#adGoogle svg{width:18px;height:18px}#adGoogle:hover{background:#f2f2f2}
-.adOr{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--mute);font-size:12px}.adOr::before,.adOr::after{content:"";flex:1;border-top:1px solid var(--line)}
-#adForm{display:flex;flex-direction:column;gap:8px}#adForm input{height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;font-size:14px}
-#adForm input:focus{outline:none;border-color:var(--acc)}#adGo{height:40px;font-size:14px;font-weight:600;margin-top:4px}
-.adMsg{font-size:12.5px;line-height:1.4;color:var(--up)}.adMsg.err{color:var(--dn)}
-.adLinks{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--mute)}.adLinks a{color:var(--acc);text-decoration:none}.adLinks a:hover{text-decoration:underline}
-.adFine{margin:14px 0 0;color:var(--mute);font-size:11.5px;line-height:1.45}
+.lgBox{position:relative;width:min(380px,100%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 22px 16px;box-shadow:0 20px 60px #000c;color:var(--ink)}
+.lgBox h2{margin:0 0 4px;font-size:19px}.lgSub{margin:0 0 16px;color:var(--mute);font-size:13px}
+.lgX{position:absolute;right:10px;top:8px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer;width:32px;height:32px;border-radius:6px}.lgX:hover{background:#1e242b;color:var(--ink)}
+#lgGoogle{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;height:42px;border-radius:8px;border:1px solid #dadce0;background:#fff;color:#1f1f1f;font:500 14px Inter,system-ui,sans-serif;cursor:pointer}
+#lgGoogle svg{width:18px;height:18px}#lgGoogle:hover{background:#f2f2f2}
+.lgOr{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--mute);font-size:12px}.lgOr::before,.lgOr::after{content:"";flex:1;border-top:1px solid var(--line)}
+#lgForm{display:flex;flex-direction:column;gap:8px}#lgForm input{height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;font-size:14px}
+#lgForm input:focus{outline:none;border-color:var(--acc)}#lgGo{height:40px;font-size:14px;font-weight:600;margin-top:4px}
+.lgMsg{font-size:12.5px;line-height:1.4;color:var(--up)}.lgMsg.err{color:var(--dn)}
+.lgLinks{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--mute)}.lgLinks a{color:var(--acc);text-decoration:none}.lgLinks a:hover{text-decoration:underline}
+.lgFine{margin:14px 0 0;color:var(--mute);font-size:11.5px;line-height:1.45}
 #inst{display:none;align-items:center;gap:10px;padding:8px 10px 8px 12px;background:#1b2027;border-bottom:1px solid var(--line)}
 #inst.show{display:flex}
 #inst img{width:34px;height:34px;border-radius:8px;flex:none}
@@ -330,20 +330,20 @@ body.training #panes{display:none}body.training #chart{bottom:0}
     </div>
   </div>
 </header>
-<div id="authDlg" hidden role="dialog" aria-modal="true" aria-labelledby="adTitle"><div class="adBox">
-  <button class="adX" aria-label="Fermer">×</button>
-  <h2 id="adTitle">Se connecter</h2>
-  <p class="adSub">Retrouve tes dessins et tes réglages sur tous tes appareils.</p>
-  <button id="adGoogle" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continuer avec Google</button>
-  <div class="adOr"><span>ou avec ton e-mail</span></div>
-  <form id="adForm" novalidate>
-    <input id="adMail" type="email" placeholder="Adresse e-mail" autocomplete="email" required>
-    <input id="adPass" type="password" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password" required minlength="6">
-    <div id="adErr" class="adMsg err" hidden></div><div id="adOk" class="adMsg" hidden></div>
-    <button id="adGo" class="btn acc" type="submit">Se connecter</button>
+<div id="authDlg" hidden role="dialog" aria-modal="true" aria-labelledby="lgTitle"><div class="lgBox">
+  <button class="lgX" aria-label="Fermer">×</button>
+  <h2 id="lgTitle">Se connecter</h2>
+  <p class="lgSub">Retrouve tes dessins et tes réglages sur tous tes appareils.</p>
+  <button id="lgGoogle" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continuer avec Google</button>
+  <div class="lgOr"><span>ou avec ton e-mail</span></div>
+  <form id="lgForm" novalidate>
+    <input id="lgMail" type="email" placeholder="Adresse e-mail" autocomplete="email" required>
+    <input id="lgPass" type="password" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password" required minlength="6">
+    <div id="lgErr" class="lgMsg err" hidden></div><div id="lgOk" class="lgMsg" hidden></div>
+    <button id="lgGo" class="btn acc" type="submit">Se connecter</button>
   </form>
-  <div class="adLinks"><a href="#" id="adForgot">Mot de passe oublié ?</a><span id="adSwitch"></span></div>
-  <p class="adFine">Sans compte, tout reste dans ce navigateur. À la première connexion, tes dessins actuels sont ajoutés à ton compte.</p>
+  <div class="lgLinks"><a href="#" id="lgForgot">Mot de passe oublié ?</a><span id="lgSwitch"></span></div>
+  <p class="lgFine">Sans compte, tout reste dans ce navigateur. À la première connexion, tes dessins actuels sont ajoutés à ton compte.</p>
 </div></div>
 <div id="main">
   <aside id="tools">
@@ -1573,23 +1573,23 @@ const ERR = { 'auth/invalid-email': 'Adresse e-mail invalide.', 'auth/missing-pa
   'auth/user-not-found': 'Aucun compte avec cette adresse.', 'auth/too-many-requests': 'Trop d\'essais : réessaie dans quelques minutes.', 'auth/network-request-failed': 'Pas de connexion internet.',
   'auth/popup-closed-by-user': '', 'auth/cancelled-popup-request': '', 'auth/unauthorized-domain': 'Ce site n\'est pas autorisé dans la console Firebase (Domaines autorisés).',
   'auth/operation-not-allowed': 'Cette méthode de connexion n\'est pas activée dans la console Firebase.' };
-function authErr(e) { if (!e) return; const m = ERR[e.code] ?? ('Échec de la connexion (' + (e.code || e.message) + ')'); if (m) { $('adErr').textContent = m; $('adErr').hidden = false } }
+function authErr(e) { if (!e) return; const m = ERR[e.code] ?? ('Échec de la connexion (' + (e.code || e.message) + ')'); if (m) { $('lgErr').textContent = m; $('lgErr').hidden = false } }
 let mode = 'in';
-function openDlg(m) { mode = m || 'in'; $('authDlg').hidden = false; $('adErr').hidden = true; $('adOk').hidden = true; paintDlg(); setTimeout(() => $('adMail').focus(), 50) }
-function paintDlg() { const up = mode === 'up'; $('adTitle').textContent = up ? 'Créer un compte' : 'Se connecter'; $('adGo').textContent = up ? 'Créer mon compte' : 'Se connecter';
-  $('adSwitch').innerHTML = up ? 'Déjà un compte ? <a href="#" data-m="in">Se connecter</a>' : 'Pas encore de compte ? <a href="#" data-m="up">Créer un compte</a>'; $('adForgot').hidden = up;
-  $('adPass').autocomplete = up ? 'new-password' : 'current-password' }
-const closeDlg = () => { $('authDlg').hidden = true; $('adPass').value = '' };
+function openDlg(m) { mode = m || 'in'; $('authDlg').hidden = false; $('lgErr').hidden = true; $('lgOk').hidden = true; paintDlg(); setTimeout(() => $('lgMail').focus(), 50) }
+function paintDlg() { const up = mode === 'up'; $('lgTitle').textContent = up ? 'Créer un compte' : 'Se connecter'; $('lgGo').textContent = up ? 'Créer mon compte' : 'Se connecter';
+  $('lgSwitch').innerHTML = up ? 'Déjà un compte ? <a href="#" data-m="in">Se connecter</a>' : 'Pas encore de compte ? <a href="#" data-m="up">Créer un compte</a>'; $('lgForgot').hidden = up;
+  $('lgPass').autocomplete = up ? 'new-password' : 'current-password' }
+const closeDlg = () => { $('authDlg').hidden = true; $('lgPass').value = '' };
 $('acctBtn').onclick = () => openDlg('in');
-$('authDlg').addEventListener('click', e => { if (e.target === $('authDlg') || e.target.closest('.adX')) closeDlg(); const a = e.target.closest('[data-m]'); if (a) { e.preventDefault(); mode = a.dataset.m; paintDlg() } });
+$('authDlg').addEventListener('click', e => { if (e.target === $('authDlg') || e.target.closest('.lgX')) closeDlg(); const a = e.target.closest('[data-m]'); if (a) { e.preventDefault(); mode = a.dataset.m; paintDlg() } });
 $('authDlg').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') closeDlg() });
-$('adGoogle').onclick = async () => { $('adErr').hidden = true; const p = new A.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+$('lgGoogle').onclick = async () => { $('lgErr').hidden = true; const p = new A.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
   try { await A.signInWithPopup(auth, p); closeDlg() } catch (e) { if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') A.signInWithRedirect(auth, p).catch(authErr); else authErr(e) } };
-$('adForm').onsubmit = async e => { e.preventDefault(); $('adErr').hidden = true; const m = $('adMail').value.trim(), pw = $('adPass').value; $('adGo').disabled = true;
+$('lgForm').onsubmit = async e => { e.preventDefault(); $('lgErr').hidden = true; const m = $('lgMail').value.trim(), pw = $('lgPass').value; $('lgGo').disabled = true;
   try { if (mode === 'up') { const r = await A.createUserWithEmailAndPassword(auth, m, pw); A.sendEmailVerification(r.user).catch(() => { }) } else await A.signInWithEmailAndPassword(auth, m, pw); closeDlg() }
-  catch (x) { authErr(x) } finally { $('adGo').disabled = false } };
-$('adForgot').onclick = async e => { e.preventDefault(); const m = $('adMail').value.trim(); if (!m) { authErr({ code: 'auth/invalid-email' }); return }
-  try { await A.sendPasswordResetEmail(auth, m); $('adErr').hidden = true; $('adOk').textContent = 'E-mail envoyé à ' + m + ' : suis le lien pour choisir un nouveau mot de passe.'; $('adOk').hidden = false } catch (x) { authErr(x) } };
+  catch (x) { authErr(x) } finally { $('lgGo').disabled = false } };
+$('lgForgot').onclick = async e => { e.preventDefault(); const m = $('lgMail').value.trim(); if (!m) { authErr({ code: 'auth/invalid-email' }); return }
+  try { await A.sendPasswordResetEmail(auth, m); $('lgErr').hidden = true; $('lgOk').textContent = 'E-mail envoyé à ' + m + ' : suis le lien pour choisir un nouveau mot de passe.'; $('lgOk').hidden = false } catch (x) { authErr(x) } };
 $('avBtn').onclick = e => { e.stopPropagation(); $('acctMenu').hidden = !$('acctMenu').hidden };
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#acct')) $('acctMenu').hidden = true });
 $('amOut').onclick = async () => { $('acctMenu').hidden = true; await A.signOut(auth) };
