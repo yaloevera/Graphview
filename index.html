@@ -765,7 +765,7 @@ function findFVG(B,minF){
     let s=0,c=0;for(let j=Math.max(0,f.i-30);j<f.i;j++){s+=B[j].high-B[j].low;c++}
     const atr=c?s/c:B[f.i].high-B[f.i].low;
     if(f.top-f.bot<minF*atr)continue;
-    out.push(track(B,f,f.last+1))}
+    out.push(track(B,f,f.last+1,true))} // FVG non affinées non plus (demande de Pat)
   return out;
 }
 
