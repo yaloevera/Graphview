@@ -607,6 +607,7 @@ const JST={open:'En cours',win:'Gagné',loss:'Perdu',be:'À zéro',cancel:'Annul
 const jSave=()=>{save('journal',journal);paintJournal()};
 function jAuto(){if(!bars.length||training)return;let ch=false;
   for(const j of journal){if(j.status!=='open'||j.manual||j.inst!==INST)continue;const long=j.st<j.e,t0=j.t+TZ;
+    if(t0<bars[0].time-period)continue; // les bougies chargées ne remontent pas jusqu'à l'entrée : pas de résultat deviné sur une partie des données
     let filled=false;
     for(const b of bars){if(b.time<t0)continue;if(!filled){if(b.low<=j.e&&b.high>=j.e)filled=true;else continue} // l'entrée doit d'abord être touchée
       const hitT=long?b.high>=j.tg:b.low<=j.tg,hitS=long?b.low<=j.st:b.high>=j.st;
