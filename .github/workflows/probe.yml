@@ -1,0 +1,11 @@
+name: Sonde CORS (temporaire)
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in "https://contract.mexc.com/api/v1/contract/kline/BTC_USDT?interval=Min15" "https://contract.mexc.com/api/v1/contract/detail" "https://contract.mexc.com/api/v1/contract/ticker" "https://fapi.bitunix.com/api/v1/futures/market/kline?symbol=BTCUSDT&interval=15m&limit=2" "https://fapi.bitunix.com/api/v1/futures/market/tickers"; do
+            echo "== $u"; curl -s -m 20 -D - -o /tmp/b -H "Origin: https://yaloevera.github.io" "$u" | grep -iE "^HTTP|access-control" ; head -c 300 /tmp/b; echo
+            echo "-- preflight"; curl -s -m 20 -X OPTIONS -D - -o /dev/null -H "Origin: https://yaloevera.github.io" -H "Access-Control-Request-Method: GET" "$u" | grep -iE "^HTTP|access-control"
+          done
