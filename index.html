@@ -751,10 +751,11 @@ function findOB(B,M){
 /* Suit une zone après sa formation : chaque mèche qui entre dedans l'affine jusqu'au bout de la mèche ;
    traversée à 100 % = zone utilisée (end). segs = morceaux successifs {from,top,bot}. */
 function track(B,z,from,keep){
-  z.end=null;z.segs=[{from:z.i,top:z.top,bot:z.bot}];let top=z.top,bot=z.bot;
+  z.end=null;z.segs=[{from:z.i,top:z.top,bot:z.bot}];let top=z.top,bot=z.bot,dp=0;const h=z.top-z.bot;
   for(let j=from;j<B.length;j++){
-    if(z.up){if(B[j].low<=bot){z.end=j;break}if(!keep&&B[j].low<top){top=B[j].low;z.segs.push({from:j,top,bot})}}
-    else{if(B[j].high>=top){z.end=j;break}if(!keep&&B[j].high>bot){bot=B[j].high;z.segs.push({from:j,top,bot})}}}
+    if(z.up){if(B[j].low<=bot){z.end=j;break}if(B[j].low<z.top)dp=Math.max(dp,(z.top-B[j].low)/h);if(!keep&&B[j].low<top){top=B[j].low;z.segs.push({from:j,top,bot})}}
+    else{if(B[j].high>=top){z.end=j;break}if(B[j].high>z.bot)dp=Math.max(dp,(B[j].high-z.bot)/h);if(!keep&&B[j].high>bot){bot=B[j].high;z.segs.push({from:j,top,bot})}}}
+  z.depth=h>0?dp:0; // plus forte entrée d'une mèche dans la zone (0 à 1), affichée en % sur l'étiquette
   return z;
 }
 function findFVG(B,minF){
@@ -823,12 +824,15 @@ function label(t,x,y,c,al='left',bg){ctx.font='11px Inter,system-ui,sans-serif';
   if(bg){const w=ctx.measureText(t).width+8,x0=al==='left'?x-4:al==='right'?x-w+4:x-w/2;ctx.fillStyle=bg;ctx.fillRect(x0,y-8,w,16)}
   ctx.fillStyle=c;ctx.fillText(t,x,y)}
 /* Une zone utilisée en partie s'affine (épaisseur) sur toute sa longueur : on dessine seulement la partie encore libre. */
+let labY=[];const pct=z=>z.end===null&&z.depth>0?' · '+Math.round(z.depth*100)+' %':''; // % d'entrée dans la zone
 function zoneSegs(z,W,fill,stroke,txt){
   const g=z.segs[z.segs.length-1],x1=XI(z.i),x2=z.end===null?W:XI(z.end),y1=Y(g.top),y2=Y(g.bot),ym=Y((g.top+g.bot)/2);
   if(x1===null||x2===null||y1===null||y2===null||x2<0||x1>W)return;const a=Math.max(x1,-5);
   ctx.fillStyle=fill;ctx.fillRect(a,y1,x2-a,y2-y1);ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.strokeRect(a+.5,y1+.5,x2-a,y2-y1);
   ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(a,ym);ctx.lineTo(x2,ym);ctx.stroke();ctx.setLineDash([]);
-  if(txt)label(txt,Math.min(x2,W)-6,y1+(y2-y1)/2-(Math.abs(y2-y1)>26?9:0),stroke,'right')
+  if(txt){let ly=y1+(y2-y1)/2-(Math.abs(y2-y1)>26?9:0);const lx=Math.min(x2,W)-6;
+    if(labY.some(q=>Math.abs(q[0]-lx)<90&&Math.abs(q[1]-ly)<12))return; // zones collées : une seule étiquette lisible au lieu d'un fouillis
+    labY.push([lx,ly]);label(txt,lx,ly,stroke,'right')}
 }
 /* Le calque des dessins n'est redessiné que si le graphique a bougé (défilement, zoom, échelle, taille)
    ou si un événement a eu lieu : beaucoup moins de calcul quand rien ne bouge. */
@@ -846,10 +850,11 @@ function render(){
   if(!bars.length)return;
   const W=ts.width(),Hh=h-ts.height();ctx.save();ctx.beginPath();ctx.rect(0,0,W,Hh);ctx.clip();
   if(!training){
-  if(opts.fvg)for(const f of smc.fvg)zoneSegs(f,W,f.up?'rgba(56,139,253,.13)':'rgba(171,71,188,.13)',f.up?'rgba(56,139,253,.55)':'rgba(171,71,188,.55)','FVG');
+  labY=[];
+  if(opts.fvg)for(const f of smc.fvg)zoneSegs(f,W,f.up?'rgba(56,139,253,.13)':'rgba(171,71,188,.13)',f.up?'rgba(56,139,253,.55)':'rgba(171,71,188,.55)','FVG'+pct(f));
   drawMTF(W);
   for(const a of alerts.list){if(!a.on||a.inst!==INST)continue;const y=Y(a.p);if(y===null)continue;ctx.strokeStyle='rgba(240,185,11,.8)';ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);label('🔔 '+fmt(a.p),8,y-9,'#f0b90b','left','rgba(11,14,17,.75)')}
-  if(opts.ob)for(const o of smc.obs)zoneSegs(o,W,o.up?'rgba(14,203,129,.14)':'rgba(246,70,93,.14)',o.up?'rgba(14,203,129,.7)':'rgba(246,70,93,.7)',o.up?'OB+':'OB−');
+  if(opts.ob)for(const o of smc.obs)zoneSegs(o,W,o.up?'rgba(14,203,129,.14)':'rgba(246,70,93,.14)',o.up?'rgba(14,203,129,.7)':'rgba(246,70,93,.7)',(o.up?'OB+':'OB−')+pct(o));
   if(opts.liq)for(const q of smc.liq){const x1=XI(q.a),x2=XI(q.b),y=Y(q.p),ya=Y(q.pa),yb=Y(q.pb);if(x1===null||x2===null||y===null)continue;
     ctx.strokeStyle='#f0b90b';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();ctx.lineWidth=1;
     ctx.fillStyle='#f0b90b';for(const[x,yy]of[[x1,ya],[x2,yb]]){ctx.beginPath();ctx.arc(x,yy,2.5,0,7);ctx.fill()}
