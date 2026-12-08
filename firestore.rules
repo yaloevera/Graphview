@@ -1,0 +1,10 @@
+rules_version = '2';
+// GraphView : chaque utilisateur ne lit et n'écrit que son propre dossier users/{son identifiant}.
+// À coller dans la console Firebase : Firestore Database > Règles > Publier.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

@@ -43,6 +43,30 @@ summary::-webkit-details-marker{display:none}
 #live{margin-left:auto;color:var(--mute);white-space:nowrap}
 #live i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dn);margin-right:6px}
 #live.ok i{background:var(--up)}
+/* compte : bouton de connexion, avatar avec voyant de synchro, menu profil, fenêtre de connexion */
+#acct{position:relative;margin-left:10px;flex:none}#acct[hidden]{display:none}
+#acctBtn{white-space:nowrap;display:flex;align-items:center;gap:6px}#acctBtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
+#avBtn{position:relative;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#1e242b;padding:0;cursor:pointer;display:grid;place-items:center;color:var(--ink);font-weight:600}
+#avBtn img{width:100%;height:100%;border-radius:50%;object-fit:cover}#avBtn .sd{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;border:2px solid var(--bg);background:var(--mute)}
+#acct[data-s=ok] .sd{background:var(--up)}#acct[data-s=sync] .sd{background:var(--acc);animation:sdp 1s infinite alternate}#acct[data-s=err] .sd{background:var(--dn)}#acct[data-s=offline] .sd{background:#5d656f}
+@keyframes sdp{to{opacity:.35}}
+#acctBtn[hidden],#avBtn[hidden],#acct img[hidden],#acct .ini[hidden]{display:none}
+#acctMenu{right:0;left:auto;top:40px;width:270px}#acctMenu[hidden]{display:none}#acctMenu .btn{width:100%;margin-top:8px}
+.amHead{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}.amHead b{font-size:14px}.amHead span{color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+#amState{font-size:12.5px;display:flex;align-items:center;gap:6px}#amState::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}
+#amState[data-s=ok]::before{background:var(--up)}#amState[data-s=sync]::before{background:var(--acc)}#amState[data-s=err]::before{background:var(--dn)}
+#authDlg{position:fixed;inset:0;z-index:90;background:#000a;display:grid;place-items:center;padding:16px}#authDlg[hidden]{display:none}
+.adBox{position:relative;width:min(380px,100%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 22px 16px;box-shadow:0 20px 60px #000c;color:var(--ink)}
+.adBox h2{margin:0 0 4px;font-size:19px}.adSub{margin:0 0 16px;color:var(--mute);font-size:13px}
+.adX{position:absolute;right:10px;top:8px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer;width:32px;height:32px;border-radius:6px}.adX:hover{background:#1e242b;color:var(--ink)}
+#adGoogle{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;height:42px;border-radius:8px;border:1px solid #dadce0;background:#fff;color:#1f1f1f;font:500 14px Inter,system-ui,sans-serif;cursor:pointer}
+#adGoogle svg{width:18px;height:18px}#adGoogle:hover{background:#f2f2f2}
+.adOr{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--mute);font-size:12px}.adOr::before,.adOr::after{content:"";flex:1;border-top:1px solid var(--line)}
+#adForm{display:flex;flex-direction:column;gap:8px}#adForm input{height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;font-size:14px}
+#adForm input:focus{outline:none;border-color:var(--acc)}#adGo{height:40px;font-size:14px;font-weight:600;margin-top:4px}
+.adMsg{font-size:12.5px;line-height:1.4;color:var(--up)}.adMsg.err{color:var(--dn)}
+.adLinks{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--mute)}.adLinks a{color:var(--acc);text-decoration:none}.adLinks a:hover{text-decoration:underline}
+.adFine{margin:14px 0 0;color:var(--mute);font-size:11.5px;line-height:1.45}
 #inst{display:none;align-items:center;gap:10px;padding:8px 10px 8px 12px;background:#1b2027;border-bottom:1px solid var(--line)}
 #inst.show{display:flex}
 #inst img{width:34px;height:34px;border-radius:8px;flex:none}
@@ -159,6 +183,8 @@ body.training #panes{display:none}body.training #chart{bottom:0}
   #px{font-size:18px}
   .stat{display:flex;flex-direction:column;font-size:10px;line-height:1.15}.stat b{font-size:12.5px}
   header{position:relative;padding-right:28px}#live{position:absolute;right:10px;top:12px;margin:0}
+  header:has(#acct:not([hidden])){padding-right:72px}#acct{position:absolute;right:28px;top:6px;margin:0}#acctBtn{width:30px;height:30px;padding:0;justify-content:center;border-radius:50%}#acctBtn span{display:none}#avBtn{width:30px;height:30px}
+  #acctMenu{position:fixed;left:8px;right:8px;top:52px;width:auto}
   .hbar{order:2;flex:none;width:calc(100% + 20px);margin:2px -10px 0;padding-left:10px}
   #tools{flex-direction:row;flex-wrap:nowrap;align-items:center;overflow-x:auto;border-right:0;border-top:1px solid var(--line);gap:2px;
     padding:4px 6px calc(4px + env(safe-area-inset-bottom));padding-left:max(6px,env(safe-area-inset-left));scrollbar-width:none}
@@ -258,7 +284,33 @@ body.training #panes{display:none}body.training #chart{bottom:0}
   </details>
   </div>
   <div id="live"><i></i><span>Connexion…</span></div>
+  <div id="acct" hidden data-s="off">
+    <button class="btn" id="acctBtn" aria-label="Se connecter"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Se connecter</span></button>
+    <button id="avBtn" hidden aria-label="Mon compte"><img alt="" hidden referrerpolicy="no-referrer"><span class="ini"></span><i class="sd"></i></button>
+    <div id="acctMenu" class="menu" hidden>
+      <div class="amHead"><b id="amName"></b><span id="amMail"></span></div>
+      <div id="amState"></div>
+      <button class="btn" id="amVerify" hidden>Vérifier mon adresse e-mail</button>
+      <div class="note">Dessins, indicateurs, unité de temps, paire, couleurs et mise en page sont enregistrés dans ton compte et retrouvés sur tous tes appareils.</div>
+      <button class="btn" id="amOut">Se déconnecter</button>
+    </div>
+  </div>
 </header>
+<div id="authDlg" hidden role="dialog" aria-modal="true" aria-labelledby="adTitle"><div class="adBox">
+  <button class="adX" aria-label="Fermer">×</button>
+  <h2 id="adTitle">Se connecter</h2>
+  <p class="adSub">Retrouve tes dessins et tes réglages sur tous tes appareils.</p>
+  <button id="adGoogle" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continuer avec Google</button>
+  <div class="adOr"><span>ou avec ton e-mail</span></div>
+  <form id="adForm" novalidate>
+    <input id="adMail" type="email" placeholder="Adresse e-mail" autocomplete="email" required>
+    <input id="adPass" type="password" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password" required minlength="6">
+    <div id="adErr" class="adMsg err" hidden></div><div id="adOk" class="adMsg" hidden></div>
+    <button id="adGo" class="btn acc" type="submit">Se connecter</button>
+  </form>
+  <div class="adLinks"><a href="#" id="adForgot">Mot de passe oublié ?</a><span id="adSwitch"></span></div>
+  <p class="adFine">Sans compte, tout reste dans ce navigateur. À la première connexion, tes dessins actuels sont ajoutés à ton compte.</p>
+</div></div>
 <div id="main">
   <aside id="tools">
     <button data-t="cursor" title="Curseur (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg></button>
@@ -313,7 +365,12 @@ const TFS={'1m':['1m',60],'5m':['5m',300],'15m':['15m',900],'1H':['1H',3600],'4H
 const COLORS=['#f0b90b','#ffffff','#0ecb81','#f6465d','#388bfd','#ab47bc','#ff9800','#8a929c'];
 const FIB=[[0,'0'],[0.5,'0.5 EQ'],[0.618,'0.618'],[0.705,'0.705 OTE'],[0.79,'0.79'],[1,'1'],[-0.27,'-0.27'],[-0.618,'-0.618']];
 const load=(k,d)=>{try{const v=localStorage.getItem('smc_'+k);return v?JSON.parse(v):d}catch(e){return d}};
-const save=(k,v)=>{try{localStorage.setItem('smc_'+k,JSON.stringify(v));return true}catch(e){return false}};
+/* clés synchronisées avec le compte (voir le module « Comptes et synchro » en bas du fichier) ; les autres restent sur l'appareil */
+const SYNCK=k=>/^(tf|inst|color|candles|mid|quart|groups|mkt|imgop|brw|brop|opts2|paneh|marks|sits|watch|journal|alerts|mtf|drawings|dw_[A-Z0-9]+-USDT-SWAP)$/.test(k);
+const isDK=k=>k==='drawings'||/^dw_/.test(k);
+const rid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36);
+const save=(k,v)=>{try{if(isDK(k)&&Array.isArray(v))for(const d of v)if(d&&!d.id)d.id=rid(); // chaque dessin a un identifiant : la synchro se fait dessin par dessin
+  localStorage.setItem('smc_'+k,JSON.stringify(v));if(window.GVS&&SYNCK(k))GVS.saved(k,v);return true}catch(e){return false}};
 const $=id=>document.getElementById(id);
 
 let tf=load('tf','15m'); if(!TFS[tf])tf='15m';
@@ -871,17 +928,17 @@ const IMGRE=/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/;
 const okPt=q=>q&&typeof q==='object'&&Number.isFinite(q.t)&&Number.isFinite(q.p);
 function dNote(t,c){const n=$('dNote');n.textContent=t;n.className='note'+(c?' '+c:'')}
 function dOut(){const src=training?(mainDrawings||[]):drawings;
-  return JSON.stringify({app:'smc-chart-btc',v:1,heures:'UTC',exporte:new Date().toISOString(),dessins:src.filter(d=>!d.mark).map(d=>{const x=JSON.parse(JSON.stringify(d));for(const k of['a','b'])if(okPt(x[k]))x[k].t-=TZ;if(Array.isArray(x.pts))x.pts.forEach(q=>q.t-=TZ);return x})})}
+  return JSON.stringify({app:'smc-chart-btc',v:1,heures:'UTC',exporte:new Date().toISOString(),dessins:src.filter(d=>!d.mark).map(d=>{const x=JSON.parse(JSON.stringify(d));delete x.id;for(const k of['a','b'])if(okPt(x[k]))x[k].t-=TZ;if(Array.isArray(x.pts))x.pts.forEach(q=>q.t-=TZ);return x})})}
 function dCount(){return(training?(mainDrawings||[]):drawings).filter(d=>!d.mark).length}
 function dIn(txt){let o;try{o=JSON.parse(String(txt).trim())}catch(e){return['Ce texte n\'est pas un export de dessins SMC Chart.','err']}
   const arr=o&&o.app==='smc-chart-btc'&&Array.isArray(o.dessins)?o.dessins:null;if(!arr)return['Ce fichier ne contient pas de dessins SMC Chart.','err'];
   if(training)return['Quitte le mode entraînement pour importer tes dessins.','err'];
   const ok=arr.filter(d=>d&&DTYPES.has(d.type)&&okPt(d.a)&&(d.b===undefined||okPt(d.b))&&(d.type!=='brush'||Array.isArray(d.pts)&&d.pts.length&&d.pts.length<=5000&&d.pts.every(okPt))
-    &&(d.type!=='image'||okPt(d.b)&&typeof d.src==='string'&&d.src.length<4e6&&IMGRE.test(d.src))).map(d=>{const x=JSON.parse(JSON.stringify(d));delete x.mark;for(const k of['a','b'])if(x[k])x[k].t+=TZ;
+    &&(d.type!=='image'||okPt(d.b)&&typeof d.src==='string'&&d.src.length<4e6&&IMGRE.test(d.src))).map(d=>{const x=JSON.parse(JSON.stringify(d));delete x.mark;delete x.id;for(const k of['a','b'])if(x[k])x[k].t+=TZ;
     if(x.pts)x.pts=x.pts.map(q=>({t:q.t+TZ,p:q.p}));if(x.op!==undefined)x.op=Math.min(1,Math.max(.1,+x.op||1));if(x.w!==undefined)x.w=Math.min(20,Math.max(1,+x.w||2));
     if(typeof x.color!=='string')x.color='#f0b90b';if(x.text!==undefined)x.text=String(x.text).slice(0,80);return x});
   if(!ok.length)return['Aucun dessin valable dans ce fichier.','err'];
-  const have=new Set(drawings.map(d=>JSON.stringify(d))),add=ok.filter(d=>!have.has(JSON.stringify(d)));
+  const noId=d=>{const{id,...r}=d;return JSON.stringify(r)},have=new Set(drawings.map(noId)),add=ok.filter(d=>!have.has(noId(d)));
   if(!add.length)return['Ces dessins sont déjà tous sur ton graphique.',''];
   snapshot();drawings=drawings.concat(add);sel=-1;persist();dirty=true;
   const sk=ok.length<arr.length?` (${arr.length-ok.length} ignoré${arr.length-ok.length>1?'s':''})`:'';
@@ -1231,6 +1288,10 @@ $('tSave').onclick=async()=>{const b=$('tSave'),o='Télécharger';if(b.disabled)
   try{const t=await exportText(),u=URL.createObjectURL(new Blob([t],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='mes-marques-smc.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);flash(b,'Téléchargé ✓',o)}
   catch(e){flash(b,'Échec du téléchargement',o)}};
 
+/* passerelle vers le module « Comptes et synchro » (script module plus bas) */
+window.GV={SYNCK,isDK,dk,inst:()=>INST,training:()=>training,busy:()=>!!(drag||pending),
+  raw:(k,v)=>{try{localStorage.setItem('smc_'+k,JSON.stringify(v))}catch(e){}},
+  applyDrawings(k,arr){if(k!==dk()||training)return;const id=drawings[sel]&&drawings[sel].id;drawings=arr;sel=id?arr.findIndex(d=>d.id===id):-1;dirty=true}};
 loadTF();
 }
 </script>
@@ -1253,6 +1314,195 @@ loadTF();
   go.onclick=async()=>{if(!ev)return;ev.prompt();const r=await ev.userChoice.catch(()=>null);ev=null;go.hidden=true;if(r&&r.outcome==='accepted')hide()};
   setTimeout(()=>{if(!ev)show('Menu ⋮ du navigateur puis « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».')},2500); // navigateur sans bouton d'installation direct
 })();
+</script>
+<script type="module">
+/* ---------- Comptes et synchro (Firebase : connexion Google ou e-mail, base Firestore) ----------
+   - Invité : tout reste dans ce navigateur, comme avant.
+   - Connecté : chaque réglage et chaque dessin est aussi enregistré dans le compte, environ 1 s après la modification.
+     Firestore garde une copie sur l'appareil : hors ligne, on continue ; les envois partent au retour du réseau.
+   - Dessins : un document par dessin (users/{uid}/dw/{id}) ; si deux appareils modifient en même temps, la dernière
+     modification gagne, dessin par dessin. Une suppression est gardée comme « supprimé » pour se propager partout.
+   - Réglages : un document par réglage (users/{uid}/kv/{clé}).
+   - Première connexion sur un appareil utilisé en invité : les dessins locaux sont ajoutés au compte (rien n'est perdu),
+     les réglages du compte gagnent s'il en a déjà. Sur un appareil d'un autre compte, rien n'est envoyé.
+   La configuration ci-dessous est publique par nature (ce n'est pas une clé secrète) : la sécurité vient des règles Firestore
+   (chacun ne lit et n'écrit que son propre dossier). */
+const FB_CONFIG = null; // ← bloc firebaseConfig collé depuis la console Firebase
+const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
+const T = window.GV_FB_TEST, CFG = T ? T.config : FB_CONFIG, GV = window.GV;
+const $ = id => document.getElementById(id);
+const LS = { get: k => { try { const v = localStorage.getItem('smc_' + k); return v === null ? undefined : JSON.parse(v) } catch (e) { return undefined } },
+  set: (k, v) => { try { localStorage.setItem('smc_' + k, JSON.stringify(v)); return true } catch (e) { return false } }, del: k => { try { localStorage.removeItem('smc_' + k) } catch (e) { } } };
+const h53 = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677) }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (b >>> 0).toString(36) + (a >>> 0).toString(36) };
+const MAXDOC = 900000; // une image collée trop lourde (> ~0,9 Mo) reste sur l'appareil
+if (CFG && GV) boot().catch(e => { console.warn('synchro indisponible', e); setState('err', 'Synchro indisponible : ' + (e.message || e)) });
+
+let A, F, auth, db, user = null, unsubs = [], st = 'off', stMsg = '', pend = 0, timers = {}, base = null, ready = false, warned = {};
+/* base = dernier état synchronisé connu, gardé sur l'appareil : { uid, kv:{clé:hash}, dw:{id:{k,h}} } */
+const loadBase = uid => { const b = LS.get('sync'); return b && b.uid === uid ? b : { uid, kv: {}, dw: {} } };
+const saveBase = () => { if (base) LS.set('sync', base) };
+
+async function boot() {
+  const [{ initializeApp }, a, f] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]);
+  A = a; F = f;
+  const app = initializeApp(CFG);
+  auth = A.getAuth(app); auth.languageCode = 'fr';
+  db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
+  if (T && T.emu) { A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080) }
+  $('acct').hidden = false; ui();
+  A.getRedirectResult(auth).catch(e => authErr(e));
+  A.onAuthStateChanged(auth, u => u ? start(u) : stop());
+  addEventListener('online', ui); addEventListener('offline', ui);
+}
+
+/* ---------- état affiché : invité, synchronisé, en cours, hors ligne, erreur ---------- */
+function setState(s, m) { st = s; stMsg = m || ''; ui() }
+function ui() {
+  const box = $('acct'); if (!box) return;
+  const off = !navigator.onLine, s = !user ? 'off' : st === 'err' ? 'err' : off ? 'offline' : pend > 0 || !ready ? 'sync' : 'ok';
+  $('acctBtn').hidden = !!user; $('avBtn').hidden = !user;
+  box.dataset.s = s;
+  const txt = { off: 'Invité : tout est gardé dans ce navigateur', ok: 'Synchronisé', sync: 'Synchronisation…', offline: 'Hors ligne : tout sera synchronisé au retour du réseau', err: stMsg || 'Erreur de synchro' }[s];
+  $('avBtn').title = user ? (user.displayName || user.email) + ' · ' + txt : '';
+  $('amState').textContent = txt; $('amState').dataset.s = s;
+  if (user) {
+    const img = $('avBtn').querySelector('img'), ini = $('avBtn').querySelector('.ini'), n = user.displayName || user.email || '?';
+    if (user.photoURL) { img.src = user.photoURL; img.hidden = false; ini.hidden = true } else { img.hidden = true; ini.hidden = false; ini.textContent = n.trim()[0].toUpperCase() }
+    $('amName').textContent = user.displayName || 'Mon compte'; $('amMail').textContent = user.email || '';
+    $('amVerify').hidden = !(user.email && !user.emailVerified && user.providerData.some(p => p.providerId === 'password'));
+  }
+}
+
+/* ---------- connexion ---------- */
+const ERR = { 'auth/invalid-email': 'Adresse e-mail invalide.', 'auth/missing-password': 'Entre ton mot de passe.', 'auth/weak-password': 'Mot de passe trop court (6 caractères minimum).',
+  'auth/email-already-in-use': 'Un compte existe déjà avec cette adresse : connecte-toi.', 'auth/invalid-credential': 'E-mail ou mot de passe incorrect.', 'auth/wrong-password': 'E-mail ou mot de passe incorrect.',
+  'auth/user-not-found': 'Aucun compte avec cette adresse.', 'auth/too-many-requests': 'Trop d\'essais : réessaie dans quelques minutes.', 'auth/network-request-failed': 'Pas de connexion internet.',
+  'auth/popup-closed-by-user': '', 'auth/cancelled-popup-request': '', 'auth/unauthorized-domain': 'Ce site n\'est pas autorisé dans la console Firebase (Domaines autorisés).',
+  'auth/operation-not-allowed': 'Cette méthode de connexion n\'est pas activée dans la console Firebase.' };
+function authErr(e) { if (!e) return; const m = ERR[e.code] ?? ('Échec de la connexion (' + (e.code || e.message) + ')'); if (m) { $('adErr').textContent = m; $('adErr').hidden = false } }
+let mode = 'in';
+function openDlg(m) { mode = m || 'in'; $('authDlg').hidden = false; $('adErr').hidden = true; $('adOk').hidden = true; paintDlg(); setTimeout(() => $('adMail').focus(), 50) }
+function paintDlg() { const up = mode === 'up'; $('adTitle').textContent = up ? 'Créer un compte' : 'Se connecter'; $('adGo').textContent = up ? 'Créer mon compte' : 'Se connecter';
+  $('adSwitch').innerHTML = up ? 'Déjà un compte ? <a href="#" data-m="in">Se connecter</a>' : 'Pas encore de compte ? <a href="#" data-m="up">Créer un compte</a>'; $('adForgot').hidden = up;
+  $('adPass').autocomplete = up ? 'new-password' : 'current-password' }
+const closeDlg = () => { $('authDlg').hidden = true; $('adPass').value = '' };
+$('acctBtn').onclick = () => openDlg('in');
+$('authDlg').addEventListener('click', e => { if (e.target === $('authDlg') || e.target.closest('.adX')) closeDlg(); const a = e.target.closest('[data-m]'); if (a) { e.preventDefault(); mode = a.dataset.m; paintDlg() } });
+$('authDlg').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') closeDlg() });
+$('adGoogle').onclick = async () => { $('adErr').hidden = true; const p = new A.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+  try { await A.signInWithPopup(auth, p); closeDlg() } catch (e) { if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') A.signInWithRedirect(auth, p).catch(authErr); else authErr(e) } };
+$('adForm').onsubmit = async e => { e.preventDefault(); $('adErr').hidden = true; const m = $('adMail').value.trim(), pw = $('adPass').value; $('adGo').disabled = true;
+  try { if (mode === 'up') { const r = await A.createUserWithEmailAndPassword(auth, m, pw); A.sendEmailVerification(r.user).catch(() => { }) } else await A.signInWithEmailAndPassword(auth, m, pw); closeDlg() }
+  catch (x) { authErr(x) } finally { $('adGo').disabled = false } };
+$('adForgot').onclick = async e => { e.preventDefault(); const m = $('adMail').value.trim(); if (!m) { authErr({ code: 'auth/invalid-email' }); return }
+  try { await A.sendPasswordResetEmail(auth, m); $('adErr').hidden = true; $('adOk').textContent = 'E-mail envoyé à ' + m + ' : suis le lien pour choisir un nouveau mot de passe.'; $('adOk').hidden = false } catch (x) { authErr(x) } };
+$('avBtn').onclick = e => { e.stopPropagation(); $('acctMenu').hidden = !$('acctMenu').hidden };
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#acct')) $('acctMenu').hidden = true });
+$('amOut').onclick = async () => { $('acctMenu').hidden = true; await A.signOut(auth) };
+$('amVerify').onclick = async () => { try { await A.sendEmailVerification(auth.currentUser); $('amVerify').textContent = 'E-mail de vérification envoyé' } catch (e) { } };
+
+/* ---------- synchro ---------- */
+function stop() { for (const u of unsubs) u(); unsubs = []; user = null; ready = false; base = null; window.GVS = null; pend = 0; for (const k in timers) clearTimeout(timers[k]); timers = {}; setState('off') }
+const kvRef = k => F.doc(db, 'users', user.uid, 'kv', k), dwRef = id => F.doc(db, 'users', user.uid, 'dw', id);
+const localKeys = () => { const out = []; for (let i = 0; i < localStorage.length; i++) { const k = (localStorage.key(i) || '').replace(/^smc_/, ''); if (localStorage.key(i).startsWith('smc_') && GV.SYNCK(k)) out.push(k) } return out };
+
+async function start(u) {
+  stop(); user = u; ui();
+  const owner = LS.get('owner'), guest = owner === undefined || owner === null, other = !guest && owner !== u.uid;
+  base = other ? { uid: u.uid, kv: {}, dw: {} } : loadBase(u.uid);
+  setState('sync');
+  let kvS, dwS;
+  try { [kvS, dwS] = await Promise.all([F.getDocsFromServer(F.collection(db, 'users', u.uid, 'kv')), F.getDocsFromServer(F.collection(db, 'users', u.uid, 'dw'))]) }
+  catch (e) { /* hors ligne : on part de la copie de l'appareil */ try { [kvS, dwS] = await Promise.all([F.getDocs(F.collection(db, 'users', u.uid, 'kv')), F.getDocs(F.collection(db, 'users', u.uid, 'dw'))]) } catch (x) { setState('err', 'Synchro impossible pour le moment'); return } }
+  if (user !== u) return;
+  if (other) { // appareil d'un autre compte : on remplace ses données locales par celles de ce compte, sans rien envoyer
+    for (const k of localKeys()) LS.del(k); LS.del('sync') }
+  const changed = reconcile(kvS, dwS, guest);
+  LS.set('owner', u.uid); saveBase();
+  window.GVS = { saved: (k, v) => queue(k) };
+  ready = true; ui();
+  // les réglages ont changé : on recharge une fois pour les appliquer partout (unité de temps, paire, couleurs…)
+  if (changed.prefs && !sessionStorage.getItem('gvReload')) { sessionStorage.setItem('gvReload', '1'); location.reload(); return }
+  sessionStorage.removeItem('gvReload');
+  GV.applyDrawings(GV.dk(), LS.get(GV.dk()) || []); // toujours : les dessins ont maintenant leurs identifiants
+  listen();
+}
+
+/* première synchro : fusion de l'appareil et du compte (voir l'en-tête) */
+function reconcile(kvS, dwS, guest) {
+  const out = { prefs: false, dw: false }, now = Date.now(), ops = [];
+  // réglages
+  const srv = {}; kvS.forEach(d => { srv[d.id] = d.data() });
+  const keys = new Set([...Object.keys(srv), ...localKeys().filter(k => !GV.isDK(k))]);
+  for (const k of keys) {
+    if (GV.isDK(k) || !GV.SYNCK(k)) continue;
+    const s = srv[k], lv = LS.get(k), lj = lv === undefined ? undefined : JSON.stringify(lv), lh = lj === undefined ? undefined : h53(lj), b = base.kv[k];
+    const localChanged = lh !== undefined && lh !== b;
+    if (s && (!localChanged || (guest && b === undefined))) { // le compte gagne
+      if (!s.del && s.v !== lj) { LS.set(k, JSON.parse(s.v)); if (k !== 'marks' && k !== 'sits') out.prefs = true } else if (s.del && lv !== undefined) { LS.del(k); out.prefs = true }
+      base.kv[k] = s.del ? undefined : h53(s.v) }
+    else if (lj !== undefined && localChanged) { if (lj.length < MAXDOC) { ops.push([kvRef(k), { v: lj, u: now, del: false }]); base.kv[k] = lh } }
+  }
+  // dessins : union, dessin par dessin
+  const sdw = {}; dwS.forEach(d => { sdw[d.id] = d.data() });
+  const arrs = {}, where = {};
+  for (const k of localKeys().filter(GV.isDK)) { arrs[k] = (LS.get(k) || []).filter(d => d && typeof d === 'object'); arrs[k].forEach(d => { if (!d.id) d.id = Math.random().toString(36).slice(2, 9) + Date.now().toString(36); where[d.id] = k }) }
+  const seen = new Set();
+  for (const [k, arr] of Object.entries(arrs)) for (let i = 0; i < arr.length; i++) {
+    const d = arr[i], j = JSON.stringify(d), h = h53(j), b = base.dw[d.id], s = sdw[d.id]; seen.add(d.id);
+    if (b && b.h === h) { // pas touché ici depuis la dernière synchro : la version du compte gagne
+      if (!s) { if (j.length < MAXDOC) ops.push([dwRef(d.id), { k, d: j, h, u: now, del: false }]) } // pas encore arrivé sur le serveur (envoi en attente) : on le renvoie, jamais supprimé sans marque « supprimé »
+      else if (s.del) { arr.splice(i--, 1); delete base.dw[d.id]; out.dw = true }
+      else if (s.h !== h) { const nd = JSON.parse(s.d); if (s.k === k) arr[i] = nd; else { arr.splice(i--, 1); (arrs[s.k] = arrs[s.k] || LS.get(s.k) || []).push(nd) } base.dw[d.id] = { k: s.k, h: s.h }; out.dw = true } }
+    else { // nouveau ou modifié sur cet appareil : on l'envoie
+      if (j.length < MAXDOC) { ops.push([dwRef(d.id), { k, d: j, h, u: now, del: false }]); base.dw[d.id] = { k, h } } else warnBig() }
+  }
+  for (const [id, s] of Object.entries(sdw)) { if (seen.has(id)) continue;
+    if (base.dw[id]) { ops.push([dwRef(id), { k: s.k, d: '', h: '', u: now, del: true }]); delete base.dw[id] } // supprimé ici hors ligne
+    else if (!s.del) { (arrs[s.k] = arrs[s.k] || LS.get(s.k) || []).push(JSON.parse(s.d)); base.dw[id] = { k: s.k, h: s.h }; out.dw = true } }
+  for (const [k, arr] of Object.entries(arrs)) LS.set(k, arr);
+  send(ops);
+  return out;
+}
+
+/* écoute en direct : ce qu'un autre appareil change arrive ici aussitôt */
+function listen() {
+  const uid = user.uid;
+  unsubs.push(F.onSnapshot(F.collection(db, 'users', uid, 'dw'), { includeMetadataChanges: false }, snap => {
+    const touched = new Set();
+    for (const ch of snap.docChanges()) { if (ch.doc.metadata.hasPendingWrites) continue; const s = ch.doc.data(), id = ch.doc.id, b = base.dw[id];
+      if (ch.type === 'removed') continue;
+      if (s.del) { if (!b) continue; const arr = LS.get(b.k) || [], i = arr.findIndex(d => d.id === id); if (i >= 0) { arr.splice(i, 1); LS.set(b.k, arr); touched.add(b.k) } delete base.dw[id]; continue }
+      if (b && b.h === s.h && b.k === s.k) continue; // déjà à jour (souvent notre propre envoi)
+      if (b && b.k !== s.k) { const old = LS.get(b.k) || [], i = old.findIndex(d => d.id === id); if (i >= 0) { old.splice(i, 1); LS.set(b.k, old); touched.add(b.k) } }
+      const arr = LS.get(s.k) || [], nd = JSON.parse(s.d), i = arr.findIndex(d => d.id === id); if (i >= 0) arr[i] = nd; else arr.push(nd); LS.set(s.k, arr); touched.add(s.k); base.dw[id] = { k: s.k, h: s.h } }
+    if (touched.size) { saveBase(); applyLive(touched) } }, e => setState('err', 'Synchro interrompue (' + e.code + ')')));
+  unsubs.push(F.onSnapshot(F.collection(db, 'users', uid, 'kv'), snap => {
+    for (const ch of snap.docChanges()) { if (ch.doc.metadata.hasPendingWrites || ch.type === 'removed') continue; const s = ch.doc.data(), k = ch.doc.id;
+      if (!GV.SYNCK(k) || GV.isDK(k)) continue; const h = s.del ? undefined : h53(s.v); if (base.kv[k] === h) continue;
+      if (s.del) LS.del(k); else LS.set(k, JSON.parse(s.v)); base.kv[k] = h } // appliqué au prochain chargement de la page
+    saveBase() }, e => setState('err', 'Synchro interrompue (' + e.code + ')')));
+}
+function applyLive(keys) { const k = GV.dk(); if (!keys.has(k)) return; if (GV.busy()) { setTimeout(() => applyLive(keys), 400); return } GV.applyDrawings(k, LS.get(k) || []) }
+
+/* envoi : regroupé environ 1 s après la dernière modification d'une clé */
+function queue(k) { if (!user || !ready) return; if (!timers[k]) pend++; ui(); clearTimeout(timers[k]); timers[k] = setTimeout(() => { pend = Math.max(0, pend - 1); delete timers[k]; flush(k) }, 900) }
+function flush(k) {
+  if (!user || !ready) return; const now = Date.now(), ops = [];
+  if (GV.isDK(k)) { const arr = LS.get(k) || [], ids = new Set();
+    for (const d of arr) { if (!d || !d.id) continue; ids.add(d.id); const j = JSON.stringify(d), h = h53(j), b = base.dw[d.id]; if (b && b.h === h && b.k === k) continue;
+      if (j.length >= MAXDOC) { warnBig(); continue } ops.push([dwRef(d.id), { k, d: j, h, u: now, del: false }]); base.dw[d.id] = { k, h } }
+    for (const [id, b] of Object.entries(base.dw)) if (b.k === k && !ids.has(id)) { ops.push([dwRef(id), { k, d: '', h: '', u: now, del: true }]); delete base.dw[id] } }
+  else { const v = LS.get(k), j = v === undefined ? undefined : JSON.stringify(v), h = j === undefined ? undefined : h53(j); if (base.kv[k] === h) { ui(); return }
+    if (j !== undefined && j.length >= MAXDOC) { ui(); return } ops.push([kvRef(k), j === undefined ? { v: '', u: now, del: true } : { v: j, u: now, del: false }]); base.kv[k] = h }
+  saveBase(); send(ops); ui();
+}
+function send(ops) {
+  for (let i = 0; i < ops.length; i += 400) { const b = F.writeBatch(db); for (const [r, d] of ops.slice(i, i + 400)) b.set(r, d); pend++; ui();
+    b.commit().then(() => { pend = Math.max(0, pend - 1); if (st === 'err') st = 'sync'; ui() }, e => { pend = Math.max(0, pend - 1); setState('err', 'Envoi refusé (' + e.code + ')') }) }
+}
+function warnBig() { if (warned.big) return; warned.big = 1; const m = $('msg'); if (m) { m.textContent = 'Une image est trop lourde pour être synchronisée : elle reste sur cet appareil.'; setTimeout(() => { if (m.textContent.startsWith('Une image')) m.textContent = '' }, 6000) } }
 </script>
 </body>
 </html>
