@@ -714,7 +714,7 @@ function computeSMC(){
    - la zone = du plus haut au plus bas des CORPS du groupe ; de la bougie d'élan, seul le bout (sa clôture) compte,
      sauf si la zone serait trop fine (moins de 0,3 range médian) ;
    - si plusieurs groupes se chevauchent, le plus grand groupe est gardé (« gros OB ») ;
-   - l'OB disparaît dès qu'une mèche ou un corps le traverse à 100 % ; chaque mèche qui entre dedans l'affine. */
+   - l'OB disparaît dès qu'une mèche ou un corps le traverse à 100 % ; il garde sa taille d'origine (pas d'affinage, demande de Pat). */
 function findOB(B,M){
   const n=B.length,D=2.5*M,K=2,MG=0.2,HMIN=0.25,HMAX=4.5,MAXC=20,THIN=0.3,NW=12,
     bt=j=>Math.max(B[j].open,B[j].close),bb=j=>Math.min(B[j].open,B[j].close),dir=j=>B[j].close>B[j].open?1:B[j].close<B[j].open?-1:0;
@@ -738,7 +738,7 @@ function findOB(B,M){
   }
   cand.sort((x,y)=>(y.s-y.i)-(x.s-x.i)||x.s-y.s);const out=[];
   for(const z of cand)if(!out.some(o=>o.up===z.up&&z.i<o.s&&o.i<z.s))out.push(z);
-  return out.sort((x,y)=>x.i-y.i).map(z=>track(B,z,z.s+1));
+  return out.sort((x,y)=>x.i-y.i).map(z=>track(B,z,z.s+1,true)); // OB jamais affinés (Pat veut voir le % d'entrée dans la zone)
 }
 
 /* FVG, d'après les retours de Pat :
@@ -748,11 +748,11 @@ function findOB(B,M){
    - le FVG disparaît dès qu'une mèche le traverse entièrement. */
 /* Suit une zone après sa formation : chaque mèche qui entre dedans l'affine jusqu'au bout de la mèche ;
    traversée à 100 % = zone utilisée (end). segs = morceaux successifs {from,top,bot}. */
-function track(B,z,from){
+function track(B,z,from,keep){
   z.end=null;z.segs=[{from:z.i,top:z.top,bot:z.bot}];let top=z.top,bot=z.bot;
   for(let j=from;j<B.length;j++){
-    if(z.up){if(B[j].low<=bot){z.end=j;break}if(B[j].low<top){top=B[j].low;z.segs.push({from:j,top,bot})}}
-    else{if(B[j].high>=top){z.end=j;break}if(B[j].high>bot){bot=B[j].high;z.segs.push({from:j,top,bot})}}}
+    if(z.up){if(B[j].low<=bot){z.end=j;break}if(!keep&&B[j].low<top){top=B[j].low;z.segs.push({from:j,top,bot})}}
+    else{if(B[j].high>=top){z.end=j;break}if(!keep&&B[j].high>bot){bot=B[j].high;z.segs.push({from:j,top,bot})}}}
   return z;
 }
 function findFVG(B,minF){
