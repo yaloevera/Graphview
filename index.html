@@ -706,34 +706,39 @@ function computeSMC(){
   smc={brk:brk.slice(-30),obs:obs.filter(o=>o.end===null).slice(-12),fvg:fvg.filter(f=>f.end===null).slice(-12),liq:liq.slice(-8),allObs:obs,allFvg:fvg};
 }
 
-/* Order blocks, calibrés sur les marques de Pat :
-   - un déplacement = 1 à 3 bougies de même couleur dont le mouvement dépasse 2x le corps médian et M x le range moyen ;
-   - l'OB = le groupe de bougies juste avant (corps qui se chevauchent, 1 à 6 bougies, ou la dernière bougie opposée) ;
-   - la zone = du plus haut au plus bas des CORPS du groupe (pas les mèches) ;
-   - l'OB disparaît dès qu'une mèche ou un corps le traverse à 100 %. */
+/* Order blocks, calibrés sur les marques d'entraînement de Pat (5 situations, 24 OB) :
+   - une bougie d'élan dans le sens du futur mouvement, puis au moins une bougie de l'autre couleur : « le prix monte et descend » ;
+   - le groupe continue tant que le prix reste dans sa zone ; une fausse cassure (sans vrai mouvement derrière) reste dans le groupe ;
+   - la cassure = première clôture au-delà de la zone, suivie d'un grand mouvement : au moins M x 2,5 fois le range médian des bougies
+     ET au moins 2 fois la hauteur de la zone, avant que la zone soit traversée ;
+   - la zone = du plus haut au plus bas des CORPS du groupe ; de la bougie d'élan, seul le bout (sa clôture) compte,
+     sauf si la zone serait trop fine (moins de 0,3 range médian) ;
+   - si plusieurs groupes se chevauchent, le plus grand groupe est gardé (« gros OB ») ;
+   - l'OB disparaît dès qu'une mèche ou un corps le traverse à 100 % ; chaque mèche qui entre dedans l'affine. */
 function findOB(B,M){
-  const n=B.length,out=[],seen=new Set(),bt=j=>Math.max(B[j].open,B[j].close),bb=j=>Math.min(B[j].open,B[j].close),
-    body=j=>Math.abs(B[j].close-B[j].open),dir=j=>B[j].close>B[j].open?1:-1,K=2,W=1.5;
-  const med=a=>{const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length?(s.length%2?s[m]:(s[m-1]+s[m])/2):0};
-  for(let i=3;i<n;i++){
-    const lo=Math.max(0,i-30),dr=dir(i);
-    let s=i;while(s-1>=0&&dir(s-1)===dr&&i-s<3)s--;
-    const move=(B[i].close-B[s].open)*dr;
-    if(s<1||seen.has(s*dr))continue;
-    let rs=0;for(let j=lo;j<i;j++)rs+=B[j].high-B[j].low;
-    if(move<M*(rs/(i-lo)))continue; // filtre rapide d'abord (même résultat, beaucoup moins de tris)
-    const bodies=[];for(let j=lo;j<i;j++)bodies.push(body(j));
-    const a=med(bodies);
-    if(move<K*a||body(i)<1.2*a)continue;
-    let j=s-1;if(body(j)>W*a&&dir(j)===dr)continue;
-    let top=bt(j),bot=bb(j),first=j;
-    while(first-1>=0&&s-first<6){const k=first-1;if(body(k)>W*a||bt(k)<bot||bb(k)>top)break;top=Math.max(top,bt(k));bot=Math.min(bot,bb(k));first=k}
-    if(dr===1?B[i].close<=top:B[i].close>=bot)continue;
-    if(out.some(o=>o.up===(dr===1)&&o.end===null&&Math.min(o.top,top)-Math.max(o.bot,bot)>0&&Math.abs(o.i-first)<4))continue;
-    seen.add(s*dr);
-    out.push(track(B,{i:first,top,bot,up:dr===1},i+1));
+  const n=B.length,D=2.5*M,K=2,MG=0.2,HMIN=0.25,HMAX=4.5,MAXC=20,THIN=0.3,NW=12,
+    bt=j=>Math.max(B[j].open,B[j].close),bb=j=>Math.min(B[j].open,B[j].close),dir=j=>B[j].close>B[j].open?1:B[j].close<B[j].open?-1:0;
+  const R=new Float64Array(n),win=[];
+  for(let i=0;i<n;i++){R[i]=win.length?win.slice().sort((x,y)=>x-y)[win.length>>1]:B[i].high-B[i].low;win.push(B[i].high-B[i].low);if(win.length>50)win.shift()}
+  const cand=[];
+  for(let a=0;a<n-2;a++){
+    const d=dir(a);if(!d||dir(a+1)!==-d)continue;
+    const r=R[a+1];let ext=B[a].close,lim=d===1?bb(a+1):bt(a+1);
+    for(let j=a+1;j<n&&j-a<=MAXC;j++){
+      if(j>a+1&&(d===1?B[j].close>ext+MG*r:B[j].close<ext-MG*r)){
+        let top=d===1?ext:lim,bot=d===1?lim:ext;
+        if(top-bot<THIN*r){top=Math.max(top,bt(a));bot=Math.min(bot,bb(a))}
+        const h=top-bot;let ex=0;
+        if(h>=HMIN*r&&h<=HMAX*r)for(let k=j;k<Math.min(n,j+NW);k++){if(k>j&&(d===1?B[k].low<=bot:B[k].high>=top))break;ex=Math.max(ex,d===1?B[k].high-top:bot-B[k].low)}
+        if(ex>=D*r&&ex>=K*h){cand.push({i:a,s:j,top,bot,up:d===1});break}
+      }
+      if(d===1){ext=Math.max(ext,bt(j));lim=Math.min(lim,bb(j))}else{ext=Math.min(ext,bb(j));lim=Math.max(lim,bt(j))}
+      if(Math.abs(ext-lim)>HMAX*r)break;
+    }
   }
-  return out;
+  cand.sort((x,y)=>(y.s-y.i)-(x.s-x.i)||x.s-y.s);const out=[];
+  for(const z of cand)if(!out.some(o=>o.up===z.up&&z.i<o.s&&o.i<z.s))out.push(z);
+  return out.sort((x,y)=>x.i-y.i).map(z=>track(B,z,z.s+1));
 }
 
 /* FVG, d'après les retours de Pat :
