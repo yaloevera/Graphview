@@ -22,7 +22,8 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:8px 1
 .sym{position:relative}.sym summary{list-style:none;cursor:pointer;white-space:nowrap;border-radius:6px;padding:2px 4px;margin:-2px -4px}.sym summary::-webkit-details-marker{display:none}.sym summary:hover{background:#1e242b}
 .sym .car{color:var(--mute);font-size:11px;margin-left:4px}
 .pmenu{width:320px;padding:8px}.ptabs{display:flex;gap:4px;margin-bottom:6px}.ptabs button{flex:1;font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}.ptabs button.on{background:#1e242b;color:var(--ink);border-color:#3a424c}#pq{width:100%;box-sizing:border-box;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit;margin-bottom:6px}
-#plist{max-height:min(55vh,420px);overflow:auto}.prow{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:5px;cursor:pointer;font-size:13px}
+#plist{max-height:min(55vh,420px);overflow:auto}.pst{font-style:normal;color:#5d656f;cursor:pointer;width:18px;text-align:center;font-size:14px}.pst.on{color:var(--acc)}.pst:hover{color:var(--acc)}
+.wmenu{width:300px;padding:8px}#wlist{max-height:min(60vh,460px);overflow:auto}#wlist .prow .ex{color:var(--mute);font-size:10.5px;font-weight:400;margin-left:6px}.prow{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:5px;cursor:pointer;font-size:13px}
 .prow b{flex:1;font-weight:600}.prow .pp{color:var(--mute);font-variant-numeric:tabular-nums}.prow .pc2{width:62px;text-align:right;font-variant-numeric:tabular-nums}
 .prow:hover,.prow.kb{background:#1e242b}.prow.on b{color:var(--acc)}
 #dTf{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;color:var(--mute);margin:4px 0}#dTf[hidden]{display:none}
@@ -216,6 +217,9 @@ body.training #panes{display:none}body.training #chart{bottom:0}
   <div class="stat">24h <b id="chg">–</b></div>
   <div class="stat">Funding <b id="fund">–</b></div>
   <div class="hbar">
+  <details id="wlD"><summary>★ Liste ▾</summary>
+    <div class="menu wmenu"><div id="wlist"></div><div class="note">Ajoute ou retire une paire avec l'étoile ☆ dans le choix de paire (clic sur le nom de la paire en haut à gauche). La liste suit ton compte sur tous tes appareils.</div></div>
+  </details>
   <div class="grp" id="tfs"></div>
   <details><summary>Indicateurs SMC ▾</summary>
     <div class="menu">
@@ -543,16 +547,25 @@ const pfmt=(v,t)=>v.toLocaleString('fr-FR',{minimumFractionDigits:(t.split('.')[
 function paintPairs(){document.querySelectorAll('.ptabs button').forEach(b=>b.classList.toggle('on',b.dataset.x===pex));const P=PX[pex],pairs=P.list;
   if(!pairs){$('plist').innerHTML=`<div class="note"${P.err?' style="color:var(--dn)"':''}>${P.err||'Chargement…'}</div>`;return}const q=$('pq').value.trim().toUpperCase().replace(/[\/\s-]/g,'');
   const list=pairs.filter(p=>{const a=asset(p.id);return !q||a.replace(/-/g,'').startsWith(q)||a.split('-')[0].includes(q)}).slice(0,80);pkb=Math.min(pkb,list.length-1);
-  $('plist').innerHTML=list.length?list.map((p,i)=>`<div class="prow${p.id===INST?' on':''}${i===pkb?' kb':''}" data-id="${p.id}"><b>${symName(p.id)}</b><span class="pp">${pfmt(p.px,p.tick)}</span><span class="pc2" style="color:${p.ch>=0?'var(--up)':'var(--dn)'}">${(p.ch>=0?'+':'')+p.ch.toFixed(2)} %</span></div>`).join(''):'<div class="note">Aucune paire trouvée</div>';
+  $('plist').innerHTML=list.length?list.map((p,i)=>`<div class="prow${p.id===INST?' on':''}${i===pkb?' kb':''}" data-id="${p.id}"><i class="pst${watch.includes(p.id)?' on':''}" data-st title="Liste de surveillance">${watch.includes(p.id)?'★':'☆'}</i><b>${symName(p.id)}</b><span class="pp">${pfmt(p.px,p.tick)}</span><span class="pc2" style="color:${p.ch>=0?'var(--up)':'var(--dn)'}">${(p.ch>=0?'+':'')+p.ch.toFixed(2)} %</span></div>`).join(''):'<div class="note">Aucune paire trouvée</div>';
   const k=$('plist').querySelector('.kb');if(k)k.scrollIntoView({block:'nearest'})}
-$('symD').addEventListener('toggle',async()=>{if(!$('symD').open)return;$('pq').value='';pkb=-1;pex=isMX()?'mexc':'okx';paintPairs();if(!isMob())$('pq').focus();await loadPairs(pex);paintPairs()});
+$('symD').addEventListener('toggle',async()=>{if(!$('symD').open)return;if($('wlD'))$('wlD').open=false;$('pq').value='';pkb=-1;pex=isMX()?'mexc':'okx';paintPairs();if(!isMob())$('pq').focus();await loadPairs(pex);paintPairs()});
 document.querySelector('.ptabs').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;pex=b.dataset.x;pkb=-1;paintPairs();await loadPairs(pex);paintPairs()});
 $('pq').addEventListener('input',()=>{pkb=0;paintPairs()});
 $('pq').addEventListener('keydown',e=>{const rows=[...$('plist').querySelectorAll('.prow')];
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();pkb=Math.max(0,Math.min(rows.length-1,pkb+(e.key==='ArrowDown'?1:-1)));paintPairs()}
   else if(e.key==='Enter'){const r=rows[Math.max(0,pkb)];if(r)setInst(r.dataset.id)}else if(e.key==='Escape')$('symD').open=false;e.stopPropagation()});
-$('plist').addEventListener('click',e=>{const r=e.target.closest('.prow');if(r)setInst(r.dataset.id)});
-function setInst(id){$('symD').open=false;if(id===INST||training)return;
+$('plist').addEventListener('click',e=>{const r=e.target.closest('.prow');if(!r)return;if(e.target.closest('[data-st]')){toggleWatch(r.dataset.id);paintPairs();return}setInst(r.dataset.id)});
+/* ---------- liste de surveillance (synchronisée avec le compte) ---------- */
+let watch=(load('watch',null)||[INST]).filter(i=>typeof i==='string'&&INSTRE.test(i)).slice(0,60);
+function toggleWatch(id){const i=watch.indexOf(id);if(i>=0)watch.splice(i,1);else watch.push(id);save('watch',watch);paintWatch()}
+function paintWatch(){const all={};for(const x of['okx','mexc'])for(const q of PX[x].list||[])all[q.id]=q;
+  $('wlist').innerHTML=watch.length?watch.map(id=>{const q=all[id];return`<div class="prow${id===INST?' on':''}" data-id="${id}"><i class="pst on" data-st title="Retirer de la liste">★</i><b>${symName(id)}<span class="ex">${exName(id)}</span></b>`+
+    (q?`<span class="pp">${pfmt(q.px,q.tick)}</span><span class="pc2" style="color:${q.ch>=0?'var(--up)':'var(--dn)'}">${(q.ch>=0?'+':'')+q.ch.toFixed(2)} %</span>`:'<span class="pp">…</span>')+'</div>'}).join(''):'<div class="note">Ta liste est vide.</div>'}
+async function refreshWatch(){const xs=new Set(watch.map(i=>isMX(i)?'mexc':'okx'));for(const x of xs){PX[x].at=0;await loadPairs(x)}paintWatch()}
+let wlT=0;$('wlD').addEventListener('toggle',()=>{clearInterval(wlT);if(!$('wlD').open)return;$('symD').open=false;paintWatch();refreshWatch();wlT=setInterval(()=>{if($('wlD').open&&!document.hidden)refreshWatch()},15000)});
+$('wlist').addEventListener('click',e=>{const r=e.target.closest('.prow');if(!r)return;if(e.target.closest('[data-st]')){toggleWatch(r.dataset.id);return}$('wlD').open=false;setInst(r.dataset.id)});
+function setInst(id){$('symD').open=false;if($('wlD'))$('wlD').open=false;if(id===INST||training)return;
   INST=id;save('inst',id);const m=load('ticks',{});TICK=m[id]||TICK;applyTick();
   drawings=load(dk(),[]);hist=[];fut=[];sel=-1;pending=null;
   open24=null;$('px').textContent='…';$('px').style.color='';$('chg').textContent='–';$('chg').style.color='';$('fund').textContent='–';$('fund').style.color='';
