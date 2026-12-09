@@ -154,6 +154,7 @@ body.training #panes{display:none}body.training #chart{bottom:0}
 .dmenu textarea{font:inherit;font-size:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;resize:vertical;min-height:54px}
 .dmenu .note.ok{color:var(--up,#0ecb81)}.dmenu .note.err{color:#f6465d}
 .menu .note{color:var(--mute);font-size:11.5px;line-height:1.45;margin-top:6px;max-width:300px}
+.menu .mxsub{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}.menu .mxopt{padding-left:24px;color:var(--mute);font-size:12px}.menu .mxopt select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;font-size:12px;padding:2px}.menu .mxopt input[type=range]{accent-color:var(--acc);width:110px}
 .hbar{display:contents}
 /* ---------- téléphone et tablette (portrait, et paysage au doigt) ---------- */
 @media (max-width:700px),(pointer:coarse) and (max-height:500px){
@@ -261,7 +262,15 @@ body.training #panes{display:none}body.training #chart{bottom:0}
       <label><input type="checkbox" data-m="nl"> Positions longues nettes</label>
       <label><input type="checkbox" data-m="ns"> Positions courtes nettes</label>
       <label><input type="checkbox" data-m="szd"> Volume Delta par taille d'ordre (en direct)</label>
-      <div class="note">Données publiques Binance Futures (BTCUSDT), mises à jour toutes les 30 s. Open Interest et positions nettes : 30 derniers jours, par tranches de 5 min. Les positions nettes sont une estimation (variation de l'Open Interest × sens des ordres agressifs).<br>Volume Delta par taille d'ordre : ordres agressifs de Binance (perp et spot), OKX et Bybit, classés par montant comme Hyblock. Historique jusqu'à hier : rempli chaque nuit par un robot gratuit à partir des fichiers publics de tous les trades. Aujourd'hui : enregistré pendant que l'appli est ouverte (gardé 7 jours).</div>
+      <label><input type="checkbox" data-m="fund"> Funding (taux de financement)</label>
+      <label><input type="checkbox" data-m="lsr"> Ratio longs / shorts</label>
+      <div class="mxsub">Sur le graphique</div>
+      <label><input type="checkbox" data-mx="walls"> Murs du carnet d'ordres</label>
+      <label class="mxopt" title="Auto : les 5 plus gros murs de chaque côté">Seuil
+        <select id="wMin"><option value="0">Auto</option><option value="1000000">1 M$</option><option value="2500000">2,5 M$</option><option value="5000000">5 M$</option><option value="10000000">10 M$</option><option value="25000000">25 M$</option></select></label>
+      <label><input type="checkbox" data-mx="liqm"> Carte des liquidations (estimation)</label>
+      <label class="mxopt">Intensité <input type="range" id="lqA" min="20" max="100" step="5"></label>
+      <div class="note">Données publiques Binance Futures (BTCUSDT), mises à jour toutes les 30 s. Open Interest et positions nettes : 30 derniers jours, par tranches de 5 min. Les positions nettes sont une estimation (variation de l'Open Interest × sens des ordres agressifs).<br>Volume Delta par taille d'ordre : ordres agressifs de Binance (perp et spot), OKX et Bybit, classés par montant comme Hyblock. Historique jusqu'à hier : rempli chaque nuit par un robot gratuit à partir des fichiers publics de tous les trades. Aujourd'hui : enregistré pendant que l'appli est ouverte (gardé 7 jours).<br>Funding et ratio longs / shorts : Binance, ils suivent la paire choisie ; la barre claire au bout du funding est le taux estimé de la prochaine échéance.<br>Murs : les plus gros ordres en attente du carnet Binance (perp + spot), relus toutes les 12 s (vert = achat, rouge = vente).<br>Carte des liquidations : <b>estimation</b> calculée avec l'Open Interest des 30 derniers jours et des effets de levier supposés (5x à 100x), pas des liquidations réelles. BTC uniquement.</div>
     </div>
   </details>
   <details><summary>Bougies ▾</summary>
@@ -1408,8 +1417,9 @@ $('tol').value=String(opts.tol);$('tol').onchange=()=>{opts.tol=+$('tol').value;
      quand l'OI baisse, la baisse est retirée des courtes si les achats dominent (rachats), sinon des longues (ventes). */
 const BNF='https://fapi.binance.com',BNS='https://api.binance.com',BTF={'1m':'1m','5m':'5m','15m':'15m','1H':'1h','4H':'4h','1J':'1d'};
 const MDEF=[{k:'oi',name:'Open Interest',src:'Binance perp · BTC'},
-  {k:'nl',name:'Positions longues nettes',src:'estimation · BTC'},{k:'ns',name:'Positions courtes nettes',src:'estimation · BTC'},{k:'szd',name:'Volume Delta par taille d\'ordre',src:'historique + direct · Binance + OKX + Bybit'}];
-let mopt=Object.assign({oi:false,nl:false,ns:false,szd:false},load('mkt',{}));delete mopt.cvd;
+  {k:'nl',name:'Positions longues nettes',src:'estimation · BTC'},{k:'ns',name:'Positions courtes nettes',src:'estimation · BTC'},{k:'szd',name:'Volume Delta par taille d\'ordre',src:'historique + direct · Binance + OKX + Bybit'},
+  {k:'fund',name:'Funding',src:'Binance perp · % par échéance',any:true},{k:'lsr',name:'Ratio longs / shorts',src:'Binance perp',any:true}];
+let mopt=Object.assign({oi:false,nl:false,ns:false,szd:false,fund:false,lsr:false,walls:false,liqm:false,wmin:0,lqa:60},load('mkt',{}));delete mopt.cvd;
 const panes={},paneH=load('paneh',{});let paneSig='';let oic={pts:[],kl:new Map(),live:null,ok:false},mErr='',mBusy=false,mTimer=null,mSync=false;
 const nfr=(v,d=2)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
 function big(v){if(!isFinite(v))return'–';if(v===0)return'0';const a=Math.abs(v),s=v<0?'−':'';return s+(a>=1e9?nfr(a/1e9)+' Md':a>=1e6?nfr(a/1e6)+' M':a>=1e3?nfr(a/1e3)+' K':nfr(a,a<10?3:1))}
@@ -1434,6 +1444,7 @@ async function loadOI(){
     for(const r of kl)oic.kl.set(+r[0],r);while(oic.pts.length&&oic.pts[0].t<now-30*864e5)oic.pts.shift()}
   try{const o=await bn(`${BNF}/fapi/v1/openInterest?symbol=BTCUSDT`);oic.live={t:+o.time,v:+o.openInterest}}catch(e){oic.live=null}
 }
+let oiP=null;const oiOnce=()=>oiP||(oiP=loadOI().finally(()=>{oiP=null})); // un seul chargement à la fois (panneaux + carte des liquidations)
 /* positions nettes : cumul sur les relevés (voir l'explication en tête de section) */
 function netSeries(){const P=oic.pts.slice();if(oic.live&&P.length&&oic.live.t>P[P.length-1].t)P.push(oic.live);
   const out=[];let nl=0,ns=0;
@@ -1528,7 +1539,7 @@ function mkPane(k){const def=MDEF.find(d=>d.k===k),box=document.createElement('d
     layout:{background:{color:'#0b0e11'},textColor:'#8a929c',fontFamily:'Inter,system-ui,sans-serif',fontSize:11,attributionLogo:false},grid:{vertLines:{color:'#151a20'},horzLines:{color:'#151a20'}},crosshair:{mode:0},
     rightPriceScale:{borderColor:'#232931',scaleMargins:{top:.18,bottom:.08}},timeScale:{visible:false,rightOffset:20},handleScale:{axisPressedMouseMove:{time:false,price:true}}});
   const pf={type:'custom',formatter:big,minMove:0.01},ser=k==='szd'?SZB.map((b,i)=>{const x=c.addLineSeries(Object.assign({color:b.c,lineWidth:1,priceFormat:pf,priceLineVisible:false,lastValueVisible:true,crosshairMarkerRadius:3},i===1?{priceScaleId:'z10'}:{}));x._t=b.t;x._c=b.c;return x})
-    :[c.addCandlestickSeries(Object.assign({upColor:cc.up,downColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn,borderVisible:false,priceFormat:pf,priceLineVisible:false},BZK.includes(k)?{autoscaleInfoProvider:bzProv(k)}:{}))];
+    :XPANE[k]?XPANE[k].mk(c):[c.addCandlestickSeries(Object.assign({upColor:cc.up,downColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn,borderVisible:false,priceFormat:pf,priceLineVisible:false},BZK.includes(k)?{autoscaleInfoProvider:bzProv(k)}:{}))];
   /* seul un geste de l'utilisateur sur ce panneau fait défiler le graphique principal (pas un simple rechargement des données) */
   let user=0;const act=()=>{user=Date.now()+1500};for(const ev of['pointerdown','pointermove','wheel','touchstart','touchmove'])box.addEventListener(ev,e=>{if(ev!=='pointermove'||e.buttons)act()},{passive:true});
   c.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r||mSync||Date.now()>user)return;mSync=true;const cur=ts.getVisibleLogicalRange();if(!cur||Math.abs(cur.from-r.from)>1e-6||Math.abs(cur.to-r.to)>1e-6)ts.setVisibleLogicalRange(r);for(const q of Object.values(panes))if(q.c!==c)q.c.timeScale().setVisibleLogicalRange(r);mSync=false});
@@ -1620,6 +1631,7 @@ requestAnimationFrame(pdFrame);
 ts.subscribeVisibleLogicalRangeChange(r=>{if(!r||mSync)return;mSync=true;for(const q of Object.values(panes))q.c.timeScale().setVisibleLogicalRange(r);mSync=false});
 /* légendes : valeurs sous le réticule, sinon les dernières */
 function legend(k,idx){const q=panes[k];if(!q)return;const el2=q.box.querySelector('.pv');
+  if(XPANE[k]){el2.innerHTML=XPANE[k].legend(idx);return}
   if(mErr&&k!=='szd'){el2.innerHTML=`<i style="color:var(--dn)">${mErr}</i>`;return}
   const pick=arr=>{if(!arr||!arr.length)return null;if(idx==null){for(let i=arr.length-1;i>=0;i--)if(arr[i].value!==undefined||arr[i].close!==undefined)return arr[i];return null}return arr[idx]||null};
   if(k==='szd'){const f=szFirst(),t0=szH.first!==null&&(f===null||szH.first<f)?szH.first:f;el2.innerHTML=q.ser.map((x,i)=>{const v=pick(q.data[i]);return`<i style="color:${x._c}">${x._t} ${v&&v.value!==undefined?big(v.value)+' $':'–'}</i>`}).join('')+`<i>${t0?'depuis '+szWhen(t0):'enregistrement en cours…'}</i>`+(t0&&q.data[0]&&q.data[0].filter(d=>d.value!==undefined).length<6?'<i style="color:var(--acc)">peu de données : regarde en 1m ou 5m</i>':'');return}
@@ -1630,7 +1642,7 @@ function crossFrom(src,prm){if(mSync)return;mSync=true;const t=prm&&prm.time,idx
       if(v!==undefined&&v!==null&&t!=null)q.c.setCrosshairPosition(v,t,q.ser[0]);else q.c.clearCrosshairPosition()}legend(k,idx)}
     if(src!==chart){if(idx!=null)chart.setCrosshairPosition(bars[idx].close,t,cs);else chart.clearCrosshairPosition()}}finally{mSync=false}}
 chart.subscribeCrosshairMove(prm=>crossFrom(chart,prm));
-function mktLayout(){const on=isBTC()?MDEF.filter(d=>mopt[d.k]).map(d=>d.k):[];
+function mktLayout(){const on=MDEF.filter(d=>mopt[d.k]&&(d.any||isBTC())).map(d=>d.k);
   for(const k of Object.keys(panes))if(!on.includes(k)){panes[k].c.remove();panes[k].box.remove();delete panes[k]}
   for(const k of on)if(!panes[k])mkPane(k);
   for(const k of on)$('panes').appendChild(panes[k].box); // ordre fixe
@@ -1656,13 +1668,14 @@ let lastPsw=-1;setInterval(()=>{const q=Object.values(panes);if(!q.length||train
   const w=Math.max(chart.priceScale('right').width(),...q.map(x=>x.c.priceScale('right').width()));
   if(w&&w!==lastPsw){lastPsw=w;chart.applyOptions({rightPriceScale:{minimumWidth:w}});for(const x of q)x.c.applyOptions({rightPriceScale:{minimumWidth:w}})}},400);
 function mktDraw(){if(training||!bars.length)return;szHistNeed();const net=(panes.oi||panes.nl||panes.ns)&&oic.ok?netSeries():[];
-  for(const[k,q]of Object.entries(panes)){q.data=k==='szd'?szLines():[toCandles(net,k==='oi'?'v':k)];
+  for(const[k,q]of Object.entries(panes)){q.data=k==='szd'?szLines():XPANE[k]?XPANE[k].data():[toCandles(net,k==='oi'?'v':k)];
     q.ser.forEach((x,i)=>x.setData(q.data[i]));
-    if(k!=='szd')q.ser[0].applyOptions({upColor:cc.up,downColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn});
+    if(k!=='szd'&&!XPANE[k])q.ser[0].applyOptions({upColor:cc.up,downColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn});
     legend(k,null)}
   const r=ts.getVisibleLogicalRange();if(r){mSync=true;for(const q of Object.values(panes))q.c.timeScale().setVisibleLogicalRange(r);mSync=false}}
 async function mktFetch(){if(mBusy||training||!bars.length||!Object.keys(panes).length)return;mBusy=true;const id=loadId;
-  try{const jobs=[];if(!panes.oi&&!panes.nl&&!panes.ns){mBusy=false;return}if(panes.oi||panes.nl||panes.ns)jobs.push(loadOI());await Promise.all(jobs);mErr=''}
+  for(const k in XPANE)if(panes[k])XPANE[k].fetch().then(()=>{if(id===loadId)mktSoon()}); // erreurs gérées par chaque panneau
+  try{const jobs=[];if(!panes.oi&&!panes.nl&&!panes.ns){mBusy=false;return}if(panes.oi||panes.nl||panes.ns)jobs.push(oiOnce());await Promise.all(jobs);mErr=''}
   catch(e){mErr='Données Binance indisponibles ('+e.message+'), nouvel essai dans 30 s'}
   finally{mBusy=false}
   if(id===loadId)mktDraw()}
@@ -1672,6 +1685,193 @@ function mktNow(){if(!Object.keys(panes).length||training)return;clearTimeout(mT
 function mktClear(){clearTimeout(mTimer);for(const q of Object.values(panes)){q.data=q.ser.map(()=>[]);q.ser.forEach(x=>x.setData([]))}}
 function mktSoon(){if(!Object.keys(panes).length||training)return;clearTimeout(mTimer);mTimer=setTimeout(mktDraw,400)}
 setInterval(()=>{if(!document.hidden)mktFetch()},30000);
+/* ---------- panneaux Funding et ratio longs / shorts ; murs du carnet d'ordres ; carte estimée des liquidations ----------
+   Sources : API publiques et gratuites de Binance (perp, et spot pour le carnet), funding actuel d'OKX dans la légende.
+   Funding et ratio suivent la paire choisie (même actif chez Binance : ETH-USDT-SWAP → ETHUSDT). La carte des liquidations
+   s'appuie sur l'Open Interest de BTC (comme les positions nettes) : BTC uniquement. */
+const BSYM=()=>asset().split('-')[0]+'USDT';
+const bnWhy=e=>/HTTP 400/.test(e.message)?'paire absente de Binance':e.message;
+const fpc=(v,d=4)=>(v<0?'−':'')+nfr(Math.abs(v),d)+' %';
+const fdLeft=ms=>{if(!(ms>0))return'maintenant';const m=Math.round(ms/6e4);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
+/* --- Funding : historique des échéances + taux estimé de la prochaine --- */
+const FD={sym:'',hist:[],at:0,live:null,okx:null,err:'',busy:null,fail:0};
+function fdFetch(){if(FD.busy)return FD.busy;const s=BSYM(),ox=asset();
+  if(FD.sym!==s){FD.sym=s;FD.hist=[];FD.at=0;FD.live=null;FD.okx=null;FD.err=''}
+  const due=!FD.hist.length||Date.now()-FD.at>36e5||(FD.live&&Date.now()>FD.live.next+3e4&&FD.at<FD.live.next+3e4);
+  return FD.busy=Promise.allSettled([
+    due?bn(`${BNF}/fapi/v1/fundingRate?symbol=${s}&limit=1000`):Promise.resolve(null),
+    bn(`${BNF}/fapi/v1/premiumIndex?symbol=${s}`),
+    api('public/funding-rate?instId='+ox)]).then(([h,p,o])=>{if(FD.sym!==s)return;
+    if(h.status==='fulfilled'&&Array.isArray(h.value)){FD.hist=h.value.map(r=>({t:Math.round(+r.fundingTime/6e4)*6e4,r:+r.fundingRate*100})) /* l'heure réelle a quelques ms de retard : arrondie à la minute */.filter(x=>isFinite(x.t)&&isFinite(x.r)).sort((a,b)=>a.t-b.t);FD.at=Date.now()}
+    if(p.status==='fulfilled'&&p.value){const r=+p.value.lastFundingRate*100,n=+p.value.nextFundingTime;FD.live=isFinite(r)&&n>0?{r,next:n}:null}
+    FD.okx=o.status==='fulfilled'&&o.value&&o.value[0]&&isFinite(+o.value[0].fundingRate)?{r:+o.value[0].fundingRate*100}:null;
+    const bad=[h,p].find(x=>x.status==='rejected');FD.err=bad&&!FD.hist.length?'Funding Binance indisponible ('+bnWhy(bad.reason)+')':'';if(bad)FD.fail=Date.now()}).finally(()=>{FD.busy=null})}
+/* durée entre deux échéances (8 h pour BTC, parfois 4 h ou 1 h sur d'autres paires) */
+const fdIv=()=>{const H=FD.hist;return H.length>1?Math.max(36e5,Math.round((H[H.length-1].t-H[H.length-2].t)/36e5)*36e5):288e5};
+/* une bougie montre le taux de l'échéance qui la couvre (moyenne si elle en contient plusieurs, ex. en 1J) ;
+   après la dernière échéance payée : le taux estimé de la prochaine, en plus clair */
+function fdData(){if(!FD.busy&&(FD.sym!==BSYM()||!FD.hist.length)&&Date.now()-FD.fail>3e4)fdFetch().then(()=>mktSoon());
+  const H=FD.sym===BSYM()?FD.hist:[],n=bars.length,out=new Array(n),iv=fdIv();let j=0;
+  for(let k=0;k<n;k++){const st=(bars[k].time-TZ)*1000,en=st+period*1000,t=bars[k].time;
+    while(j<H.length&&H[j].t<=st)j++;
+    let s=0,c=0,m=j;while(m<H.length&&H[m].t<=en){s+=H[m].r;c++;m++}
+    let v=null,est=false;
+    if(!H.length||en<=H[0].t-iv)v=null;else if(c)v=s/c;else if(m<H.length)v=H[m].r;else if(FD.live){v=FD.live.r;est=true}
+    out[k]=v===null?{time:t}:{time:t,value:v,est,color:rgba(v>=0?cc.up:cc.dn,est?.35:.75)}}
+  return[out]}
+function fdLegend(idx){if(FD.err)return`<i style="color:var(--dn)">${FD.err}</i>`;if(!FD.hist.length)return'<i>chargement…</i>';
+  const q=panes.fund,a=q&&q.data[0];let v=null;if(a){if(idx!=null)v=a[idx];else for(let i=a.length-1;i>=0;i--)if(a[i].value!==undefined){v=a[i];break}}
+  const per=Math.round(fdIv()/36e5),yr=r=>fpc(r*365*24/per,1),sym=isBTC()?'':BSYM()+' · ',out=[];
+  if(v&&v.value!==undefined)out.push(`<i style="color:${v.value>=0?cc.up:cc.dn}">${sym}${fpc(v.value)} / ${per} h${v.est?' (estimé)':''}</i>`,`<i>annualisé ≈ ${yr(v.value)}</i>`);
+  else out.push('<i>pas de données sur cette période</i>');
+  if(idx==null||v&&v.est){if(FD.live)out.push(`<i>prochaine échéance dans ${fdLeft(FD.live.next-Date.now())}</i>`);if(FD.okx)out.push(`<i>OKX ${fpc(FD.okx.r)}</i>`)}
+  return out.join('')}
+/* --- Ratio longs / shorts (Binance) : comptes (tous) et positions des plus gros traders --- */
+const LSP={'1m':'5m','5m':'5m','15m':'15m','1H':'1h','4H':'4h','1J':'1d'},LSMS={'5m':3e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5};
+const LSR={key:'',acc:new Map(),top:new Map(),from:0,err:'',busy:null,fail:0};
+function lsWant(){const p=LSP[tf]||'1h',P=LSMS[p],lim=Date.now()-29.5*864e5;return{p,P,key:BSYM()+'|'+p,from:Math.max(lim,bars.length?(bars[0].time-TZ)*1000-P:lim)}}
+function lsFetch(){if(LSR.busy)return LSR.busy;const w=lsWant(),s=BSYM();
+  if(LSR.key!==w.key){LSR.key=w.key;LSR.acc=new Map();LSR.top=new Map();LSR.from=0;LSR.err=''}
+  const now=Date.now(),wins=[];
+  if(!LSR.from)for(let a=w.from;a<now;a+=500*w.P)wins.push([a,Math.min(now,a+500*w.P-1)]);
+  else{if(w.from<LSR.from-w.P)for(let a=w.from;a<LSR.from;a+=500*w.P)wins.push([a,Math.min(LSR.from-1,a+500*w.P-1)]);wins.push(null)}
+  const get=(ep,x)=>bn(`${BNF}/futures/data/${ep}?symbol=${s}&period=${w.p}&limit=${x?500:6}`+(x?`&startTime=${Math.floor(x[0])}&endTime=${Math.floor(x[1])}`:''));
+  return LSR.busy=(async()=>{try{
+      for(let i=0;i<wins.length;i+=4){const part=wins.slice(i,i+4),res=await Promise.all(part.flatMap(x=>[get('globalLongShortAccountRatio',x),get('topLongShortPositionRatio',x)]));
+        if(LSR.key!==w.key)return;
+        res.forEach((d,j)=>{const M=j%2?LSR.top:LSR.acc;if(Array.isArray(d))for(const r of d){const t=+r.timestamp,v=+r.longShortRatio,l=+r.longAccount;if(isFinite(t)&&isFinite(v))M.set(t,{t,v,l})}})}
+      if(!LSR.from||w.from<LSR.from)LSR.from=w.from;LSR.err='';LSR.fail=0}
+    catch(e){if(LSR.key===w.key){LSR.fail=Date.now();if(!LSR.acc.size)LSR.err='Ratio Binance indisponible ('+bnWhy(e)+')'}}
+    finally{LSR.busy=null}})()}
+/* une bougie montre le dernier relevé publié avant sa fin (et pas plus vieux qu'une période de relevé avant son début) */
+function lsSeries(M,P){const pts=[...M.values()].sort((a,b)=>a.t-b.t),n=bars.length,out=new Array(n);let j=0,last=null;
+  for(let k=0;k<n;k++){const st=(bars[k].time-TZ)*1000,en=st+period*1000;while(j<pts.length&&pts[j].t<=en){last=pts[j];j++}
+    out[k]=last&&last.t>st-P?{time:bars[k].time,value:last.v,l:last.l}:{time:bars[k].time}}
+  return out}
+function lsData(){const w=lsWant();
+  if(!LSR.busy&&(LSR.key!==w.key||(LSR.from&&w.from<LSR.from-w.P))&&Date.now()-LSR.fail>3e4)lsFetch().then(()=>mktSoon());
+  if(LSR.key!==w.key)return[bars.map(b=>({time:b.time})),bars.map(b=>({time:b.time}))];
+  return[lsSeries(LSR.acc,w.P),lsSeries(LSR.top,w.P)]}
+function lsLegend(idx){if(LSR.err)return`<i style="color:var(--dn)">${LSR.err}</i>`;const q=panes.lsr;if(!q||!q.data[0])return'<i>chargement…</i>';
+  const pick=a=>{if(!a)return null;if(idx!=null)return a[idx]&&a[idx].value!==undefined?a[idx]:null;for(let i=a.length-1;i>=0;i--)if(a[i].value!==undefined)return a[i];return null};
+  const A=pick(q.data[0]),T=pick(q.data[1]),one=(x,lab,c)=>`<i style="color:${c}">${lab} ${x?nfr(x.value,2)+(isFinite(x.l)?` · ${Math.round(x.l*100)} % long`:''):'–'}</i>`;
+  if(!LSR.acc.size)return LSR.busy?'<i>chargement…</i>':'<i>pas de données</i>';
+  return(isBTC()?'':`<i>${BSYM()}</i>`)+one(A,'Comptes',LSC[0])+one(T,'Top traders (positions)',LSC[1])+(A||T?'':'<i>30 derniers jours seulement</i>')}
+const LSC=['#f0b90b','#5b9cf6'];
+const XPANE={
+  fund:{mk(c){c.applyOptions({localization:{priceFormatter:v=>fpc(v,Math.abs(v)<.1?4:2)}});const x=c.addHistogramSeries({priceFormat:{type:'custom',formatter:v=>fpc(v),minMove:1e-6},priceLineVisible:false,lastValueVisible:true,base:0});
+      x.createPriceLine({price:0.01,color:'#3a424c',lineWidth:1,lineStyle:2,axisLabelVisible:false,title:'0,01 %'});return[x]},
+    data:fdData,legend:fdLegend,fetch:()=>fdFetch()},
+  lsr:{mk(c){c.applyOptions({localization:{priceFormatter:v=>nfr(v,2)}});const pf={type:'custom',formatter:v=>nfr(v,2),minMove:.001},s=LSC.map(col=>c.addLineSeries({color:col,lineWidth:1.5,priceFormat:pf,priceLineVisible:false,lastValueVisible:true,crosshairMarkerRadius:3}));
+      s[0].createPriceLine({price:1,color:'#3a424c',lineWidth:1,lineStyle:2,axisLabelVisible:true,title:'1 = autant'});return s},
+    data:lsData,legend:lsLegend,fetch:()=>{const w=lsWant();return LSR.key===w.key&&LSR.from?lsFetch():Promise.resolve()}}};
+
+/* --- calque commun des murs et des liquidations, sous le calque des dessins --- */
+const xcv=document.createElement('canvas');xcv.id='xov';xcv.style.cssText='position:absolute;left:0;top:0;pointer-events:none;z-index:3';wrap.insertBefore(xcv,ov);
+const xg=xcv.getContext('2d');let xSig='',xY=null;
+chart.subscribeCrosshairMove(p=>{xY=p&&p.point&&p.time!==undefined?p.point.y:null});
+el.addEventListener('pointerleave',()=>{xY=null});
+/* pas « rond » (1, 2, 2,5, 5 × 10^n) au moins égal à v */
+const nice=v=>{if(!(v>0))return 1;const e=Math.pow(10,Math.floor(Math.log10(v))),f=v/e;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e};
+/* --- murs du carnet d'ordres --- */
+const WB={sym:'',perp:null,spot:null,at:0,err:'',v:0,busy:false,timer:null};
+async function wbFetch(){if(WB.busy||document.hidden||training)return;WB.busy=true;const s=BSYM();if(WB.sym!==s){WB.sym=s;WB.perp=WB.spot=null;WB.at=0}
+  const cv=d=>d&&Array.isArray(d.bids)&&Array.isArray(d.asks)?{b:d.bids.map(r=>[+r[0],+r[1]]),a:d.asks.map(r=>[+r[0],+r[1]])}:null;
+  try{const[a,b]=await Promise.allSettled([bn(`${BNF}/fapi/v1/depth?symbol=${s}&limit=1000`),bn(`${BNS}/api/v3/depth?symbol=${s}&limit=5000`)]);if(WB.sym!==s)return;
+    WB.perp=a.status==='fulfilled'?cv(a.value):null;WB.spot=b.status==='fulfilled'?cv(b.value):null;
+    WB.err=!WB.perp&&!WB.spot?'carnet Binance indisponible ('+bnWhy((a.reason||b.reason||{message:'?'}))+')':'';WB.at=Date.now();WB.v++}
+  finally{WB.busy=false}}
+function wbRun(){clearInterval(WB.timer);WB.timer=null;if(!mopt.walls||training)return;wbFetch();WB.timer=setInterval(wbFetch,12000)}
+/* repère les murs sur une grille fine et fixe (≈ 0,02 % du prix) : une tranche est un mur si elle pèse beaucoup plus que la tranche
+   typique (médiane) de son côté ; en Auto, les 5 plus grosses de chaque côté parmi celles-là, sinon toutes celles au-dessus du seuil choisi */
+function wbWalls(){const src=[WB.perp,WB.spot].filter(Boolean);if(!src.length)return{b:[],a:[]};
+  const ref=(src[0].b[0]||src[0].a[0]||[0])[0],fb=Math.max(+TICK||.1,nice(ref*.0002)),B=new Map(),A=new Map(),add=(M,p,q)=>{const i=Math.round(p/fb);M.set(i,(M.get(i)||0)+p*q)};
+  for(const x of src){for(const[p,q]of x.b)add(B,p,q);for(const[p,q]of x.a)add(A,p,q)}
+  const pick=M=>{const L=[...M].map(([i,v])=>({p:i*fb,v})).filter(x=>x.v>0).sort((x,y)=>y.v-x.v);if(!L.length)return[];
+    if(+mopt.wmin>0)return L.filter(x=>x.v>=+mopt.wmin).slice(0,8);
+    const med=L[L.length>>1].v;return L.filter(x=>x.v>=6*med).slice(0,5)};
+  return{b:pick(B),a:pick(A),fb}}
+/* --- carte des liquidations (estimation) ---
+   Modèle : relevés de l'OI toutes les 5 min (30 jours). Une hausse de l'OI = nouvelles positions au prix moyen de la tranche, longues si
+   les achats agressifs dominent, sinon courtes (même règle que les positions nettes). Chaque ouverture est répartie sur des effets de levier
+   supposés (LEV) ; liquidation d'un long ≈ entrée × (1 − 1/levier + marge de maintien), d'un short ≈ entrée × (1 + 1/levier − marge).
+   Une baisse de l'OI ferme des positions (shorts si les achats dominent, sinon longs), au prorata. Un niveau atteint par le prix est effacé. */
+const LEV=[[5,.10],[10,.25],[20,.20],[25,.20],[50,.15],[100,.10]],MMR=.005;
+const LQ={key:'',lo:0,bin:0,L:null,S:null,v:0,err:'',busy:false,at:0,timer:null};
+function lqCompute(){if(!oic.ok||!oic.kl.size)return;const P=oic.pts,lastP=P[P.length-1];
+  const key=P.length+'|'+lastP.t+'|'+lastP.v+'|'+oic.kl.size;if(key===LQ.key)return;
+  let mn=Infinity,mx=0;for(const k of oic.kl.values()){const h=+k[2],l=+k[3];if(l>0&&l<mn)mn=l;if(h>mx)mx=h}if(!(mx>0))return;
+  const lo=mn*.75,hi=mx*1.25,bin=nice(((mn+mx)/2)*.0008),N=Math.ceil((hi-lo)/bin)+1,L=new Float64Array(N),S=new Float64Array(N);
+  const ix=p=>Math.max(0,Math.min(N-1,Math.floor((p-lo)/bin)));
+  for(let i=1;i<P.length;i++){const k=oic.kl.get(Math.floor(P[i-1].t/3e5)*3e5);if(!k)continue;
+    const o=+k[1],h=+k[2],l=+k[3],c=+k[4];
+    for(let j=ix(l);j<N;j++)L[j]=0; // le prix est descendu jusqu'à ces niveaux : longs liquidés
+    for(let j=ix(h);j>=0;j--)S[j]=0; // monté jusqu'à ceux-ci : shorts liquidés
+    const d=P[i].v-P[i-1].v;if(!d)continue;const dq=2*(+k[9])-(+k[5]),buy=dq!==0?dq>0:c>=o,px=(h+l+c)/3,usd=Math.abs(d)*px;
+    if(d>0){for(const[lv,w]of LEV){if(buy)L[ix(px*(1-1/lv+MMR))]+=usd*w;else S[ix(px*(1+1/lv-MMR))]+=usd*w}}
+    else{const A=buy?S:L;let tot=0;for(let j=0;j<N;j++)tot+=A[j];if(tot>0){const f=Math.max(0,1-usd/tot);for(let j=0;j<N;j++)A[j]*=f}}}
+  /* derniers mouvements du prix (bougies du graphique plus récentes que les relevés) */
+  if(bars.length&&isBTC())for(let k=bars.length-1;k>=0&&(bars[k].time-TZ)*1000+period*1000>lastP.t;k--){for(let j=ix(bars[k].low);j<N;j++)L[j]=0;for(let j=ix(bars[k].high);j>=0;j--)S[j]=0}
+  Object.assign(LQ,{key,lo,bin,L,S,v:LQ.v+1,at:Date.now()})}
+async function lqTick(){if(!mopt.liqm||training||!isBTC()||LQ.busy||document.hidden)return;LQ.busy=true;
+  try{if(!oic.ok||!(panes.oi||panes.nl||panes.ns))await oiOnce();LQ.err='';lqCompute();xSig=''}
+  catch(e){LQ.err='Open Interest Binance indisponible ('+e.message+')';xSig=''}finally{LQ.busy=false}}
+function lqRun(){clearInterval(LQ.timer);LQ.timer=null;if(!mopt.liqm||training)return;lqTick();LQ.timer=setInterval(lqTick,30000)}
+/* --- dessin --- */
+function xLabel(txt,x,y,col,al){xg.font='10px Inter,system-ui,sans-serif';const w=xg.measureText(txt).width+8,X=al==='r'?x-w:x;
+  xg.fillStyle='rgba(11,14,17,.82)';xg.fillRect(X,y-7,w,14);xg.fillStyle=col;xg.textBaseline='middle';xg.fillText(txt,X+4,y+.5)}
+function xFrame(){requestAnimationFrame(xFrame);
+  const on=(mopt.walls||mopt.liqm)&&!training&&bars.length;
+  if(!on){if(xSig!=='off'){xSig='off';xcv.width=0;xcv.height=0}return}
+  const dpr=window.devicePixelRatio||1,w=el.clientWidth,h=el.clientHeight,r=ts.getVisibleLogicalRange(),lp=bars[bars.length-1].close;
+  const sig=[w,h,dpr,r&&r.from,r&&r.to,Y(lp),Y(lp*1.01),ts.width(),WB.v,WB.err,LQ.v,LQ.err,xY,mopt.walls,mopt.liqm,mopt.wmin,mopt.lqa,cc.up,cc.dn,INST,Math.floor(Date.now()/5000)].join('|');
+  if(sig===xSig)return;xSig=sig;
+  if(xcv.width!==Math.round(w*dpr)||xcv.height!==Math.round(h*dpr)){xcv.width=Math.round(w*dpr);xcv.height=Math.round(h*dpr)}
+  xcv.style.width=w+'px';xcv.style.height=h+'px';
+  xg.setTransform(dpr,0,0,dpr,0,0);xg.clearRect(0,0,w,h);
+  const W=ts.width(),H=h-ts.height(),mob=matchMedia('(pointer:coarse)').matches;if(W<40||H<40)return;
+  xg.save();xg.beginPath();xg.rect(0,0,W,H);xg.clip();
+  const p0=cs.coordinateToPrice(0),p1=cs.coordinateToPrice(H);if(p0==null||p1==null){xg.restore();return}
+  const ppx=Math.abs(p0-p1)/H,caps=[];
+  /* liquidations : bandes horizontales sur toute la largeur, plus intenses là où il y a le plus à liquider */
+  if(mopt.liqm){if(!isBTC())caps.push('Carte des liquidations : BTC uniquement');else if(LQ.err)caps.push(LQ.err);else if(!LQ.L)caps.push('Carte des liquidations : calcul…');else{
+    const R=3,rows=new Map();
+    for(let j=0;j<LQ.L.length;j++){const v=LQ.L[j]+LQ.S[j];if(!v)continue;const y=Y(LQ.lo+(j+.5)*LQ.bin);if(y==null||y<-R||y>H+R)continue;
+      const k=Math.floor(y/R),o=rows.get(k)||{l:0,s:0};o.l+=LQ.L[j];o.s+=LQ.S[j];rows.set(k,o)}
+    let mxv=0;for(const o of rows.values())mxv=Math.max(mxv,o.l+o.s);
+    const A=(+mopt.lqa||60)/100;
+    if(mxv>0){for(const[k,o]of rows){const f=Math.pow((o.l+o.s)/mxv,1.4);if(f<.03)continue;xg.fillStyle=`rgba(240,185,11,${(.03+.55*f)*A})`;xg.fillRect(0,k*R,W,R)}
+      /* les 2 plus gros paquets de chaque côté, étiquetés à gauche */
+      const tops=[...rows].sort((a,b)=>(b[1].l+b[1].s)-(a[1].l+a[1].s)),lab=[];let nl=0,ns=0;
+      for(const[k,o]of tops){const isL=o.l>=o.s;if(isL?nl>=2:ns>=2)continue;const y=k*R+R/2;if(y<34||y>H-40||lab.some(q=>Math.abs(q-y)<16))continue;lab.push(y);isL?nl++:ns++;
+        xLabel(`liq. ${isL?'longs':'shorts'} ≈ ${big(o.l+o.s)} $ (est.)`,6,y,'#f0b90b');if(nl>=2&&ns>=2)break}
+      if(xY!=null&&xY>=0&&xY<=H){const o=rows.get(Math.floor(xY/R));if(o&&(o.l+o.s)>mxv*.03){const p=cs.coordinateToPrice(xY);
+        xLabel(`≈ ${big(o.l+o.s)} $ à liquider vers ${nfr(p,p>=100?0:4)} (${o.l>=o.s?'longs':'shorts'}, estimation)`,6,xY-14,'#ffd666')}}}
+    caps.push(W<520?'Liquidations : estimation, pas réelles':'Liquidations estimées : modèle (OI Binance 30 j, leviers supposés), pas des données réelles')}}
+  /* murs : petites barres collées au bord droit, longueur proportionnelle au montant */
+  if(mopt.walls){if(WB.err)caps.push('Murs : '+WB.err);else if(!WB.at)caps.push('Murs : chargement du carnet…');else{
+    const Wl=wbWalls(),ML=mob?40:56,lab=[],bh=3;
+    /* deux murs à moins de 5 px l'un de l'autre à l'écran = une seule barre (montants additionnés) */
+    const merge=side=>{const out=[];for(const x of side.slice().sort((a,b)=>a.p-b.p)){const y=Y(x.p);if(y==null||y<0||y>H)continue;const o=out[out.length-1];
+        if(o&&Math.abs(o.y-y)<5){o.y=(o.y*o.v+y*x.v)/(o.v+x.v);o.v+=x.v}else out.push({y,v:x.v})}return out};
+    const SB=merge(Wl.b),SA=merge(Wl.a),vmax=Math.max(1,...SB.map(x=>x.v),...SA.map(x=>x.v));
+    for(const[side,col]of[[SB,cc.up],[SA,cc.dn]])for(const x of side.sort((a,b)=>b.v-a.v)){const y=x.y,len=8+(ML-8)*x.v/vmax;
+      xg.fillStyle=rgba(col,.8);xg.fillRect(W-len,y-bh/2,len,bh);
+      if(!lab.some(q=>Math.abs(q-y)<13)){lab.push(y);xLabel(big(x.v)+' $',W-len-3,y,col,'r')}}
+    const age=Math.round((Date.now()-WB.at)/1000),src=WB.perp&&WB.spot?'perp + spot':WB.perp?'perp':'spot';
+    caps.push(W<520?`Murs : Binance ${src} · ${age} s`:`Murs : carnet Binance ${src}${isBTC()?'':' '+BSYM()} · il y a ${age} s`)}}
+  xg.restore();
+  if(caps.length){xg.font='10px Inter,system-ui,sans-serif';xg.textBaseline='alphabetic';caps.forEach((t,i)=>{const y=H-34-i*13,tw=xg.measureText(t).width;xg.fillStyle='rgba(11,14,17,.7)';xg.fillRect(4,y-10,tw+8,13);xg.fillStyle='#8a929c';xg.fillText(t,8,y)})}}
+requestAnimationFrame(xFrame);
+/* réglages (gardés avec les indicateurs marché, donc synchronisés avec le compte) */
+document.querySelectorAll('[data-mx]').forEach(cb=>{cb.checked=!!mopt[cb.dataset.mx];cb.onchange=()=>{mopt[cb.dataset.mx]=cb.checked;save('mkt',mopt);xOpts();wbRun();lqRun();xSig=''}});
+function xOpts(){for(const l of document.querySelectorAll('.mxopt')){const cb=l.previousElementSibling&&l.previousElementSibling.querySelector('[data-mx]');l.hidden=!(cb&&cb.checked)}}
+$('wMin').value=String(+mopt.wmin||0);$('wMin').onchange=e=>{mopt.wmin=+e.target.value||0;save('mkt',mopt);xSig=''};
+$('lqA').value=mopt.lqa||60;$('lqA').oninput=e=>{mopt.lqa=+e.target.value;xSig=''};$('lqA').onchange=()=>save('mkt',mopt);
+xOpts();wbRun();lqRun();
+/* changement de paire ou retour sur l'onglet : carnet relu tout de suite ; mode entraînement : tout s'arrête */
+{const o=setInst;setInst=function(id){o(id);WB.v++;wbRun();lqRun();xSig=''}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(mopt.walls)wbFetch();if(mopt.liqm)lqTick()}});
 document.querySelectorAll('[data-m]').forEach(cb=>{cb.checked=!!mopt[cb.dataset.m];cb.onchange=()=>{mopt[cb.dataset.m]=cb.checked;save('mkt',mopt);mktLayout()}});
 mktLayout();
 
