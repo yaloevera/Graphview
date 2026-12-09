@@ -474,7 +474,11 @@ async function loadTF(){
     setData();
     ts.setVisibleLogicalRange({from:bars.length-160,to:bars.length+15});
     $('msg').textContent='';connectWS();bgLoad(id);
-  }catch(e){$('msg').textContent='Erreur de chargement '+exName()+' : '+e.message+'. Nouvelle tentative…';setTimeout(()=>id===loadId&&loadTF(),4000)}
+  }catch(e){
+    if(isMX()&&!MX_RELAY){ // MEXC sans relais : inutile de réessayer en boucle, on propose la même paire sur OKX
+      $('msg').innerHTML='Les bougies MEXC demandent le petit relais gratuit (pas encore installé). <button class="btn" id="msgOkx" style="pointer-events:auto;margin-left:6px">Afficher '+symName(INST)+' sur OKX</button>';
+      $('msgOkx').onclick=()=>setInst(asset());return}
+    $('msg').textContent='Erreur de chargement '+exName()+' : '+e.message+'. Nouvelle tentative…';setTimeout(()=>id===loadId&&loadTF(),4000)}
 }
 /* Historique en arrière-plan : jusqu'à 10 000 bougies, par vagues de 9 requêtes en parallèle
    (OKX autorise 20 requêtes / 2 s), chaque requête couvrant 100 bougies calculées à l'avance. */
