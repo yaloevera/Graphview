@@ -331,8 +331,10 @@ body.mc-on #main{display:grid}
         <select id="obMin"><option value="0">Tous</option><option value="4">Note 4/10 et plus</option><option value="6">Note 6/10 et plus</option><option value="8">Note 8/10 et plus</option></select></label>
       <label><input type="checkbox" data-o="fvg"><span class="sw" style="background:#388bfd"></span><span class="sw" style="background:#ab47bc"></span> Fair value gaps</label>
       <label><input type="checkbox" data-o="liq"> Liquidité (EQH / EQL)</label>
-      <label>Précision EQH / EQL
+      <label><input type="checkbox" data-o="tri"><span class="sw" style="background:#26c6da"></span> Triangles de compression</label>
+      <label title="BTC : écart de moins de 5 $ en 1m et 5m, 10 $ en 15m et 1H, 25 $ en 4H et 1J. Ce réglage sert pour les autres paires.">Précision EQH / EQL (autres paires)
         <select id="tol"><option value="0.0001">Très stricte (0,01 %)</option><option value="0.0002">Stricte (0,02 %)</option><option value="0.0004">Normale (0,04 %)</option></select></label>
+      <span class="mute" style="font-size:11px;margin-top:-4px">EQH / EQL sur BTC : écart de moins de 5 $ (1m, 5m), 10 $ (15m, 1H), 25 $ (4H, 1J)</span>
       <label>Taille min des FVG
         <select id="fvgMin"><option value="0.3">Petite</option><option value="0.6">Normale</option><option value="1">Grande</option><option value="1.5">Très grande</option></select></label>
       <label title="La bougie du milieu doit être une grande bougie d'impulsion, et les mèches qui bordent le FVG doivent être visibles"><input type="checkbox" id="fvgStrict"> FVG strictes (grande bougie, mèches visibles)</label>
@@ -1193,9 +1195,9 @@ setInterval(()=>{if(bars.length&&!document.hidden){computeSMC();dirty=true}},100
 
 /* ---------- détection SMC ---------- */
 const obDirOk=o=>opts.obDir==='up'?o.up:opts.obDir==='down'?!o.up:true; // réglage « OB affichés » : haussiers, baissiers ou les deux (unité courante, unité supérieure, alertes)
-const smcNeeded=()=>training?$('tCmp').checked:(opts.bos||opts.ob||opts.fvg||opts.liq);
+const smcNeeded=()=>training?$('tCmp').checked:(opts.bos||opts.ob||opts.fvg||opts.liq||opts.tri);
 function computeSMC(){
-  if(!smcNeeded()){smc={brk:[],obs:[],fvg:[],liq:[],allObs:[],allFvg:[]};return}
+  if(!smcNeeded()){smc={brk:[],obs:[],fvg:[],liq:[],tri:[],allObs:[],allFvg:[]};return}
   const B=bars,n=B.length,L=+opts.len,H=[],Lw=[];
   for(let i=L;i<n-L;i++){let h=true,l=true;
     for(let k=1;k<=L;k++){if(B[i-k].high>=B[i].high||B[i+k].high>B[i].high)h=false;if(B[i-k].low<=B[i].low||B[i+k].low<B[i].low)l=false}
@@ -1213,6 +1215,8 @@ function computeSMC(){
   const obs=obScore(B,findOB(B,+opts.obs),+opts.fvgMin,L); // note de qualité de chaque OB (FVG, BOS, volume)
   const fvg=findFVG(B,+opts.fvgMin,opts.fvgStrict!==false);
   const liq=[],tol=+opts.tol;
+  // BTC : écart maximal en dollars choisi par Pat (moins de 5 $ en 1m, 10 $ en 1H, 25 $ au-dessus ; 5m et 15m entre les deux) ; autres paires : réglage en %
+  const eqA=asset()===BTC?({'1m':5,'5m':5,'15m':10,'1H':10,'4H':25,'1J':25})[tf]??null:null,eqOk=(pa,pb)=>eqA!==null?Math.abs(pa-pb)<eqA:Math.abs(pa-pb)/pa<=tol,eqLim=pb=>eqA!==null?eqA:pb*tol;
   // EQH / EQL : un sommet (ou creux) est comparé à TOUS les sommets précédents, pas seulement au voisin, tant qu'aucune bougie
   // entre les deux ne dépasse le niveau (un petit sommet plus bas au milieu ne bloque plus). Le dernier sommet peut être récent
   // (moins de L bougies après lui) s'il n'a pas été dépassé depuis : l'EQH apparaît sans attendre la confirmation.
@@ -1224,12 +1228,12 @@ function computeSMC(){
     for(let k=1;k<arr.length;k++){const b=arr[k],pb=P(b);let mx=isH?-Infinity:Infinity;
       for(let m=k-1;m>=0;m--){const a=arr[m],pa=P(a);
         for(let j=a+1;j<(m===k-1?b:arr[m+1]+1);j++)mx=isH?Math.max(mx,B[j].high):Math.min(mx,B[j].low);
-        if(Math.abs(pa-pb)/pa<=tol&&!over(mx,isH?Math.max(pa,pb):Math.min(pa,pb))){const lvl=isH?Math.max(pa,pb):Math.min(pa,pb);let end=null;
+        if(eqOk(pa,pb)&&!over(mx,isH?Math.max(pa,pb):Math.min(pa,pb))){const lvl=isH?Math.max(pa,pb):Math.min(pa,pb);let end=null;
           for(let j=b+1;j<n;j++)if(over(P(j),lvl)){end=j;break}
           if(end===null)liq.push({a,b,p:lvl,pa,pb,hi:isH});break}
-        if(over(mx,pb*(isH?1+tol:1-tol)))break}}};
+        if(over(mx,isH?pb+eqLim(pb):pb-eqLim(pb)))break}}};
   eq(H.concat(rec(true)),true);eq(Lw.concat(rec(false)),false);
-  smc={brk:brk.slice(-30),obs:obs.filter(o=>o.end===null&&obqKeep(o)&&obDirOk(o)).slice(-12),fvg:fvg.filter(f=>f.end===null).slice(-12),liq:liq.sort((x,y)=>x.b-y.b).slice(-8),allObs:obs,allFvg:fvg};
+  smc={brk:brk.slice(-30),obs:obs.filter(o=>o.end===null&&obqKeep(o)&&obDirOk(o)).slice(-12),fvg:fvg.filter(f=>f.end===null).slice(-12),liq:liq.sort((x,y)=>x.b-y.b).slice(-8),tri:opts.tri?findTri(B,3):[],allObs:obs,allFvg:fvg};
 }
 
 /* Order blocks, calibrés sur les marques d'entraînement de Pat (5 situations, 24 OB) :
@@ -1305,6 +1309,39 @@ function findFVG(B,minF,strict){
     out.push(track(B,f,f.last+1,true))} // FVG non affinées non plus (demande de Pat)
   return out;
 }
+
+/* ---------- triangles de compression (demande de Pat, 10 déc.) : on trace seulement les deux côtés, sans prévision ----------
+   - côté haut par deux sommets confirmés, côté bas par deux creux, qui alternent (sommet, creux, sommet, creux… dans n'importe quel ordre) ;
+   - les deux côtés se rapprochent (la largeur finale fait au plus 60 % de la largeur de départ) et toutes les bougies du motif restent
+     entre les deux lignes (une mèche peut dépasser un peu : 15 % du range médian) ; au moins 15 bougies et 5 contacts ;
+   - ascendant = haut plat et bas qui monte ; descendant = bas plat et haut qui descend ; symétrique = haut qui descend et bas qui monte
+     (« plat » = la ligne bouge de moins d'un quart de la largeur de départ sur tout le motif). Deux côtés dans le même sens = biseau, ignoré ;
+   - le triangle s'arrête à la première clôture hors des lignes (cassure) ou à la pointe. Les plus nets (plus de contacts) sont gardés, sans chevauchement. */
+function findTri(B,L){
+  const n=B.length,out=[];if(n<30)return out;const from=Math.max(0,n-2000);
+  const rs=[];for(let j=Math.max(from,n-300);j<n;j++)rs.push(B[j].high-B[j].low);rs.sort((x,y)=>x-y);const med=rs[rs.length>>1]||1,eps=0.15*med;
+  const H=[],Lw=[];for(let i=Math.max(L,from);i<n-L;i++){let h=true,l=true;
+    for(let k=1;k<=L;k++){if(B[i-k].high>=B[i].high||B[i+k].high>B[i].high)h=false;if(B[i-k].low<=B[i].low||B[i+k].low<B[i].low)l=false}
+    if(h)H.push(i);if(l)Lw.push(i)}
+  const cand=[];
+  for(let a=0;a<H.length;a++)for(let b=a+1;b<Math.min(H.length,a+4);b++){const h1=H[a],h2=H[b];if(h2-h1<4||h2-h1>150)continue;
+    const su=(B[h2].high-B[h1].high)/(h2-h1),up=j=>B[h1].high+su*(j-h1);
+    for(let c=0;c<Lw.length;c++){const l1=Lw[c];if(l1>h2)break;if(l1<h1-150)continue;
+      for(let d=c+1;d<Math.min(Lw.length,c+4);d++){const l2=Lw[d];if(l2-l1<4)continue;if(!(Math.max(h1,l1)<Math.min(h2,l2)))continue; // contacts qui alternent
+        const sl=(B[l2].low-B[l1].low)/(l2-l1),lo=j=>B[l1].low+sl*(j-l1),st=Math.min(h1,l1),en=Math.max(h2,l2);if(en-st<15||en-st>200)continue;
+        const w0=up(st)-lo(st),we=up(en)-lo(en);if(!(w0>3*med&&we>0&&we<=0.6*w0&&su<sl))continue;
+        const flat=x=>Math.abs(x)*(en-st)<0.25*w0,fu=flat(su),fl=flat(sl);let type=null;
+        if(fu&&!fl&&sl>0)type='asc';else if(fl&&!fu&&su<0)type='desc';else if(!fu&&!fl&&su<0&&sl>0)type='sym';if(!type)continue;
+        let ok=true;for(let j=st;j<=en&&ok;j++)if(B[j].high>up(j)+eps||B[j].low<lo(j)-eps)ok=false;if(!ok)continue;
+        let t=0;for(const i of H)if(i>=st&&i<=en&&Math.abs(B[i].high-up(i))<=eps*1.5)t++;for(const i of Lw)if(i>=st&&i<=en&&Math.abs(B[i].low-lo(i))<=eps*1.5)t++;
+        if(t<5)continue; // au moins 5 contacts avec les deux côtés : un vrai motif, pas deux sommets au hasard
+        const apex=st+(up(st)-lo(st))/(sl-su);let end=null,brk=0;
+        for(let j=en+1;j<n&&j<=apex;j++){if(B[j].close>up(j)+eps){end=j;brk=1;break}if(B[j].close<lo(j)-eps){end=j;brk=-1;break}}
+        if(end===null&&n-1>apex)end=Math.floor(apex);
+        cand.push({type,st,en,h1,h2,l1,l2,pu:[B[h1].high,su],pl:[B[l1].low,sl],apex,end,brk,t})}}}
+  cand.sort((x,y)=>y.t-x.t||(y.en-y.st)-(x.en-x.st)||y.en-x.en);
+  for(const z of cand){if(out.some(o=>Math.min(o.end??n,z.end??n)-Math.max(o.st,z.st)>0.3*Math.min((z.end??n)-z.st,(o.end??n)-o.st)))continue;out.push(z);if(out.length>=12)break}
+  return out.sort((x,y)=>x.st-y.st)}
 
 /* ---------- note de qualité des OB (demande de Pat) ----------
    Chaque OB reçoit une note sur 10, d'après le mouvement qui part de la zone (de la cassure jusqu'au retour dans la zone, 12 bougies au plus) :
@@ -1422,6 +1459,12 @@ function zoneSegs(z,W,fill,stroke,txt){
     if(labY.some(q=>Math.abs(q[0]-lx)<90&&Math.abs(q[1]-ly)<12))return; // zones collées : une seule étiquette lisible au lieu d'un fouillis
     labY.push([lx,ly,txt,stroke])} // étiquettes dessinées après toutes les zones (voir labFlush) : une zone suivante ne les recouvre plus
 }
+const TRI_N={asc:'Triangle ascendant',desc:'Triangle descendant',sym:'Triangle symétrique'};
+function drawTri(W){for(const z of smc.tri||[]){const n=bars.length,e=z.end!==null?z.end:Math.min(z.apex,n-1+15),U=j=>z.pu[0]+z.pu[1]*(j-z.h1),D=j=>z.pl[0]+z.pl[1]*(j-z.l1);
+  const x1=XI(z.st),x2=XI(e),a1=Y(U(z.st)),a2=Y(U(e)),b1=Y(D(z.st)),b2=Y(D(e));if([x1,x2,a1,a2,b1,b2].some(v=>v===null)||x2<0||x1>W)continue;
+  ctx.strokeStyle=z.end!==null?'rgba(38,198,218,.55)':'#26c6da';ctx.lineWidth=1.5;ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(x1,a1);ctx.lineTo(x2,a2);ctx.moveTo(x1,b1);ctx.lineTo(x2,b2);ctx.stroke();
+  label(TRI_N[z.type],x1+2,Math.min(a1,b1)-9,ctx.strokeStyle,'left','rgba(11,14,17,.75)')}}
 /* Le calque des dessins n'est redessiné que si le graphique a bougé (défilement, zoom, échelle, taille)
    ou si un événement a eu lieu : beaucoup moins de calcul quand rien ne bouge. */
 let dirty=true,lastSig='';
@@ -1445,6 +1488,7 @@ function render(){
   for(const a of alerts.list){if(!a.on||a.inst!==INST||a.kind==='line')continue;const y=Y(a.p);if(y===null)continue;ctx.strokeStyle='rgba(240,185,11,.8)';ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);label('🔔 '+fmt(a.p),8,y-9,'#f0b90b','left','rgba(11,14,17,.75)')}
   if(opts.ob)for(const o of smc.obs)zoneSegs(o,W,o.up?'rgba(14,203,129,.14)':'rgba(246,70,93,.14)',o.up?'rgba(14,203,129,.7)':'rgba(246,70,93,.7)',(o.up?'OB+':'OB−')+obqTag(o)+pct(o));
   labFlush();
+  if(opts.tri)drawTri(W);
   if(opts.liq)for(const q of smc.liq){const x1=XI(q.a),x2=XI(q.b),y=Y(q.p),ya=Y(q.pa),yb=Y(q.pb);if(x1===null||x2===null||y===null)continue;
     ctx.strokeStyle='#f0b90b';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();ctx.lineWidth=1;
     ctx.fillStyle='#f0b90b';for(const[x,yy]of[[x1,ya],[x2,yb]]){ctx.beginPath();ctx.arc(x,yy,2.5,0,7);ctx.fill()}
@@ -2745,7 +2789,8 @@ function cellDraw(c){const dpr=window.devicePixelRatio||1,w=c.el.clientWidth,h=c
     if(opts.fvg)for(const f of smc.fvg)zoneSegs(f,W,f.up?'rgba(56,139,253,.13)':'rgba(171,71,188,.13)',f.up?'rgba(56,139,253,.55)':'rgba(171,71,188,.55)','FVG'+pct(f));
     if(opts.ob)for(const o of smc.obs)zoneSegs(o,W,o.up?'rgba(14,203,129,.14)':'rgba(246,70,93,.14)',o.up?'rgba(14,203,129,.7)':'rgba(246,70,93,.7)',(o.up?'OB+':'OB−')+obqTag(o)+pct(o));
     labFlush();
-    if(opts.liq)for(const q of smc.liq){const x1=XI(q.a),x2=XI(q.b),y=Y(q.p);if(x1===null||x2===null||y===null)continue;
+    if(opts.tri)drawTri(W);
+   if(opts.liq)for(const q of smc.liq){const x1=XI(q.a),x2=XI(q.b),y=Y(q.p);if(x1===null||x2===null||y===null)continue;
       ctx.strokeStyle='#f0b90b';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();ctx.lineWidth=1;ctx.setLineDash([1,3]);ctx.beginPath();ctx.moveTo(x2,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);
       label((q.hi?'EQH':'EQL')+' $$$',W-6,y+(q.hi?-9:9),'#f0b90b','right','rgba(11,14,17,.85)')}
     if(opts.bos)for(const b of smc.brk){const x1=XI(b.a),x2=XI(b.b),y=Y(b.p);if(x1===null||x2===null||y===null||x2<0||x1>W)continue;
