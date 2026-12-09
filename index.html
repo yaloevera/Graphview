@@ -849,7 +849,8 @@ function label(t,x,y,c,al='left',bg){ctx.font='11px Inter,system-ui,sans-serif';
   if(bg){const w=ctx.measureText(t).width+8,x0=al==='left'?x-4:al==='right'?x-w+4:x-w/2;ctx.fillStyle=bg;ctx.fillRect(x0,y-8,w,16)}
   ctx.fillStyle=c;ctx.fillText(t,x,y)}
 /* Une zone utilisée en partie s'affine (épaisseur) sur toute sa longueur : on dessine seulement la partie encore libre. */
-let labY=[];const labFlush=()=>{for(const[x,y,t,c]of labY)label(t,x,y,c,'right','rgba(11,14,17,.85)')};const pct=z=>z.end===null&&z.depth>0?' · '+Math.round(z.depth*100)+' %':''; // % d'entrée dans la zone
+/* étiquettes des zones : texte presque opaque, lisible même pour les FVG violettes */
+let labY=[];const labFlush=()=>{for(const[x,y,t,c]of labY)label(t,x,y,c.replace(/,\s*[\d.]+\)$/,',.95)'),'right','rgba(11,14,17,.85)')};const pct=z=>z.end===null&&z.depth>0?' · '+Math.round(z.depth*100)+' %':''; // % d'entrée dans la zone
 function zoneSegs(z,W,fill,stroke,txt){
   const g=z.segs[z.segs.length-1],x1=XI(z.i),x2=z.end===null?W:XI(z.end),y1=Y(g.top),y2=Y(g.bot),ym=Y((g.top+g.bot)/2);
   if(x1===null||x2===null||y1===null||y2===null||x2<0||x1>W)return;const a=Math.max(x1,-5);
@@ -884,7 +885,7 @@ function render(){
   if(opts.liq)for(const q of smc.liq){const x1=XI(q.a),x2=XI(q.b),y=Y(q.p),ya=Y(q.pa),yb=Y(q.pb);if(x1===null||x2===null||y===null)continue;
     ctx.strokeStyle='#f0b90b';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();ctx.lineWidth=1;
     ctx.fillStyle='#f0b90b';for(const[x,yy]of[[x1,ya],[x2,yb]]){ctx.beginPath();ctx.arc(x,yy,2.5,0,7);ctx.fill()}
-    ctx.setLineDash([1,3]);ctx.beginPath();ctx.moveTo(x2,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);label((q.hi?'EQH':'EQL')+' $$$',W-6,y+(q.hi?-9:9),'#f0b90b','right','rgba(11,14,17,.72)')}
+    ctx.setLineDash([1,3]);ctx.beginPath();ctx.moveTo(x2,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);const ly=y+(q.hi?-9:9),lx=W-6-(labY.some(r=>Math.abs(r[0]-(W-6))<90&&Math.abs(r[1]-ly)<12)?110:0);label((q.hi?'EQH':'EQL')+' $$$',lx,ly,'#f0b90b','right','rgba(11,14,17,.85)')} // décalée à gauche si une étiquette d'OB/FVG est déjà là
   if(opts.bos)for(const b of smc.brk){const x1=XI(b.a),x2=XI(b.b),y=Y(b.p);if(x1===null||x2===null||y===null||x2<0||x1>W)continue;
     const c=b.up?'#0ecb81':'#f6465d';ctx.strokeStyle=c;ctx.lineWidth=1;ctx.setLineDash(b.t==='CHoCH'?[5,4]:[]);ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();ctx.setLineDash([]);
     label(b.t,(x1+x2)/2,y+(b.up?-8:8),c,'center')}
