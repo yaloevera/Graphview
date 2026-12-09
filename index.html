@@ -929,6 +929,8 @@ function toPt(x,y){
 function toPtF(x,y){const l=ts.coordinateToLogical(x);if(l===null||!bars.length)return null;const p=cs.coordinateToPrice(y);if(p===null)return null;
   const i=Math.floor(l),f=l-i,a=lToT(i),b=lToT(i+1);return{t:a+(b-a)*f,p}}
 const fmt=p=>p.toLocaleString('fr-FR',{minimumFractionDigits:PD,maximumFractionDigits:PD});
+/* passerelle en lecture vers le module « Prévisions de prix » (script séparé plus bas) */
+window.GVX={bars:()=>bars,period:()=>period,tf:()=>tf,inst:()=>INST,sym:()=>symName(INST),tz:TZ,opts:()=>opts,training:()=>training,track,findOB,findFVG,XI,Y,fmt,realDate,isMob:()=>isMob(),redraw:()=>{dirty=true}};
 
 /* ---------- rendu ---------- */
 function rgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
@@ -982,6 +984,7 @@ function render(){
     for(const z of smc.allObs.map(o=>({...o,isOb:true})).concat(smc.allFvg)){const isOb=!!z.isOb,x1=XI(z.i),x2=z.end===null?W:XI(z.end),y1=Y(z.top),y2=Y(z.bot);if(x1===null||x2===null||y1===null||y2===null||x2<0||x1>W)continue;
       ctx.strokeStyle=isOb?(z.up?'#0ecb81':'#f6465d'):(z.up?'#388bfd':'#ab47bc');ctx.lineWidth=1;ctx.strokeRect(x1,y1,x2-x1,y2-y1);label('algo '+(isOb?'OB':'FVG'),x1+2,y2+8,ctx.strokeStyle)}
     ctx.setLineDash([])}
+  if(!training&&window.GVF)try{GVF.draw(ctx,W)}catch(e){} // prévisions de prix (sous les dessins)
   drawings.forEach((d,k)=>{if(d.type==='image'&&dVis(d))drawOne(d,W,k===sel)});drawings.forEach((d,k)=>{if(d.type!=='image'&&dVis(d))drawOne(d,W,k===sel)});
   if(pending)drawOne(pending,W,true);
   ctx.restore();
@@ -1748,6 +1751,304 @@ window.GV={SYNCK,isDK,dk,inst:()=>INST,training:()=>training,busy:()=>!!(drag||p
     dirty=true}catch(e){}}};
 loadTF();
 }
+</script>
+<script>
+/* ==================== Prévisions de prix (fonction « Pro », ouverte à tous pour l'instant) ====================
+   Modèle statistique entraîné dans le navigateur sur l'historique chargé de la paire et de l'unité de temps affichées :
+   - sens : régression logistique pénalisée sur 23 indicateurs calculés sans jamais regarder le futur (élan, volatilité, RSI,
+     moyennes, volume, mèches, heure, OB/FVG actifs, structure) -> probabilité que le prix soit plus haut dans H bougies ;
+   - fourchette : quantiles réels des mouvements passés, à l'échelle de la volatilité actuelle (cône 50 % et 80 %) ;
+   - zones : part des cas passés où le prix a touché l'OB / la FVG la plus proche avant H bougies.
+   Fiabilité vérifiée en walk-forward (appris sur le passé, noté sur 4 périodes récentes jamais vues). Sans avantage net et répété,
+   le sens est affiché comme neutre : seule la fourchette reste. Analyse statistique, jamais un conseil d'investissement. */
+/* Cœur du modèle de prévision : aucune dépendance au graphique (tourne dans un Web Worker, ou dans la page en secours).
+   findOB / findFVG = les détections de la page (même code, passé par son texte au worker). */
+function FCcore(findOB,findFVG){
+  const NK=23,W0=120,MINS=800;
+  const sig=z=>1/(1+Math.exp(-z));
+  const qs=(a,q)=>{if(!a.length)return 0;const x=q*(a.length-1),i=Math.floor(x),f=x-i;return i+1<a.length?a[i]*(1-f)+a[i+1]*f:a[i]};
+  const QS=[0.1,0.25,0.5,0.75,0.9];
+  const thin=(a,m)=>{if(a.length<=m)return a;const o=[],s=a.length/m;for(let i=0;i<m;i++)o.push(a[Math.floor(i*s)]);return o};
+
+  /* Zones OB et FVG avec l'instant où on pouvait les connaître : la détection des OB a besoin des bougies qui suivent
+     (cassure + grand mouvement), donc on la relance sur l'historique coupé à des points de contrôle successifs ;
+     une zone n'est utilisée qu'à partir du point où elle était visible. Sa fin (zone utilisée à plus de 70 %) vient du suivi bougie par bougie. */
+  function zonesCausal(B,M,fm){
+    const n=B.length,out=[],seen=new Set(),step=Math.max(150,Math.ceil(n/40));
+    for(let c=Math.min(n-1,300);;c=Math.min(n-1,c+step)){
+      for(const o of findOB(B.slice(0,c+1),M)){const id=o.i+':'+o.s+':'+o.up;if(seen.has(id))continue;seen.add(id);out.push({k:c,i:o.i,s:o.s,up:o.up,top:o.top,bot:o.bot,ob:1})}
+      if(c>=n-1)break}
+    for(const z of out)z.end=endOf(B,z,z.s+1);
+    for(const f of findFVG(B,fm))out.push({k:f.last,i:f.i,up:f.up,top:f.top,bot:f.bot,end:f.end,ob:0});
+    return out}
+  function zonesNow(B,M,fm){const out=[];
+    for(const o of findOB(B,M))out.push({k:0,i:o.i,s:o.s,up:o.up,top:o.top,bot:o.bot,end:o.end,ob:1});
+    for(const f of findFVG(B,fm))out.push({k:0,i:f.i,up:f.up,top:f.top,bot:f.bot,end:f.end,ob:0});
+    return out}
+  // même règle que track() de la page : zone finie dès qu'une mèche ou un corps y entre à plus de 70 %
+  function endOf(B,z,from){const h=z.top-z.bot;for(let j=from;j<B.length;j++){if(z.up?B[j].low<z.top-0.7*h:B[j].high>z.bot+0.7*h)return j}return null}
+
+  /* Indicateurs calculés bougie par bougie avec seulement le passé. Volatilité s = écart type EWMA des rendements (λ 0,94). */
+  function series(B,P,tz,Z){
+    const n=B.length,F=new Float64Array(n*NK),S=new Float64Array(n),C=new Float64Array(n),E20=new Float64Array(n);
+    for(let i=0;i<n;i++)C[i]=B[i].close;
+    let v=0,c0=0;for(let i=1;i<Math.min(n,60);i++){const r=Math.log(C[i]/C[i-1]);v+=r*r;c0++}v=c0&&v>0?v/c0:1e-8;let vl=v;
+    let e20=C[0],e50=C[0],ag=0,al=0,vs=0;const L=5;let lh=null,ll=null,sd=0;
+    Z=Z.slice().sort((a,b)=>a.k-b.k);let zi=0;let act=[];
+    const intra=P<86400;
+    for(let t=0;t<n;t++){const b=B[t],c=C[t],o=t*NK;
+      if(t>0){const r=Math.log(c/C[t-1]);if(isFinite(r)){v=0.94*v+0.06*r*r;vl=0.995*vl+0.005*r*r}const d=c-C[t-1];ag=(ag*13+Math.max(d,0))/14;al=(al*13+Math.max(-d,0))/14}
+      e20+=(c-e20)*2/21;e50+=(c-e50)*2/51;E20[t]=e20;
+      const s=Math.sqrt(Math.max(v,1e-10));S[t]=s;
+      vs+=b.volume;if(t>=50)vs-=B[t-50].volume;const vm=vs/Math.min(t+1,50);
+      const K=[1,3,6,12,24];for(let q=0;q<5;q++){const k=K[q];F[o+q]=t>=k?Math.log(c/C[t-k])/(s*Math.sqrt(k)):0}
+      F[o+5]=0.5*Math.log(v/vl);
+      let mx=-Infinity,mn=Infinity;for(let j=Math.max(0,t-49);j<=t;j++){if(B[j].high>mx)mx=B[j].high;if(B[j].low<mn)mn=B[j].low}
+      F[o+6]=mx>mn?2*((c-mn)/(mx-mn)-0.5):0;
+      F[o+7]=ag+al>0?2*(ag/(ag+al)-0.5):0;
+      F[o+8]=Math.log(c/e20)/(s*Math.sqrt(10));F[o+9]=Math.log(c/e50)/(s*Math.sqrt(25));
+      F[o+10]=t>=5?Math.log(e20/E20[t-5])/s:0;
+      F[o+11]=vm>0&&b.volume>0?Math.log(b.volume/vm):0;
+      const rg=b.high-b.low;if(rg>0){F[o+12]=(c-b.open)/rg;F[o+13]=(b.high-Math.max(b.open,c))/rg;F[o+14]=(Math.min(b.open,c)-b.low)/rg}
+      if(intra){const hr=(((b.time-tz)%86400)+86400)%86400/3600;F[o+15]=Math.sin(2*Math.PI*hr/24);F[o+16]=Math.cos(2*Math.PI*hr/24)}
+      // zones actives à la clôture de t
+      while(zi<Z.length&&Z[zi].k<=t)act.push(Z[zi++]);
+      if(t%50===0)act=act.filter(z=>z.end===null||z.end>t);
+      const U=c*s*Math.sqrt(12);let obU=0,obD=0,inz=0,fU=0,fD=0;
+      for(const z of act){if(z.end!==null&&z.end<=t)continue;if(z.i>=t)continue;
+        if(z.up){if(c>=z.top){const cl=Math.exp(-(c-z.top)/U);if(z.ob)obU=Math.max(obU,cl);else fU=Math.max(fU,cl)}else if(c>=z.bot&&z.ob)inz+=1}
+        else{if(c<=z.bot){const cl=Math.exp(-(z.bot-c)/U);if(z.ob)obD=Math.max(obD,cl);else fD=Math.max(fD,cl)}else if(c<=z.top&&z.ob)inz-=1}}
+      F[o+17]=obU;F[o+18]=obD;F[o+19]=Math.max(-1,Math.min(1,inz));F[o+20]=fU;F[o+21]=fD;
+      // structure : sommets / creux pivots (5 bougies de chaque côté), confirmés 5 bougies plus tard ; cassure en clôture
+      const i=t-L;if(i>=L){let h=true,l=true;for(let k=1;k<=L;k++){if(B[i-k].high>=B[i].high||B[i+k].high>B[i].high)h=false;if(B[i-k].low<=B[i].low||B[i+k].low<B[i].low)l=false}
+        if(h)lh={p:B[i].high,u:false};if(l)ll={p:B[i].low,u:false}}
+      if(lh&&!lh.u&&c>lh.p){sd=1;lh.u=true}if(ll&&!ll.u&&c<ll.p){sd=-1;ll.u=true}
+      F[o+22]=sd;
+      for(let j=0;j<NK;j++){const x=F[o+j];F[o+j]=x!==x?0:x>8?8:x<-8?-8:x}
+    }
+    return{F,S,C}}
+
+  function chol(A,b,D){ // résout A x = b (A symétrique définie positive)
+    const L=new Float64Array(D*D);
+    for(let i=0;i<D;i++)for(let j=0;j<=i;j++){let s=A[i*D+j];for(let k=0;k<j;k++)s-=L[i*D+k]*L[j*D+k];
+      if(i===j)L[i*D+i]=Math.sqrt(Math.max(s,1e-12));else L[i*D+j]=s/L[j*D+j]}
+    const y=new Float64Array(D);for(let i=0;i<D;i++){let s=b[i];for(let k=0;k<i;k++)s-=L[i*D+k]*y[k];y[i]=s/L[i*D+i]}
+    const x=new Float64Array(D);for(let i=D-1;i>=0;i--){let s=y[i];for(let k=i+1;k<D;k++)s-=L[k*D+i]*x[k];x[i]=s/L[i*D+i]}
+    return x}
+  // régression logistique pénalisée (ridge), méthode de Newton ; X déjà standardisé (n*NK)
+  function fit(X,y,idx,lam){const D=NK+1;let w=new Float64Array(D);const x=new Float64Array(D);x[0]=1;
+    for(let it=0;it<15;it++){const H=new Float64Array(D*D),g=new Float64Array(D);
+      for(const t of idx){const o=t*NK;let z=w[0];for(let j=0;j<NK;j++){x[j+1]=X[o+j];z+=w[j+1]*X[o+j]}
+        const p=sig(z),r=Math.max(p*(1-p),1e-6),e=y[t]-p;
+        for(let a=0;a<D;a++){g[a]+=e*x[a];const ra=r*x[a];for(let c=0;c<=a;c++)H[a*D+c]+=ra*x[c]}}
+      for(let a=0;a<D;a++)for(let c=0;c<a;c++)H[c*D+a]=H[a*D+c];
+      for(let a=1;a<D;a++){H[a*D+a]+=lam;g[a]-=lam*w[a]}
+      const dw=chol(H,g,D);let mx=0;for(let a=0;a<D;a++){w[a]+=dw[a];mx=Math.max(mx,Math.abs(dw[a]))}
+      if(mx<1e-6)break}
+    return w}
+  const pr=(w,X,t)=>{const o=t*NK;let z=w[0];for(let j=0;j<NK;j++)z+=w[j+1]*X[o+j];return sig(z)};
+  function stdz(F,idx,n){const mu=new Float64Array(NK),sd=new Float64Array(NK);
+    for(const t of idx)for(let j=0;j<NK;j++)mu[j]+=F[t*NK+j];for(let j=0;j<NK;j++)mu[j]/=idx.length;
+    for(const t of idx)for(let j=0;j<NK;j++){const d=F[t*NK+j]-mu[j];sd[j]+=d*d}for(let j=0;j<NK;j++)sd[j]=Math.sqrt(sd[j]/idx.length)||1;
+    const X=new Float64Array(n*NK);for(let i=0;i<n*NK;i++){const j=i%NK,v=(F[i]-mu[j])/sd[j];X[i]=v>5?5:v<-5?-5:v}
+    return{mu,sd,X}}
+  const brier=(w,X,y,idx)=>{let s=0;for(const t of idx){const d=pr(w,X,t)-y[t];s+=d*d}return s/idx.length};
+  /* un modèle = standardisation + pénalité choisie sur la fin de la période d'entraînement + coefficients + 3 groupes de confiance */
+  function model(F,y,zH,idx,n,H){
+    const{mu,sd,X}=stdz(F,idx,n),cut=Math.floor(idx.length*0.75),a=idx.slice(0,Math.max(0,cut-H)),b=idx.slice(cut);
+    let best=null;for(const f of[0.003,0.03,0.3]){const lam=f*idx.length,w=fit(X,y,a,lam),e=brier(w,X,y,b);if(!best||e<best.e)best={lam,e}}
+    const w=fit(X,y,idx,best.lam),ps=idx.map(t=>pr(w,X,t)),srt=ps.slice().sort((p,q)=>p-q),edges=[qs(srt,1/3),qs(srt,2/3)];
+    const grp=[[],[],[]];idx.forEach((t,k)=>grp[ps[k]<edges[0]?0:ps[k]<edges[1]?1:2].push(zH[t]));
+    const qH=grp.map(g=>{g.sort((p,q)=>p-q);return QS.map(q=>qs(g,q))}),all=idx.map(t=>zH[t]).sort((p,q)=>p-q);
+    let ym=0;for(const t of idx)ym+=y[t];ym/=idx.length;
+    return{mu,sd,X,w,lam:best.lam,edges,qH,qAll:QS.map(q=>qs(all,q)),ym}}
+  const bucket=(m,p)=>p<m.edges[0]?0:p<m.edges[1]?1:2;
+
+  function train(B,P,tz,H,M,fm){
+    const t0=Date.now(),n=B.length,T1=n-1-H;
+    if(T1-W0<MINS)return{err:`Historique insuffisant : ${n} bougies chargées, il en faut au moins ${W0+H+MINS+1}.`};
+    const Z=zonesCausal(B,M,fm),{F,S,C}=series(B,P,tz,Z);
+    const y=new Float64Array(n),zH=new Float64Array(n),idx=[];
+    for(let t=W0;t<=T1;t++){const r=C[t+H]-C[t];y[t]=r>0?1:r<0?0:0.5;zH[t]=Math.log(C[t+H]/C[t])/S[t];idx.push(t)}
+    /* walk-forward : les 40 % les plus récents sont coupés en 4 périodes ; pour chacune, le modèle n'apprend que sur ce qui précède
+       (avec un trou de H bougies pour que les résultats ne se chevauchent pas) puis il est noté sur la période. */
+    const NS=idx.length,o0=Math.floor(NS*0.6),NB=4,blk=Math.floor((NS-o0)/NB),O=[],folds=[];
+    for(let k=0;k<NB;k++){const s=o0+k*blk,e=k===NB-1?NS:s+blk,tr=idx.slice(0,Math.max(0,s-H)),te=idx.slice(s,e);
+      const m=model(F,y,zH,tr,n,H);let bm=0,b0=0;
+      for(const t of te){const p=pr(m.w,m.X,t),g=bucket(m,p),q=m.qH[g],z=zH[t],qa=m.qAll;
+        O.push({p,y:y[t],c:m.ym,in80:z>=q[0]&&z<=q[4],in50:z>=q[1]&&z<=q[3],u80:z>=qa[0]&&z<=qa[4]});bm+=(p-y[t])**2;b0+=(m.ym-y[t])**2}
+      folds.push({bm:bm/te.length,b0:b0/te.length,from:B[te[0]].time,to:B[te[te.length-1]].time})}
+    let hit=0,base=0,bs=0,b0=0,nc=0,hc=0,c80=0,c50=0,u80=0,ups=0;
+    for(const r of O){const yy=r.y;ups+=yy;hit+=(r.p>=0.5)===(yy>=0.5)?1:0;base+=(r.c>=0.5)===(yy>=0.5)?1:0;bs+=(r.p-yy)**2;b0+=(r.c-yy)**2;
+      if(Math.abs(r.p-0.5)>=0.08){nc++;hc+=(r.p>=0.5)===(yy>=0.5)?1:0}c80+=r.in80;c50+=r.in50;u80+=r.u80}
+    const no=O.length,neff=Math.max(1,no/H),mt={n:no,neff:Math.round(neff),hit:hit/no,base:base/no,brier:bs/no,brier0:b0/no,skill:1-bs/b0,
+      conf:nc/no,hitConf:nc?hc/nc:null,cov80:c80/no,cov50:c50/no,cov80u:u80/no,ups:ups/no,folds:folds.map(f=>({ok:f.bm<f.b0,from:f.from,to:f.to})),
+      foldsOk:folds.filter(f=>f.bm<f.b0).length};
+    mt.z=(mt.hit-mt.base)/Math.sqrt(0.25/neff);
+    mt.edge=mt.skill>0&&mt.hit>mt.base&&mt.z>=1.65&&mt.foldsOk>=3;
+    mt.strong=mt.edge&&mt.hit-mt.base>=0.03;
+    // modèle final : appris sur tout l'historique ; cône bougie par bougie (1..H) par groupe de confiance ; excursions max pour les zones
+    const m=model(F,y,zH,idx,n,H),g=[[],[],[],[]];
+    idx.forEach(t=>{const b=mt.edge?bucket(m,pr(m.w,m.X,t)):3;g[b].push(t);if(b!==3)g[3].push(t)});
+    if(!mt.edge)for(let b=0;b<3;b++)g[b]=g[3];
+    const cone=g.map(ts=>{const out=[[0,0,0,0,0]];for(let h=1;h<=H;h++){const a=[];for(const t of ts)a.push(Math.log(C[t+h]/C[t])/S[t]);a.sort((p,q)=>p-q);out.push(QS.map(q=>qs(a,q)))}return out});
+    const exc=g.map(ts=>{const up=[],dn=[];for(const t of ts){let hi=-Infinity,lo=Infinity;for(let h=1;h<=H;h++){if(B[t+h].high>hi)hi=B[t+h].high;if(B[t+h].low<lo)lo=B[t+h].low}
+      up.push(Math.log(hi/C[t])/S[t]);dn.push(Math.log(C[t]/lo)/S[t])}up.sort((p,q)=>p-q);dn.sort((p,q)=>p-q);return{up:thin(up,2500),dn:thin(dn,2500)}});
+    return{H,P,M,fm,mu:Array.from(m.mu),sd:Array.from(m.sd),w:Array.from(m.w),edges:m.edges,cone,exc,mt,
+      n,from:B[0].time,to:B[n-1].time,ms:Date.now()-t0}}
+
+  // part des cas passés (même groupe) où la mèche est allée au moins à d (en volatilités) : P(toucher le niveau avant H bougies)
+  const frac=(a,d)=>{let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m]<d)lo=m+1;else hi=m}return(a.length-lo)/Math.max(1,a.length)};
+  /* B = bougies clôturées (indicateurs) ; BA = avec la bougie en cours : zones identiques à celles du graphique, distances depuis le prix actuel */
+  function predict(md,B,tz,BA){
+    const n=B.length;if(n<W0)return null;BA=BA&&BA.length?BA:B;
+    const Z=zonesNow(B,md.M,md.fm),{F,S,C}=series(B,md.P,tz,Z),t=n-1,o=t*NK,x=[];
+    let z=md.w[0];const ctb=[];for(let j=0;j<NK;j++){let v=(F[o+j]-md.mu[j])/md.sd[j];v=v>5?5:v<-5?-5:v;x.push(v);z+=md.w[j+1]*v;ctb.push([j,md.w[j+1]*v])}
+    const p=sig(z),b=md.mt.edge?bucket(md,p):3,c=C[t],s=S[t];
+    const cone=md.cone[b].map(q=>q.map(v=>c*Math.exp(v*s)));
+    const lv=[],cl=BA[BA.length-1].close,act=(BA===B?Z:zonesNow(BA,md.M,md.fm)).filter(q=>q.end===null);
+    const near=(up,ob)=>{let best=null;for(const q of act){if(q.up!==up||q.ob!==ob)continue;const d=up?cl-q.top:q.bot-cl;if(d>0&&(!best||d<best.d))best={q,d}}return best&&best.q};
+    for(const[up,ob]of[[true,1],[false,1],[true,0],[false,0]]){const q=near(up,ob);if(!q)continue;const h=q.top-q.bot,nm=(ob?'OB':'FVG')+(up?'+':'−');
+      const add=(L,tag)=>{const d=up?Math.log(cl/L)/s:Math.log(L/cl)/s;lv.push({name:nm+tag,price:L,prob:frac(up?md.exc[b].dn:md.exc[b].up,d),up})};
+      add(up?q.top:q.bot,'');if(ob)add(up?q.top-0.7*h:q.bot+0.7*h,' 70 %')}
+    ctb.sort((u,v)=>Math.abs(v[1])-Math.abs(u[1]));
+    return{t:B[t].time,c,cl,s,p,b,edge:md.mt.edge,cone,lv,ctb:ctb.slice(0,4)}}
+  return{train,predict,NK}}
+
+(()=>{const G=window.GVX;if(!G)return;
+/* Verrou de l'offre Pro : mettre PRO_LOCK à true le jour où les prévisions deviennent payantes.
+   Le module de compte n'aura alors qu'à fixer window.GV_PLAN='pro' pour les abonnés. Ouvert à tous pour l'instant (choix de Pat, 9 déc. 2026). */
+const PRO_LOCK=false;
+const FEAT=window.GV_FEATURES=Object.assign(window.GV_FEATURES||{},{forecast:{pro:true,name:'Prévisions de prix'}});
+const can=f=>!PRO_LOCK||!(FEAT[f]&&FEAT[f].pro)||window.GV_PLAN==='pro';
+const ld=(k,d)=>{try{const v=localStorage.getItem('smc_'+k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem('smc_'+k,JSON.stringify(v))}catch(e){}};
+let st=Object.assign({on:false,h:12,cone:true,zones:true},ld('fc',{}));if(![6,12,24].includes(st.h))st.h=12;
+let ack=!!ld('fcAck',false);
+const NAMES=['Élan sur 1 bougie','Élan sur 3 bougies','Élan sur 6 bougies','Élan sur 12 bougies','Élan sur 24 bougies','Volatilité inhabituelle','Position dans le range récent','RSI 14','Écart à la moyenne 20','Écart à la moyenne 50','Pente de la moyenne 20','Volume relatif','Corps de la dernière bougie','Mèche haute','Mèche basse','Heure de la journée','Heure de la journée','OB haussier juste dessous','OB baissier juste dessus','Prix dans un OB','FVG haussière juste dessous','FVG baissière juste dessus','Structure (dernier BOS)'];
+
+/* ---- styles et menu (ajoutés ici pour que le module reste d'un seul bloc) ---- */
+const css=document.createElement('style');css.textContent=`
+.fcmenu{width:350px;max-height:min(78vh,640px);overflow:auto}.fcmenu .fcw{background:#2a2210;border:1px solid #5a4a14;color:#f3d77a;border-radius:6px;padding:7px 9px;font-size:11.5px;line-height:1.45;margin-bottom:8px}
+.fcmenu .fcrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.fcmenu h4{margin:10px 0 4px;font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.fcbig{display:flex;align-items:baseline;gap:8px;margin:4px 0}.fcbig b{font-size:22px;font-variant-numeric:tabular-nums}.fcbar{height:6px;border-radius:3px;background:#f6465d55;overflow:hidden;margin:2px 0 6px}.fcbar i{display:block;height:100%;background:var(--up)}
+.fct{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.fct td{padding:3px 2px;border-bottom:1px solid var(--line)}.fct td:last-child{text-align:right}
+.fcv{border-radius:6px;padding:6px 8px;font-size:12px;margin:6px 0}.fcv.ok{background:#0ecb8118;border:1px solid #0ecb8155}.fcv.no{background:#8a929c18;border:1px solid #8a929c55}
+#fcBadge{position:absolute;left:12px;top:34px;z-index:4;background:rgba(20,24,30,.92);border:1px solid #5a4a14;border-radius:7px;padding:5px 9px;font-size:12px;color:var(--ink);cursor:pointer;max-width:calc(100% - 90px);line-height:1.35}
+#fcBadge[hidden]{display:none}#fcBadge small{display:block;color:var(--mute);font-size:10.5px}#fcBadge b{font-variant-numeric:tabular-nums}
+body.training #fcBadge{display:none}
+@media (max-width:700px){#fcBadge{top:30px;left:8px;font-size:11px;padding:4px 7px;max-width:calc(100% - 70px)}}`;document.head.appendChild(css);
+const det=document.createElement('details');det.id='fcD';
+det.innerHTML='<summary>Prévisions ▾</summary><div class="menu fcmenu" id="fcM"></div>';
+const after=document.getElementById('jnD');if(after)after.after(det);else document.querySelector('header').appendChild(det);
+const badge=document.createElement('div');badge.id='fcBadge';badge.hidden=true;badge.title='Ouvrir le menu Prévisions';document.getElementById('wrap').appendChild(badge);
+badge.onclick=()=>{det.open=true;paint()};
+// sur téléphone : feuille pleine largeur sous l'en-tête et un seul menu ouvert à la fois, comme les autres menus
+det.addEventListener('toggle',()=>{if(!det.open)return;paint();if(!G.isMob())return;
+  document.querySelectorAll('header details[open]').forEach(o=>{if(o!==det)o.open=false});
+  const m=document.getElementById('fcM'),top=document.querySelector('header').getBoundingClientRect().bottom+6;m.style.top=top+'px';m.style.maxHeight=(document.documentElement.clientHeight-top-12)+'px'});
+
+/* ---- calcul en arrière-plan (Web Worker : le graphique reste fluide pendant l'entraînement) ---- */
+let wk=null,local=null,seq=0;const waits=new Map();
+function core(){return local||(local=FCcore(G.findOB,G.findFVG))}
+try{const srcW=`${G.track}\n${G.findOB}\n${G.findFVG}\n${FCcore}\nconst C=FCcore(findOB,findFVG);
+onmessage=e=>{const d=e.data;let r;try{r=d.op==='train'?C.train(d.B,d.P,d.tz,d.H,d.M,d.fm):C.predict(d.md,d.B,d.tz,d.BA)}catch(x){r={err:String(x&&x.message||x)}}postMessage({id:d.id,r})}`;
+  wk=new Worker(URL.createObjectURL(new Blob([srcW],{type:'text/javascript'})));
+  wk.onmessage=e=>{const f=waits.get(e.data.id);if(f){waits.delete(e.data.id);f(e.data.r)}};
+  wk.onerror=()=>{wk=null;for(const f of waits.values())f({err:'worker'});waits.clear()}}catch(e){wk=null}
+function run(msg){if(wk)return new Promise(res=>{const id=++seq;waits.set(id,res);wk.postMessage(Object.assign({id},msg))});
+  return new Promise(res=>setTimeout(()=>{const C=core();try{res(msg.op==='train'?C.train(msg.B,msg.P,msg.tz,msg.H,msg.M,msg.fm):C.predict(msg.md,msg.B,msg.tz,msg.BA))}catch(x){res({err:String(x)})}},30))}
+
+let md=null,fc=null,busy=false,status='',lastN=0,stableAt=0,lastAnchor=0,lastPred=0,failKey='',failN=0;
+const key=()=>[G.inst(),G.tf(),st.h,G.opts().obs,G.opts().fvgMin].join('|');
+const plain=B=>B.map(b=>({time:b.time,open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume}));
+const closed=()=>{const B=G.bars();return plain(B.slice(0,Math.max(0,B.length-1)))}; // la bougie en cours n'entre pas dans les indicateurs
+const active=()=>st.on&&ack&&can('forecast')&&!G.training();
+async function tick(){
+  if(!active()||busy){paintBadge();return}
+  const B=G.bars(),n=B.length,k=key();if(n!==lastN){lastN=n;stableAt=Date.now()}
+  if(md&&md.key!==k){md=null;fc=null;G.redraw()}
+  const grown=md&&n-md.n>=Math.max(300,md.n*0.08);
+  if((!md||grown)&&(k!==failKey||n-failN>=300)){
+    if(Date.now()-stableAt<2500&&n<9000){status=`Attente de l'historique (${n.toLocaleString('fr-FR')} bougies)…`;paintAll();return}
+    busy=true;status='Entraînement du modèle sur '+(n-1).toLocaleString('fr-FR')+' bougies…';paintAll();
+    const o=G.opts(),r=await run({op:'train',B:closed(),P:G.period(),tz:G.tz,H:st.h,M:+o.obs,fm:+o.fvgMin});busy=false;
+    if(key()!==k){tick();return}
+    if(r.err){failKey=k;failN=n;md=null;fc=null;status=r.err;paintAll();return}
+    md=Object.assign(r,{key:k,n});lastAnchor=0;status='';
+  }
+  // nouvelle prévision à chaque bougie clôturée ; zones et chances de toucher remises à jour toutes les 10 s (prix en direct)
+  const C=G.bars();if(md&&C.length>1&&(C[C.length-2].time!==lastAnchor||Date.now()-lastPred>10000)){busy=true;lastPred=Date.now();const r=await run({op:'predict',md,B:closed(),BA:plain(C),tz:G.tz});busy=false;
+    if(md&&key()===md.key&&r&&!r.err){fc=r;lastAnchor=r.t;G.redraw()}}
+  paintAll()}
+setInterval(tick,1500);
+
+/* ---- affichage ---- */
+const pctf=(v,d=0)=>(v*100).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d})+' %';
+const dur=bars=>{const s=bars*G.period();if(s<3600)return Math.round(s/60)+' min';if(s<86400){const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h+' h'+(m?' '+String(m).padStart(2,'0'):'')}const d=s/86400;return(Number.isInteger(d)?d:d.toFixed(1))+' j'};
+const dt=t=>{const d=G.realDate(t);return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'2-digit'})};
+function paintBadge(){
+  if(!active()||!fc||!md){badge.hidden=true;return}
+  const q=fc.cone[md.H];badge.hidden=false;
+  const dir=fc.edge?(fc.p>=0.5?`<b style="color:var(--up)">↑ hausse ${pctf(fc.p)}</b>`:`<b style="color:var(--dn)">↓ baisse ${pctf(1-fc.p)}</b>`):'<b>sens neutre</b>';
+  badge.innerHTML=`Prévision ${dur(md.H)} · ${dir} · 80 % : <b>${G.fmt(q[0])} – ${G.fmt(q[4])}</b><small>Analyse statistique, pas un conseil d'investissement</small>`}
+function paintAll(){paintBadge();if(det.open)paint()}
+function paint(){const M=document.getElementById('fcM');if(!M)return;
+  if(!can('forecast')){M.innerHTML='<div class="fcw">Les prévisions de prix font partie de l\'offre Pro.</div>';return}
+  let h=`<div class="fcw"><b>Analyse statistique, pas un conseil d'investissement.</b> Le modèle apprend sur l'historique de cette paire ; le marché peut faire tout autre chose. Ne prends jamais une position sur la seule base de cette prévision.</div>`;
+  if(!ack)h+=`<label><input type="checkbox" id="fcAck"> J'ai compris : c'est une estimation, pas une certitude ni un conseil</label>`;
+  h+=`<label><input type="checkbox" id="fcOn" ${st.on?'checked':''} ${ack?'':'disabled'}> Afficher la prévision sur le graphique</label>
+  <div class="fcrow">Horizon <select id="fcH">${[6,12,24].map(v=>`<option value="${v}" ${v===st.h?'selected':''}>${v} bougies (${dur(v)})</option>`).join('')}</select></div>
+  <label><input type="checkbox" id="fcCone" ${st.cone?'checked':''}> Fourchette (cône 50 % et 80 %)</label>
+  <label><input type="checkbox" id="fcZones" ${st.zones?'checked':''}> Chance de toucher les OB / FVG proches</label>`;
+  if(st.on&&ack){
+    if(status)h+=`<div class="note">${status}</div>`;
+    if(md&&fc){const q=fc.cone[md.H],m=md.mt;
+      h+=`<h4>Dans ${dur(md.H)} (depuis la clôture de ${G.fmt(fc.c)})</h4>`;
+      if(fc.edge)h+=`<div class="fcbig"><b style="color:${fc.p>=0.5?'var(--up)':'var(--dn)'}">${fc.p>=0.5?'↑ '+pctf(fc.p):'↓ '+pctf(1-fc.p)}</b><span>de chance que le prix soit plus ${fc.p>=0.5?'haut':'bas'}</span></div><div class="fcbar"><i style="width:${(fc.p*100).toFixed(1)}%"></i></div>`;
+      else h+=`<div class="fcbig"><b>Sens : neutre</b></div><div class="note" style="margin-top:0">Sur cette paire et cette unité, le modèle n'a pas su prévoir le sens mieux que le hasard lors des tests : il ne donne donc pas de direction. La fourchette, elle, reste fiable (voir plus bas).</div>`;
+      h+=`<table class="fct"><tr><td>Prix médian prévu</td><td>${G.fmt(q[2])}</td></tr><tr><td>Fourchette 50 %</td><td>${G.fmt(q[1])} – ${G.fmt(q[3])}</td></tr><tr><td>Fourchette 80 %</td><td>${G.fmt(q[0])} – ${G.fmt(q[4])}</td></tr></table>`;
+      if(fc.lv.length)h+=`<h4>Chance de toucher avant ${dur(md.H)} (depuis ${G.fmt(fc.cl)})</h4><table class="fct">${fc.lv.map(l=>`<tr><td>${l.name} à ${G.fmt(l.price)}</td><td>${pctf(l.prob)}</td></tr>`).join('')}</table>`;
+      if(fc.edge)h+=`<h4>Ce qui pèse le plus maintenant</h4><table class="fct">${fc.ctb.filter(c=>Math.abs(c[1])>0.02).map(c=>`<tr><td>${NAMES[c[0]]}</td><td style="color:${c[1]>0?'var(--up)':'var(--dn)'}">${c[1]>0?'pousse à la hausse':'pousse à la baisse'}</td></tr>`).join('')}</table>`;
+      const good=m.edge;
+      h+=`<h4>Fiabilité mesurée (périodes jamais vues)</h4><div class="fcv ${good?'ok':'no'}">${good?(m.strong?'Avantage mesuré sur le sens.':'Léger avantage mesuré sur le sens.'):'Aucun avantage fiable sur le sens : direction affichée comme neutre.'}</div>
+      <table class="fct"><tr><td>Sens juste</td><td>${pctf(m.hit,1)}</td></tr><tr><td>…en répondant toujours « ${m.ups>=0.5?'hausse':'baisse'} »</td><td>${pctf(m.base,1)}</td></tr>
+      <tr><td>Quand il est confiant (${pctf(m.conf)} du temps)</td><td>${m.hitConf===null||m.conf<0.01?'–':pctf(m.hitConf,1)}</td></tr>
+      <tr><td>Périodes de test où il bat le hasard</td><td>${m.foldsOk} / ${m.folds.length}</td></tr>
+      <tr><td>Prix final dans la fourchette 80 %</td><td>${pctf(m.cov80)}</td></tr><tr><td>Prix final dans la fourchette 50 %</td><td>${pctf(m.cov50)}</td></tr></table>
+      <div class="note">Entraîné sur ${(md.n).toLocaleString('fr-FR')} bougies ${G.tf()} de ${G.sym()} (${dt(md.from)} → ${dt(md.to)}) en ${(md.ms/1000).toLocaleString('fr-FR',{maximumFractionDigits:1})} s. Test : le modèle apprend sur le passé puis il est noté sur 4 périodes récentes qu'il n'a jamais vues (${m.n.toLocaleString('fr-FR')} prévisions, environ ${m.neff.toLocaleString('fr-FR')} indépendantes). Un avantage n'est retenu que s'il est net et répété sur au moins 3 des 4 périodes. Ré-entraîné tout seul quand l'historique grandit ; nouvelle prévision à chaque bougie clôturée.</div>
+      <div class="fcrow"><button class="btn" id="fcRe">Ré-entraîner maintenant</button></div>`}
+    else if(!status)h+=`<div class="note">Préparation…</div>`}
+  else h+=`<div class="note">Le modèle est entraîné dans ton navigateur sur l'historique de la paire et de l'unité de temps affichées (jusqu'à 10 000 bougies) : élan, volatilité, RSI, moyennes, volume, mèches, heure, OB et FVG actifs, structure. Il est ensuite testé sur des périodes qu'il n'a jamais vues, et ses résultats réels sont affichés ici.</div>`;
+  M.innerHTML=h;
+  const on=(id,ev,f)=>{const e=document.getElementById(id);if(e)e[ev]=f};
+  on('fcAck','onchange',e=>{ack=e.target.checked;sv('fcAck',ack);if(ack){st.on=true;sv('fc',st)}paint();tick()});
+  on('fcOn','onchange',e=>{st.on=e.target.checked;sv('fc',st);if(!st.on){badge.hidden=true}G.redraw();paint();tick()});
+  on('fcH','onchange',e=>{st.h=+e.target.value;sv('fc',st);md=null;fc=null;failKey='';G.redraw();paint();tick()});
+  on('fcCone','onchange',e=>{st.cone=e.target.checked;sv('fc',st);G.redraw()});
+  on('fcZones','onchange',e=>{st.zones=e.target.checked;sv('fc',st);G.redraw()});
+  on('fcRe','onclick',()=>{md=null;fc=null;failKey='';stableAt=0;tick()})}
+
+/* ---- dessin sur le graphique : cône dans le futur + niveaux de zones avec leur probabilité ---- */
+function lab(ctx,t,x,y,c,right){ctx.font='11px Inter,system-ui,sans-serif';ctx.textAlign=right?'right':'left';ctx.textBaseline='middle';const w=ctx.measureText(t).width+8;ctx.fillStyle='rgba(11,14,17,.85)';ctx.fillRect(right?x-w+4:x-4,y-8,w,16);ctx.fillStyle=c;ctx.fillText(t,x,y)}
+window.GVF={draw(ctx,W){
+  if(!active()||!md||!fc||md.key!==key())return;
+  const B=G.bars();let a=-1;for(let i=B.length-1;i>=Math.max(0,B.length-4);i--)if(B[i].time===fc.t){a=i;break}if(a<0)return;
+  const H=md.H,P=[];for(let h=0;h<=H;h++){const x=G.XI(a+h);if(x===null)return;P.push(x)}
+  const ys=k=>fc.cone.map(q=>G.Y(q[k]));const Q=[0,1,2,3,4].map(ys);if(Q.some(r=>r.some(v=>v===null)))return;
+  if(st.cone){
+    const band=(lo,hi,fill)=>{ctx.beginPath();ctx.moveTo(P[0],Q[lo][0]);for(let h=1;h<=H;h++)ctx.lineTo(P[h],Q[lo][h]);for(let h=H;h>=0;h--)ctx.lineTo(P[h],Q[hi][h]);ctx.closePath();ctx.fillStyle=fill;ctx.fill()};
+    band(0,4,'rgba(240,185,11,.08)');band(1,3,'rgba(240,185,11,.14)');
+    ctx.strokeStyle='rgba(240,185,11,.85)';ctx.lineWidth=1.2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(P[0],Q[2][0]);for(let h=1;h<=H;h++)ctx.lineTo(P[h],Q[2][h]);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle='rgba(240,185,11,.35)';ctx.lineWidth=1;for(const k of[0,4]){ctx.beginPath();ctx.moveTo(P[0],Q[k][0]);for(let h=1;h<=H;h++)ctx.lineTo(P[h],Q[k][h]);ctx.stroke()}
+    const xe=P[H]+6;if(xe<W-40){lab(ctx,G.fmt(fc.cone[H][4])+' (80 %)',xe,Q[4][H],'rgba(240,185,11,.9)');lab(ctx,G.fmt(fc.cone[H][2]),xe,Q[2][H],'#f0b90b');lab(ctx,G.fmt(fc.cone[H][0])+' (80 %)',xe,Q[0][H],'rgba(240,185,11,.9)')}}
+  if(st.zones){const used=[];
+    for(const l of fc.lv){const y=G.Y(l.price);if(y===null)continue;if(used.some(u=>Math.abs(u-y)<14))continue;used.push(y);
+      const c=l.up?'rgba(14,203,129,.9)':'rgba(246,70,93,.9)';ctx.strokeStyle=c;ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(P[0],y);ctx.lineTo(P[H],y);ctx.stroke();ctx.setLineDash([]);
+      lab(ctx,`${l.name} · ${Math.round(l.prob*100)} % avant ${dur(H)}`,P[0]-6,y,c,true)}}
+}};
+paintBadge();
+})();
 </script>
 <script>
 /* ---------- appli installable + banderole « Installer l'appli » (iPhone et Android) ---------- */
