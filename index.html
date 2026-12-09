@@ -270,6 +270,41 @@ body.training #panes{display:none}body.training #chart{bottom:0}
   #tools>*{flex:none}
   #main{padding-right:env(safe-area-inset-right)}
 }
+/* replay (rejouer l'historique bougie par bougie) */
+#rpBtn,#mcD summary{display:inline-flex;align-items:center;gap:6px}#rpBtn svg,#mcD summary svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#rpBtn.on{background:#388bfd;border-color:#388bfd;color:#fff}#live.rp i{background:#388bfd}
+#rpBar{position:absolute;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(var(--ph,0px) + 38px);display:flex;align-items:center;gap:4px;background:rgba(20,24,30,.96);border:1px solid #2f4a75;border-radius:10px;padding:5px 6px;box-shadow:0 8px 28px #000b;max-width:calc(100% - 16px)}
+body:not(.panes-on) #rpBar{bottom:38px}body:not(.panes-on) #rpPop{bottom:88px}#rpBar[hidden]{display:none}
+#rpBar button{display:inline-flex;align-items:center;gap:5px;height:32px;min-width:32px;justify-content:center;padding:0 7px;border:1px solid transparent;border-radius:6px;background:none;color:var(--ink);cursor:pointer;font:inherit;font-size:12.5px;white-space:nowrap}
+#rpBar button:hover:not(:disabled){background:#1e242b}#rpBar button:disabled{opacity:.35;cursor:default}#rpBar button.on{color:#388bfd;border-color:#2f4a75}
+#rpBar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#rpBar .rpMain{background:#388bfd;color:#fff;min-width:38px}#rpBar .rpMain:hover:not(:disabled){background:#4a97ff}#rpBar .rpMain.on{background:#2b3139;color:#fff;border-color:transparent}
+#rpBar select,#rpBar input{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;height:30px;padding:0 4px;font:inherit;font-size:12px;color-scheme:dark}
+#rpPop{position:absolute;z-index:8;left:50%;transform:translateX(-50%);bottom:calc(var(--ph,0px) + 88px);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;box-shadow:0 10px 30px #000a;width:250px;display:flex;flex-direction:column;gap:6px}
+#rpPop[hidden]{display:none}#rpPop label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}#rpPop span{font-size:11px;color:var(--mute);line-height:1.35}#rpDate{width:100%}
+#rpBar.nar button span{display:none}#rpBar.nar #rpT{min-width:0;padding:0 3px}#rpBar.tiny .rpSep,#rpBar.tiny #rpRe{display:none}#rpBar.tiny #rpT{font-size:11px;white-space:normal;line-height:1.15;max-width:60px;text-align:left}#rpBar.tiny #rpSpd{width:50px}#rpBar.tiny button{min-width:32px;padding:0 4px}#rpBar.tiny{gap:1px}.rpSep{width:1px;height:22px;background:var(--line);margin:0 2px}
+#rpT{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums;padding:0 6px;min-width:120px;text-align:center;white-space:nowrap}
+#rpEnd{color:var(--mute)!important}#rpEnd:hover{color:var(--dn)!important}
+#rpGuide{position:absolute;z-index:4;pointer-events:none;top:0;background:rgba(11,14,17,.55);border-left:2px solid #388bfd}#rpGuide[hidden]{display:none}
+#rpGuide b{position:absolute;left:-2px;bottom:4px;transform:translateX(-50%);background:#388bfd;color:#fff;font-size:11px;font-weight:600;padding:2px 6px;border-radius:4px;white-space:nowrap}
+#wrap.rppick{cursor:crosshair}
+/* plusieurs graphiques côte à côte */
+body.mc-on #main{display:grid}
+.mcmenu{width:290px}.mclays{display:flex;gap:4px;margin-bottom:6px}.mclays button{flex:1;height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;background:none;color:var(--mute);cursor:pointer}
+.mclays button.on{color:var(--acc);border-color:#5a4a14;background:#1f1b10}.mclays svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5}
+.mcc{position:relative;min-width:0;min-height:0;border-left:1px solid var(--line);border-top:1px solid var(--line);overflow:hidden}
+.mcch{position:absolute;inset:0}.mcov{position:absolute;inset:0;pointer-events:none;z-index:3}
+.mch{position:absolute;left:6px;top:5px;z-index:4;display:flex;align-items:center;gap:4px;max-width:calc(100% - 70px)}
+.mch select{background:rgba(11,14,17,.85);color:var(--ink);border:1px solid var(--line);border-radius:5px;font:inherit;font-size:11.5px;padding:2px 3px;max-width:150px;cursor:pointer}
+.mch .mcpx{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;background:rgba(11,14,17,.7);padding:1px 4px;border-radius:4px;white-space:nowrap}.mch .mcpx:empty{display:none}
+.mch .mcm{border:1px solid var(--line);background:rgba(11,14,17,.85);color:var(--mute);border-radius:5px;width:24px;height:22px;padding:0;cursor:pointer;font-size:13px;line-height:1}.mch .mcm:hover{color:var(--acc)}
+.mcmsg{position:absolute;left:8px;top:34px;z-index:4;color:var(--mute);font-size:12px;pointer-events:none}
+.mcg{position:absolute;z-index:6;display:none}.mcc[data-g*=x] .mcgx{display:block;left:-3px;top:0;bottom:0;width:7px;cursor:col-resize}.mcc[data-g*=y] .mcgy{display:block;top:-3px;left:0;right:0;height:7px;cursor:row-resize}
+.mcg:hover,.mcg:active{background:rgba(240,185,11,.35)}
+@media (max-width:700px){.mcc{border-left:0;border-top:0;border-bottom:1px solid var(--line)}.mcc+.mcc{border-left:1px solid var(--line)}.mcc[data-g*=y] .mcgy{top:auto;bottom:-3px;height:12px}
+  .mch{left:4px;top:3px;gap:3px;flex-wrap:wrap}.mch select{font-size:16px;transform:scale(.72);transform-origin:left top;margin-right:-30px}.mch .mcpx{display:none}
+  #rpBar{bottom:calc(var(--ph,0px) + 30px);gap:2px;padding:4px;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}body:not(.panes-on) #rpBar{bottom:30px}#rpBar::-webkit-scrollbar{display:none}
+  #rpBar button{height:36px;min-width:36px;padding:0 6px;flex:none}#rpBar button span{display:none}#rpT{min-width:0;flex:none;padding:0 4px}#rpBar select{flex:none}#rpPop{bottom:calc(var(--ph,0px) + 82px)}body:not(.panes-on) #rpPop{bottom:82px}#rpBtn span,#mcD summary span{display:none}}
 </style>
 </head>
 <body>
@@ -501,7 +536,7 @@ const COLORS=['#f0b90b','#ffffff','#0ecb81','#f6465d','#388bfd','#ab47bc','#ff98
 const FIB=[[0,'0'],[0.5,'0.5 EQ'],[0.618,'0.618'],[0.705,'0.705 OTE'],[0.79,'0.79'],[1,'1'],[-0.27,'-0.27'],[-0.618,'-0.618']];
 const load=(k,d)=>{try{const v=localStorage.getItem('smc_'+k);return v?JSON.parse(v):d}catch(e){return d}};
 /* clés synchronisées avec le compte (voir le module « Comptes et synchro » en bas du fichier) ; les autres restent sur l'appareil */
-const SYNCK=k=>/^(tf|inst|color|candles|mid|quart|groups|mkt|imgop|brw|brop|opts2|paneh|z10h|pdw|marks|sits|watch|journal|alerts|mtf|psz|jtags|tpl|drawings|dw_[A-Z0-9]+-USDT-SWAP)$/.test(k);
+const SYNCK=k=>/^(tf|inst|color|candles|mid|quart|groups|mkt|imgop|brw|brop|opts2|paneh|z10h|pdw|marks|sits|watch|journal|alerts|mtf|psz|jtags|tpl|mc|drawings|dw_[A-Z0-9]+-USDT-SWAP)$/.test(k);
 const isDK=k=>k==='drawings'||/^dw_/.test(k);
 const rid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36);
 const save=(k,v)=>{try{if(isDK(k)&&Array.isArray(v))for(const d of v)if(d&&!d.id)d.id=rid(); // chaque dessin a un identifiant : la synchro se fait dessin par dessin
@@ -519,17 +554,17 @@ let midDef=load('mid',true),qDef=load('quart',false);
 let tool='cursor', color=load('color',COLORS[0]), pending=null, downXY=null, sel=-1, drag=null, block=false;
 let smc={brk:[],obs:[],fvg:[],liq:[]};
 
-const el=$('chart'), wrap=$('wrap'), ov=$('ov'), ctx=ov.getContext('2d');
+const wrap=$('wrap'), ov=$('ov');let el=$('chart'), ctx=ov.getContext('2d'); // el, ctx, ts, cs : variables (et non constantes) pour dessiner aussi sur les graphiques secondaires (withView)
 const chart=LightweightCharts.createChart(el,{autoSize:true,
   localization:{locale:'fr-FR',timeFormatter:t=>{const d=realDate(t);return`${pad(d.getDate())} ${MO[d.getMonth()]} '${String(d.getFullYear()).slice(2)}`+(period<86400?`  ${pad(d.getHours())}:${pad(d.getMinutes())}`:'')}},
   layout:{background:{color:'#0b0e11'},textColor:'#8a929c',fontFamily:'Inter,system-ui,sans-serif'},
   grid:{vertLines:{color:'#151a20'},horzLines:{color:'#151a20'}},crosshair:{mode:0},
   rightPriceScale:{borderColor:'#232931'},timeScale:{borderColor:'#232931',timeVisible:true,secondsVisible:false,rightOffset:20,
     tickMarkFormatter:(t,type)=>{const d=realDate(t);return type===0?String(d.getFullYear()):type===1?MO[d.getMonth()]:type===2?String(d.getDate()):`${pad(d.getHours())}:${pad(d.getMinutes())}`}}});
-const cs=chart.addCandlestickSeries({upColor:'#0ecb81',downColor:'#f6465d',borderVisible:false,wickUpColor:'#0ecb81',wickDownColor:'#f6465d',priceFormat:{type:'price',precision:PD,minMove:+TICK}});
+let cs=chart.addCandlestickSeries({upColor:'#0ecb81',downColor:'#f6465d',borderVisible:false,wickUpColor:'#0ecb81',wickDownColor:'#f6465d',priceFormat:{type:'price',precision:PD,minMove:+TICK}});
 const vs=chart.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});
 chart.priceScale('vol').applyOptions({scaleMargins:{top:0.86,bottom:0}});
-const ts=chart.timeScale();
+let ts=chart.timeScale();
 
 /* ---------- données OKX ---------- */
 const parse=r=>({time:Math.floor(+r[0]/1000)+TZ,open:+r[1],high:+r[2],low:+r[3],close:+r[4],volume:+r[6]});
@@ -555,9 +590,10 @@ async function mxKl(endSec){const d=await mxGet(`/api/v1/contract/kline/${INST.s
   if(d&&Array.isArray(d.time))for(let i=0;i<d.time.length;i++){const b={time:d.time[i]+TZ,open:+d.open[i],high:+d.high[i],low:+d.low[i],close:+d.close[i],volume:+d.vol[i]};if(isFinite(b.time)&&isFinite(b.close))out.push(b)}
   return out}
 async function loadTF(){
+  if(rp.on)return rp.load(); // replay : on reste au même moment
   const id=++loadId;$('msg').textContent='Chargement des bougies…';noMore=false;
   try{
-    const d=isMX()?await mxKl(Date.now()/1000):await get(`market/candles?instId=${INST}&bar=${TFS[tf][0]}&limit=300`);
+    const d=mcTake(INST,tf)||(isMX()?await mxKl(Date.now()/1000):await get(`market/candles?instId=${INST}&bar=${TFS[tf][0]}&limit=300`)); // mcTake : bougies d'un graphique secondaire qui devient le principal
     if(id!==loadId)return;
     bars=merge(d);
     if(bars.length&&!load('ticks',{})[INST]){const p=bars[bars.length-1].close,dc=Math.max(0,Math.min(10,5-Math.floor(Math.log10(p))));const g=dc?(1/10**dc).toFixed(dc):'1';if(g!==TICK){TICK=g;applyTick()}} // paire jamais ouverte : décimales d'après le prix
@@ -600,7 +636,7 @@ async function loadOlder(){
     if(id===loadId){if(!m.length)noMore=true;else{const n0=bars.length;bars=merge(m.concat(bars));setData(bars.length-n0)}}
   }catch(e){} older=false;
 }
-ts.subscribeVisibleLogicalRangeChange(r=>{if(r&&r.from<15&&!training)loadOlder()});
+ts.subscribeVisibleLogicalRangeChange(r=>{if(r&&r.from<15&&!training&&!rp.on)loadOlder()});
 
 let ws=null,ping=null,lastMsg=0,filling=false,wsTimer=null;
 function closeWS(){clearTimeout(wsTimer);if(ws){ws.onclose=null;ws.onmessage=null;try{ws.close()}catch(e){}ws=null}}
@@ -628,7 +664,7 @@ function mxWS(){const id=loadId,sym=INST.slice(5),itv=MXTF[tf];let sock;
 setInterval(()=>{if(ws&&ws.readyState===1&&Date.now()-lastMsg>60000)ws.close()},15000);
 /* Complète les bougies manquantes entre la dernière connue et maintenant (reconnexion, onglet resté en veille). */
 async function fillGap(id){
-  if(filling||!bars.length||training)return;filling=true;
+  if(filling||!bars.length||training||rp.on)return;filling=true;
   try{let d=isMX()?await mxKl(Date.now()/1000):await get(`market/candles?instId=${INST}&bar=${TFS[tf][0]}&limit=300`);
     for(let k=0;k<40&&!isMX()&&d.length&&id===loadId&&d[0].time>bars[bars.length-1].time;k++){const m=await get(`market/history-candles?instId=${INST}&bar=${TFS[tf][0]}&after=${(d[0].time-TZ)*1000}&limit=100`);if(!m.length)break;d=m.concat(d)}
     if(id!==loadId||training||!bars.length)return;
@@ -636,11 +672,11 @@ async function fillGap(id){
     if(d.length){bars=merge(bars.concat(d));setData(true)}
   }catch(e){}finally{filling=false}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden||training||!bars.length)return;
+document.addEventListener('visibilitychange',()=>{if(document.hidden||training||rp.on||!bars.length)return;
   if(!ws||ws.readyState>1)connectWS();else if(Date.now()/1000+TZ-bars[bars.length-1].time>2*period)fillGap(loadId)});
 function live(ok){$('live').className=ok?'ok':'';$('live').lastChild.textContent=ok?'Temps réel':'Reconnexion…'}
 function onBar(b){
-  if(training)return;
+  if(training||rp.on)return;
   const last=bars[bars.length-1];if(!last||b.time<last.time)return;
   if(!isFinite(b.time)||!isFinite(b.close))return;
   if(b.time-last.time>period){fillGap(loadId);return} // bougies manquées : on comble d'abord le trou
@@ -649,7 +685,7 @@ function onBar(b){
   checkAlerts(b.close);
 }
 let open24=null;
-function showPx(p){if(training||!isFinite(p))return;$('px').textContent=fmt(p);document.title=fmt(p)+' · '+symName(INST);
+function showPx(p){if(training||rp.on||!isFinite(p))return;$('px').textContent=fmt(p);document.title=fmt(p)+' · '+symName(INST);
   if(open24){const c=(p/open24-1)*100;$('chg').textContent=(c>=0?'+':'')+c.toFixed(2)+' %';$('chg').style.color=c>=0?'var(--up)':'var(--dn)';$('px').style.color=$('chg').style.color}}
 async function stats(){
   if(isMX()){const at=INST;try{const r=await mxGet('/api/v1/contract/ticker?symbol='+INST.slice(5));if(at!==INST)return;const last=+r.lastPrice;
@@ -689,7 +725,8 @@ function paintAlerts(){$('alZT').checked=!!alerts.zt;$('alZ70').checked=!!alerts
     const what=a.kind==='line'?`ligne ${a.ext==='xline'?'étendue ':a.ext==='hray'?'(demi-droite) ':''}${a.dir==='up'?'↑ croisée vers le haut':'↓ croisée vers le bas'}${lv!==null?` <small style="color:var(--mute)">· ${a.on?'en ce moment ':''}${pfmt(lv,tk)}</small>`:''}${lineGone.has(a.id)&&a.on?' <small style="color:var(--mute)">(ligne effacée)</small>':''}`:`${a.dir==='up'?'≥':'≤'} ${pfmt(a.p,tk)}`;
     return`<div class="alr${a.on?'':' off'}"><span>${symName(a.inst)} <small style="color:var(--mute)">${exName(a.inst)}</small> ${what}${a.on?'':' (déclenchée)'}</span><button data-i="${i}" title="Supprimer">×</button></div>`}).join('');
   const d=drawings[sel],ob=d&&OBLQ.includes(d.type)&&d.b;$('alLine').hidden=!(d&&(d.type==='hline'||d.type==='ray'||ob));$('alLine').textContent=ob?'Alerte quand le prix croise la ligne sélectionnée':'Alerte sur la ligne sélectionnée'}
-function addAlert(p){p=+String(p).replace(/\s/g,'').replace(',','.');const last=bars.length?bars[bars.length-1].close:null;if(!isFinite(p)||p<=0||last===null)return false;
+function addAlert(p){if(rp.on){$('alP').value='';$('alP').placeholder='Quitte le replay pour créer une alerte';return false} // en replay, le prix affiché n'est pas le prix actuel
+  p=+String(p).replace(/\s/g,'').replace(',','.');const last=bars.length?bars[bars.length-1].close:null;if(!isFinite(p)||p<=0||last===null)return false;
   alerts.list.push({inst:INST,p,dir:p>=last?'up':'down',on:true,id:rid()});askNotif();alSave();return true}
 $('alAdd').onclick=()=>{if(addAlert($('alP').value))$('alP').value='';else $('alP').focus()};
 $('alP').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('alAdd').click()});
@@ -1300,7 +1337,7 @@ function obqTip(x,y,touch){const t=$('obqTip'),h=(tool==='cursor'&&!drag&&!pendi
    affichage en pointillés pour les distinguer des zones de l'unité courante. Rafraîchi chaque minute. */
 let mtfZ={key:'',obs:[],fvg:[]},mtfBusy=false,mtfFail=0,mtfFailK=''; // mtfFail : après un échec (réseau, relais MEXC absent), on attend 30 s au lieu de réessayer à chaque image
 const mtfOn=()=>opts.mtf&&TFS[opts.mtf]&&TFS[opts.mtf][1]>period&&!training&&(opts.ob||opts.fvg);
-async function loadMTF(){if(!mtfOn()||mtfBusy)return;const h=opts.mtf,key=INST+'|'+h+'|'+opts.obs+'|'+opts.fvgMin+'|'+opts.len+'|'+(+opts.obMin||0),at=INST;if(mtfFailK===key&&Date.now()-mtfFail<30000)return;mtfBusy=true;
+async function loadMTF(){if(!mtfOn()||mtfBusy||rp.on)return;const h=opts.mtf,key=INST+'|'+h+'|'+opts.obs+'|'+opts.fvgMin+'|'+opts.len+'|'+(+opts.obMin||0),at=INST;if(mtfFailK===key&&Date.now()-mtfFail<30000)return;mtfBusy=true;
   try{let B;
     if(isMX()){const d=await mxGet(`/api/v1/contract/kline/${INST.slice(5)}?interval=${MXTF[h]}&end=${Math.floor(Date.now()/1000)}`);B=[];
       if(d&&Array.isArray(d.time))for(let i=0;i<d.time.length;i++)B.push({time:d.time[i]+TZ,open:+d.open[i],high:+d.high[i],low:+d.low[i],close:+d.close[i],volume:+d.vol[i]});B=B.slice(-600)}
@@ -1316,7 +1353,8 @@ function mtfSeg(z,W,fill,stroke,txt){const g=z.segs[z.segs.length-1],x1=X(z.t1),
   ctx.fillStyle=fill;ctx.fillRect(a,y1,W-a,y2-y1);ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.setLineDash([6,4]);ctx.strokeRect(a+.5,y1+.5,W-a,y2-y1);
   ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(a,ym);ctx.lineTo(W,ym);ctx.stroke();ctx.setLineDash([]);
   label(txt,Math.max(a,0)+6,y1+(y2-y1)/2-(Math.abs(y2-y1)>26?9:0),stroke,'left','rgba(11,14,17,.75)')} // étiquette à gauche : ne chevauche plus celle des zones de l'unité courante (à droite)
-function drawMTF(W){if(!mtfOn())return;const want=INST+'|'+opts.mtf+'|'+opts.obs+'|'+opts.fvgMin+'|'+opts.len+'|'+(+opts.obMin||0);if(mtfZ.key!==want){loadMTF();return}
+function drawMTF(W){if(rp.on&&rp.picked)return rp.mtf(W); // replay : zones calculées sans le futur
+  if(!mtfOn())return;const want=INST+'|'+opts.mtf+'|'+opts.obs+'|'+opts.fvgMin+'|'+opts.len+'|'+(+opts.obMin||0);if(mtfZ.key!==want){loadMTF();return}
   if(opts.fvg)for(const f of mtfZ.fvg)mtfSeg(f,W,f.up?'rgba(56,139,253,.07)':'rgba(171,71,188,.07)',f.up?'rgba(56,139,253,.6)':'rgba(171,71,188,.6)','FVG '+mtfZ.h);
   if(opts.ob)for(const o of mtfZ.obs)mtfSeg(o,W,o.up?'rgba(14,203,129,.08)':'rgba(246,70,93,.08)',o.up?'rgba(14,203,129,.75)':'rgba(246,70,93,.75)',(o.up?'OB+ ':'OB− ')+mtfZ.h+obqTag(o))}
 
@@ -2149,6 +2187,365 @@ $('tCopy').onclick=async()=>{const b=$('tCopy'),o='Copier mes marques';if(b.disa
 $('tSave').onclick=async()=>{const b=$('tSave'),o='Télécharger';if(b.disabled)return;b.disabled=true;b.textContent='Préparation…';
   try{const t=await exportText();if(!JSON.parse(t).situations.length){flash(b,'Aucune marque à télécharger',o);return}const u=URL.createObjectURL(new Blob([t],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='mes-marques-smc.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);flash(b,'Téléchargé ✓',o)}
   catch(e){flash(b,'Échec du téléchargement',o)}};
+
+/* ---------- bougies d'une paire et d'une unité quelconques (graphiques secondaires et replay) ----------
+   spanOf(inst,u,from,to) : bougies de [from, to] (heures internes), en remontant depuis « to ».
+   OKX : 100 bougies par requête, par vagues de 8 requêtes par seconde au plus (limite d'OKX : 20 requêtes / 2 s) ;
+   MEXC : 2 000 bougies par requête, par le relais. Au plus MAXSPAN bougies par appel. */
+const MAXSPAN=6000,tNow=()=>Math.floor(Date.now()/1000)+TZ,sleepMs=t=>new Promise(r=>setTimeout(r,t));
+async function okxSpan(inst,u,from,to){const P=TFS[u][1],bar=TFS[u][0];let out=[];
+  if(to>=tNow()-250*P)out=await get(`market/candles?instId=${inst}&bar=${bar}&limit=300`); // bougies récentes : point de départ fiable
+  let edge=out.length?out[0].time:to+P;out=out.filter(b=>b.time<=to);
+  while(edge>from&&out.length<MAXSPAN){const t0=Date.now(),wave=[];
+    for(let k=0;k<8;k++)wave.push(get(`market/history-candles?instId=${inst}&bar=${bar}&after=${(edge-TZ-k*100*P)*1000}&limit=100`).catch(()=>null));
+    const res=await Promise.all(wave);let add=[],end=false;
+    for(const r of res){if(r===null)break;if(!r.length){end=true;break}add=r.concat(add)}
+    if(!add.length){if(end||res[0]!==null)break;await sleepMs(1500);continue} // réseau : nouvel essai
+    out=merge(add.filter(b=>b.time<=to).concat(out));edge=add[0].time;if(end)break;
+    await sleepMs(Math.max(0,1000-(Date.now()-t0)))}
+  return out.filter(b=>b.time>=from&&b.time<=to)}
+async function mxSpan(inst,u,from,to){let out=[],end=to-TZ+1;
+  while(out.length<MAXSPAN){const d=await mxGet(`/api/v1/contract/kline/${inst.slice(5)}?interval=${MXTF[u]}&end=${Math.floor(end)}`),m=[];
+    if(d&&Array.isArray(d.time))for(let i=0;i<d.time.length;i++){const b={time:d.time[i]+TZ,open:+d.open[i],high:+d.high[i],low:+d.low[i],close:+d.close[i],volume:+d.vol[i]};if(isFinite(b.time)&&isFinite(b.close))m.push(b)}
+    const n0=out.length;out=merge(m.concat(out));if(!m.length||out.length===n0||out[0].time<=from)break;end=out[0].time-TZ-1}
+  return out.filter(b=>b.time>=from&&b.time<=to)}
+const spanOf=(inst,u,from,to)=>isMX(inst)?mxSpan(inst,u,from,to):okxSpan(inst,u,from,to);
+const lastLE=(B,t)=>{let lo=0,hi=B.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(B[m].time<=t){r=m;lo=m+1}else hi=m-1}return r}; // dernier index dont l'heure est <= t
+/* Dessine avec les fonctions du graphique principal (zones, dessins) sur un autre graphique : les variables de vue sont
+   échangées le temps de l'appel, puis toujours remises (try/finally). Tout est synchrone : rien d'autre ne peut s'exécuter entre-temps. */
+function withView(v,fn){const s={bars,period,tf,PD,ctx,el,ts,cs,smc,drawings,labY,sel,pending};
+  bars=v.bars;period=v.period;tf=v.tf;PD=v.PD;ctx=v.ctx;el=v.el;ts=v.ts;cs=v.cs;smc=v.smc;drawings=v.drawings;labY=[];sel=-1;pending=null;
+  try{return fn()}finally{({bars,period,tf,PD,ctx,el,ts,cs,smc,drawings,labY,sel,pending}=s)}}
+const ICO={play:'<path d="M7 5l12 7-12 7z" fill="currentColor"/>',pause:'<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/>',fwd:'<path d="M5 5l9 7-9 7z" fill="currentColor"/><path d="M17 5v14"/>',back:'<path d="M19 5l-9 7 9 7z" fill="currentColor"/><path d="M7 5v14"/>',
+  pick:'<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M6 9l-3 3 3 3M18 9l3 3-3 3"/>',re:'<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',cal:'<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/>',
+  rp:'<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',lay:'<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M12 4.5v15M12 12h8.5"/>'};
+const svgI=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
+
+/* ---------- mode replay : rejouer l'historique bougie par bougie ----------
+   Comme sur TradingView : on choisit la bougie de départ (clic sur le graphique ou date), les bougies suivantes sont cachées,
+   puis on avance une bougie à la fois (bouton, flèche →) ou en lecture automatique. Tout ce qui est calculé (OB, FVG, BOS, EQH/EQL,
+   zones d'unité supérieure, panneaux d'indicateurs, graphiques secondaires) ne voit QUE les bougies déjà révélées : aucune information du futur.
+   On peut changer d'unité de temps ou de paire pendant le replay : on reste au même moment (bougies fermées seulement).
+   Les dessins faits pendant le replay sont gardés comme les autres. Le direct reprend en quittant. */
+rp.on=false;rp.picked=false;rp.all=[];rp.i=-1;rp.play=false;rp.timer=0;rp.live=false;rp.src='';rp.nowT=0;rp.startT=0;rp.busy=false;rp.more=true;rp.pick=false;rp.mtfB=null;rp.mtfK='';rp.mtfZ=null;
+rp.spd=(()=>{const v=+load('rpspd',1);return[0.5,1,2,3,5,10].includes(v)?v:1})();
+function rp(){}
+{const b=document.createElement('button');b.className='btn';b.id='rpBtn';b.title='Replay : rejouer l\'historique bougie par bougie';b.innerHTML=svgI('rp')+'<span>Replay</span>';$('trainBtn').before(b)}
+wrap.insertAdjacentHTML('beforeend',`<div id="rpGuide" hidden><i></i><b></b></div><div id="rpBar" hidden role="toolbar" aria-label="Replay">
+  <button id="rpPick" title="Choisir la bougie de départ sur le graphique">${svgI('pick')}<span>Départ</span></button>
+  <button id="rpCal" title="Départ à une date précise" aria-label="Départ à une date précise" aria-haspopup="true" aria-expanded="false">${svgI('cal')}</button>
+  <span class="rpSep"></span>
+  <button id="rpBack" title="Reculer d'une bougie (←)" aria-label="Reculer d'une bougie">${svgI('back')}</button>
+  <button id="rpPlay" class="rpMain" title="Lecture / pause (Espace)" aria-label="Lecture">${svgI('play')}</button>
+  <button id="rpFwd" title="Avancer d'une bougie (→)" aria-label="Avancer d'une bougie">${svgI('fwd')}</button>
+  <select id="rpSpd" title="Vitesse de lecture" aria-label="Vitesse">${[0.5,1,2,3,5,10].map(v=>`<option value="${v}">${String(v).replace('.',',')} bougie${v>1?'s':''}/s</option>`).join('')}</select>
+  <button id="rpRe" title="Recommencer depuis le départ" aria-label="Recommencer">${svgI('re')}</button>
+  <span id="rpT" aria-live="polite"></span>
+  <button id="rpEnd" title="Quitter le replay et revenir au direct">${svgI('x')}<span>Quitter</span></button></div><div id="rpPop" hidden><label>Départ le <input id="rpDate" type="datetime-local"></label><span>Heure de ton appareil. La bougie qui contient ce moment sera la dernière affichée.</span></div>`);
+$('rpSpd').value=String(rp.spd);
+$('help').insertAdjacentHTML('beforeend','<span style="display:block;margin-top:6px">Replay : <kbd>→</kbd> avancer · <kbd>←</kbd> reculer · <kbd>Espace</kbd> lecture / pause</span>');
+const rpMsg=t=>{$('rpT').textContent=t},rpNote=t=>{rp.note=t;rpPaint()};
+const rpFmt=(t,short)=>{const d=realDate(t);return(short?`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${String(d.getFullYear()).slice(2)}`:`${pad(d.getDate())} ${MO[d.getMonth()]} ${d.getFullYear()}`)+(period<86400?` ${pad(d.getHours())}:${pad(d.getMinutes())}`:'')};
+function rpPaint(){const p=$('rpPlay');p.innerHTML=svgI(rp.play?'pause':'play');p.setAttribute('aria-label',rp.play?'Pause':'Lecture');p.classList.toggle('on',rp.play);
+  for(const id of['rpBack','rpPlay','rpFwd','rpRe'])$(id).disabled=!rp.picked||rp.busy;$('rpPick').classList.toggle('on',rp.pick);
+  if(rp.busy)return;if(rp.pick){rpMsg('Clique sur la bougie de départ');return}
+  if(!rp.picked){rpMsg('Choisis un départ');return}if(rp.note){rpMsg(rp.note);return}const b=bars[bars.length-1];if(b){rpMsg(rpFmt(b.time,$('rpBar').classList.contains('tiny')));$('px').textContent=fmt(b.close);$('px').style.color=b.close>=b.open?'var(--up)':'var(--dn)'}}
+function rpTitle(){$('live').className='rp';$('live').lastChild.textContent='Replay'}
+/* bougies révélées = rp.all[0..i] ; rp.nowT = fin de la dernière bougie révélée (heure de fermeture) */
+function rpReveal(i,keepView){rp.i=Math.max(0,Math.min(rp.all.length-1,i));bars=rp.all.slice(0,rp.i+1);rp.nowT=bars[bars.length-1].time+period;rp.picked=true;
+  rpSet(keepView);
+  if(!keepView)ts.setVisibleLogicalRange({from:bars.length-140,to:bars.length+40});
+  else{const r=ts.getVisibleLogicalRange();if(r&&(r.to<rp.i-2||r.from>rp.i))ts.setVisibleLogicalRange({from:rp.i-(r.to-r.from)*.7,to:rp.i+(r.to-r.from)*.3})}
+  rpAfter()}
+function rpAfter(){rp.note='';rpPaint();mcRefresh();rpPrefetch();dirty=true}
+/* setData en gardant exactement la vue (la bibliothèque garderait sinon la distance au bord droit et la vue sauterait) */
+function rpSet(keep){const r=keep?ts.getVisibleLogicalRange():null;setData();if(r)ts.setVisibleLogicalRange(r)}
+let rpSmcT=0,rpSmcAt=0;
+function rpSMC(){const n=Date.now(),gap=rp.play&&rp.spd>=3?220:0;clearTimeout(rpSmcT); // lecture rapide : détection au plus ~4 fois par seconde
+  if(n-rpSmcAt>=gap){rpSmcAt=n;computeSMC();dirty=true}else rpSmcT=setTimeout(()=>{rpSmcAt=Date.now();computeSMC();dirty=true},gap-(n-rpSmcAt))}
+function rpStep(d){if(!rp.on||!rp.picked||rp.busy)return false;
+  if(d>0){if(rp.i>=rp.all.length-1){if(rp.more&&!rp.live){rpForward();rpMsg('Chargement de la suite…');return'wait'}
+      rpSetPlay(false);rpNote('Présent atteint');$('rpT').title='Plus de bougies à rejouer : quitte le replay pour revenir au direct';return false}
+    const b=rp.all[++rp.i];bars.push(b);rp.nowT=b.time+period;cs.update(b);vs.update(volOf(b));rpSMC();mktSoon()}
+  else{if(rp.i<=20)return false;rp.i--;bars.pop();rp.nowT=bars[bars.length-1].time+period;rpSet(true)}
+  rpAfter();return true}
+function rpSetPlay(on){rp.play=!!on&&rp.picked;clearInterval(rp.timer);if(rp.play)rp.timer=setInterval(()=>{if(rpStep(1)===false)rpSetPlay(false)},1000/rp.spd);rpPaint()}
+/* bougies suivantes : chargées par paquets avant d'en avoir besoin (la lecture ne s'arrête pas) */
+async function rpForward(){if(rp.fwdBusy||!rp.more||rp.live||!rp.all.length)return;const last=rp.all[rp.all.length-1];
+  if(last.time+period>tNow()-period){rp.more=false;return}
+  rp.fwdBusy=true;const id=loadId,src=rp.src;
+  try{const m=await spanOf(INST,tf,last.time+period,Math.min(tNow(),last.time+1500*period));if(id!==loadId||src!==rp.src||!rp.on)return;
+    const n0=rp.all.length;rp.all=merge(rp.all.concat(m));if(rp.all.length===n0)rp.more=false}
+  catch(e){rpMsg('Erreur de chargement : '+e.message)}finally{rp.fwdBusy=false}}
+function rpPrefetch(){if(rp.on&&rp.picked&&rp.i>rp.all.length-200)rpForward()}
+/* aller au moment tEnd (heure de fermeture de la dernière bougie à montrer) : sur les bougies déjà chargées si possible, sinon chargement autour */
+async function rpGoto(tEnd,keepView){if(!rp.on)return;rpSetPlay(false);
+  const P=period,i=lastLE(rp.all,tEnd-P);
+  if(rp.all.length&&i>=60&&(i<rp.all.length-1||rp.live||tEnd<=rp.all[rp.all.length-1].time+P)){rpReveal(i,keepView);return}
+  const id=++loadId,src=INST+'|'+tf;rp.busy=true;rpMsg('Chargement…');rpPaint();
+  try{const to=Math.min(tNow(),tEnd+1200*P),m=await spanOf(INST,tf,tEnd-800*P,to);if(id!==loadId||!rp.on)return;
+    if(!m.length||m[0].time>tEnd-P){rp.busy=false;rpPaint();rpMsg(m.length?'Pas de bougies avant cette date chez '+exName():'Aucune bougie à cette date chez '+exName());return}
+    rp.all=m;rp.src=src;rp.live=false;rp.more=true;rp.busy=false;rpReveal(lastLE(rp.all,tEnd-P),false)}
+  catch(e){if(id!==loadId)return;rp.busy=false;rpPaint();rpMsg('Erreur de chargement : '+e.message)}}
+/* changement d'unité de temps ou de paire pendant le replay (appelé par loadTF) : même moment, bougies fermées seulement */
+rp.load=()=>{bars=[];cs.setData([]);vs.setData([]);rp.all=[];rp.mtfK='';mtfZ.key='';
+  if(!rp.picked){rp.picked=false;const id=++loadId;rp.busy=true;rpPaint();rpMsg('Chargement…'); // départ pas encore choisi : bougies récentes, comme en direct
+    spanOf(INST,tf,tNow()-1500*period,tNow()).then(m=>{if(id!==loadId||!rp.on)return;rp.busy=false;rp.all=m;rp.src=INST+'|'+tf;rp.live=true;bars=m.slice();setData();ts.setVisibleLogicalRange({from:bars.length-160,to:bars.length+15});rpPaint();mcRefresh()})
+      .catch(e=>{if(id===loadId){rp.busy=false;rpPaint();rpMsg('Erreur de chargement : '+e.message)}});return}
+  return rpGoto(Math.floor((rp.nowT-TZ)/period)*period+TZ)}; // unité plus grande : on recule jusqu'à la dernière bougie fermée (rien du futur)
+function rpEnter(){if(rp.on||training||!bars.length)return;rp.on=true;rp.picked=false;rp.live=true;rp.more=true;rp.src=INST+'|'+tf;rp.all=bars.slice();
+  ++loadId;closeWS();$('msg').textContent='';document.body.classList.add('replay');$('rpBar').hidden=false;$('rpBtn').classList.add('on');rpTitle();
+  setTool('cursor');sel=-1;for(const c of cells)cellStop(c);rpPickMode(true);rpPaint();mcRefresh()}
+function rpExit(){if(!rp.on)return;rpSetPlay(false);rpPickMode(false);rp.on=false;rp.busy=false;rp.picked=false;rp.mtfZ=null;rp.mtfB=null;rp.mtfK='';
+  document.body.classList.remove('replay');$('rpBar').hidden=true;$('rpBtn').classList.remove('on');$('px').style.color='';
+  mtfZ.key='';const src=rp.src,all=rp.all;rp.all=[];
+  if(training)return;$('live').className='';$('live').lastChild.textContent='Connexion…';
+  if(rp.live&&src===INST+'|'+tf&&all.length){++loadId;bars=all;setData();ts.scrollToRealTime();connectWS();bgLoad(loadId)} // reprise du direct : les bougies manquantes sont complétées à la connexion
+  else{bars=[];cs.setData([]);vs.setData([]);loadTF()}
+  stats();for(const c of cells)cellLoad(c);dirty=true}
+/* choix du départ : un trait suit la souris, les bougies à droite sont grisées ; clic = départ (glisser fait toujours défiler le graphique) */
+let rpDown=null;
+function rpPickMode(on){rp.pick=!!on&&rp.on;$('rpGuide').hidden=!rp.pick;wrap.classList.toggle('rppick',rp.pick);if(rp.pick)rpSetPlay(false);rpPaint()}
+function rpGuideAt(x){const g=$('rpGuide'),l=ts.coordinateToLogical(x);if(l===null||!bars.length){g.hidden=true;return null}
+  const i=Math.max(0,Math.min(bars.length-1,Math.round(l))),gx=ts.logicalToCoordinate(i);if(gx===null){g.hidden=true;return null}
+  g.hidden=false;g.style.left=gx+'px';g.style.width=Math.max(0,ts.width()-gx)+'px';g.style.top=el.offsetTop+'px';g.style.height=Math.max(0,el.clientHeight-ts.height())+'px';
+  g.querySelector('b').textContent=rpFmt(bars[i].time);return i}
+document.addEventListener('pointerdown',e=>{if(!rp.pick||e.button!==0)return;const r=el.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  if(!el.contains(e.target)&&e.target!==el||x<0||y<0||x>ts.width()||y>el.clientHeight-ts.height())return;
+  rpDown=[e.clientX,e.clientY];e.stopPropagation()},true); // pas de dessin ni de sélection pendant le choix (le graphique peut encore défiler)
+document.addEventListener('pointermove',e=>{if(!rp.pick)return;const r=el.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  if(x<0||y<0||x>ts.width()||y>el.clientHeight-ts.height()){if(!rpDown)$('rpGuide').hidden=true;return}rpGuideAt(x)},true);
+document.addEventListener('pointerup',e=>{if(!rp.pick||!rpDown)return;const moved=Math.hypot(e.clientX-rpDown[0],e.clientY-rpDown[1]);rpDown=null;if(moved>6)return;
+  const r=el.getBoundingClientRect(),i=rpGuideAt(e.clientX-r.left);if(i===null)return;e.stopPropagation();
+  rpPickMode(false);rp.startT=bars[i].time+period;rpReveal(i,true)},true); // en mode choix, bars a les mêmes index que rp.all
+wrap.addEventListener('pointerleave',()=>{if(rp.pick&&!rpDown)$('rpGuide').hidden=true});
+$('rpBtn').onclick=()=>rp.on?rpExit():rpEnter();
+$('rpEnd').onclick=rpExit;
+$('rpPick').onclick=()=>{if(rp.busy)return;if(rp.pick){rpPickMode(false);return}
+  if(rp.picked){bars=rp.all.slice();rpSet(true)} // on montre de nouveau toutes les bougies chargées pour choisir
+  rpPickMode(true)};
+$('rpPlay').onclick=()=>rpSetPlay(!rp.play);
+$('rpFwd').onclick=()=>{rpSetPlay(false);rpStep(1)};
+$('rpBack').onclick=()=>{rpSetPlay(false);rpStep(-1)};
+$('rpRe').onclick=()=>{if(rp.startT)rpGoto(Math.floor((rp.startT-TZ)/period)*period+TZ,true)}; // départ gardé tel quel : ramené à la dernière bougie fermée de l'unité actuelle
+$('rpSpd').onchange=()=>{rp.spd=+$('rpSpd').value;save('rpspd',rp.spd);if(rp.play)rpSetPlay(true)};
+$('rpDate').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')rpCal(false)});
+function rpCal(on){$('rpPop').hidden=!on;$('rpCal').setAttribute('aria-expanded',!!on);$('rpCal').classList.toggle('on',!!on);
+  if(on){const b=bars[bars.length-1];if(b&&!$('rpDate').value){const d=realDate(b.time-200*period);$('rpDate').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`}
+    try{$('rpDate').focus({preventScroll:true})}catch(e){}}}
+$('rpCal').onclick=()=>rpCal($('rpPop').hidden);
+document.addEventListener('pointerdown',e=>{if(!$('rpPop').hidden&&!e.target.closest('#rpPop,#rpCal'))rpCal(false)});
+/* barre de replay plus compacte quand le graphique principal est étroit (plusieurs graphiques, téléphone) */
+const rpSpdTxt=tiny=>{for(const o of $('rpSpd').options){const v=+o.value;o.textContent=tiny?'×'+String(v).replace('.',','):String(v).replace('.',',')+' bougie'+(v>1?'s':'')+'/s'}};
+new ResizeObserver(()=>{const w=wrap.clientWidth,t=w<520;$('rpBar').classList.toggle('nar',w<760);if(t!==$('rpBar').classList.contains('tiny')){$('rpBar').classList.toggle('tiny',t);rpSpdTxt(t);if(rp.on)rpPaint()}}).observe(wrap);
+$('rpDate').onchange=()=>{const v=$('rpDate').value;if(!v)return;const ms=new Date(v).getTime();if(!isFinite(ms))return;
+  const t=Math.floor(ms/1000)+TZ;if(t>tNow()-period){rpMsg('Choisis une date passée');return}
+  rpPickMode(false);rpCal(false);rp.startT=Math.floor((t-TZ)/period)*period+TZ+period;rpGoto(rp.startT,false)};
+document.addEventListener('keydown',e=>{if(!rp.on||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='ArrowRight'){e.preventDefault();rpSetPlay(false);rpStep(1)}
+  else if(e.key==='ArrowLeft'){e.preventDefault();rpSetPlay(false);rpStep(-1)}
+  else if(e.key===' '){e.preventDefault();rpSetPlay(!rp.play)}
+  else if(e.key==='Escape'&&rp.pick){if(rp.picked){bars=rp.all.slice(0,rp.i+1);rpSet(true)}rpPickMode(false)}},true);
+/* zones d'une unité supérieure pendant le replay : calculées sur les bougies de cette unité déjà FERMÉES au moment du replay */
+rp.mtf=W=>{const h=opts.mtf;if(!h||!TFS[h]||TFS[h][1]<=period||!(opts.ob||opts.fvg))return;const H=TFS[h][1],key=INST+'|'+h;
+  const B0=rp.mtfB;if(rp.mtfK!==key||!B0||!B0.length||B0[0].time>rp.nowT-150*H||B0.more&&B0[B0.length-1].time+H<rp.nowT){if(!rp.mtfBusy)rpMtfLoad(key);if(rp.mtfK!==key||!B0||!B0.length)return}
+  const B=rp.mtfB,k=lastLE(B,rp.nowT-H),zk=key+'|'+k+'|'+opts.obs+'|'+opts.fvgMin+'|'+opts.len+'|'+(+opts.obMin||0)+'|'+opts.obq;
+  if(!rp.mtfZ||rp.mtfZ.k!==zk){const S=B.slice(Math.max(0,k-599),k+1),T=i=>S[Math.min(i,S.length-1)].time,conv=z=>({...z,t1:T(z.i),t2:null});
+    rp.mtfZ=S.length<20?{k:zk,obs:[],fvg:[]}:{k:zk,obs:obScore(S,findOB(S,+opts.obs),+opts.fvgMin,+opts.len).filter(o=>o.end===null&&obqKeep(o)).slice(-8).map(conv),fvg:findFVG(S,+opts.fvgMin).filter(f=>f.end===null).slice(-8).map(conv)}}
+  if(opts.fvg)for(const f of rp.mtfZ.fvg)mtfSeg(f,W,f.up?'rgba(56,139,253,.07)':'rgba(171,71,188,.07)',f.up?'rgba(56,139,253,.6)':'rgba(171,71,188,.6)','FVG '+h);
+  if(opts.ob)for(const o of rp.mtfZ.obs)mtfSeg(o,W,o.up?'rgba(14,203,129,.08)':'rgba(246,70,93,.08)',o.up?'rgba(14,203,129,.75)':'rgba(246,70,93,.75)',(o.up?'OB+ ':'OB− ')+h+obqTag(o))};
+async function rpMtfLoad(key){rp.mtfBusy=true;const h=opts.mtf,H=TFS[h][1],at=rp.nowT;
+  try{const to=Math.min(tNow(),at+600*H),m=await spanOf(INST,h,at-700*H,to);if(!rp.on||key!==INST+'|'+opts.mtf)return;m.more=to<tNow()-H;rp.mtfB=m;rp.mtfK=key;rp.mtfZ=null;dirty=true}
+  catch(e){}finally{setTimeout(()=>{rp.mtfBusy=false},3000)}}
+let rpTr=false;new MutationObserver(()=>{const t=document.body.classList.contains('training');if(t===rpTr)return;rpTr=t;$('rpBtn').hidden=t;if(t&&rp.on)rpExit();mcApply()}).observe(document.body,{attributes:true,attributeFilter:['class']});
+
+/* ---------- plusieurs graphiques côte à côte ----------
+   Mises en page : 1, 2 côte à côte, 2 l'un sous l'autre, 3 et 4 graphiques. Le graphique principal garde tous les outils (dessins, panneaux,
+   alertes) ; les autres ont chacun leur unité de temps et leur paire (par défaut celle du principal), affichent les mêmes indicateurs SMC
+   et tous les dessins de la paire, le réticule est partagé et ils suivent le défilement du principal (réglable). Double-clic sur un
+   graphique secondaire (ou bouton ⤢) : il devient le principal, les deux échangent leur unité et leur paire. */
+const MCL={'1':0,'2h':1,'2v':1,'3':2,'4':3},MCN={'1':'Un graphique','2h':'Deux côte à côte','2v':'Deux l\'un sous l\'autre','3':'Trois','4':'Quatre'};
+const MCI={'1':'<rect x="3" y="4" width="18" height="16" rx="1.5"/>','2h':'<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M12 4v16"/>','2v':'<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 12h18"/>',
+  '3':'<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M13 4v16M13 12h8"/>','4':'<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M12 4v16M3 12h18"/>'};
+let mc=Object.assign({lay:'1',cells:[{tf:'4H',pin:null},{tf:'1H',pin:null},{tf:'1m',pin:null}],rx:.5,ry:.5,my:.62,sync:true},load('mc',{}));
+if(!MCL.hasOwnProperty(mc.lay))mc.lay='1';mc.cells=[0,1,2].map(k=>{const c=(mc.cells||[])[k]||{};return{tf:TFS[c.tf]?c.tf:['4H','1H','1m'][k],pin:typeof c.pin==='string'&&INSTRE.test(c.pin)?c.pin:null}});
+const mcSave=()=>save('mc',mc);
+if(window.GV_TPL)GV_TPL.add('mc','Graphiques côte à côte (mise en page, unités, paires)',{mc:{}}); // les modèles gardent aussi la mise en page des graphiques
+const cells=[];
+{const d=document.createElement('details');d.id='mcD';d.innerHTML=`<summary title="Plusieurs graphiques côte à côte">${svgI('lay')}<span>Graphiques ▾</span></summary><div class="menu mcmenu">
+  <div class="mclays">${Object.keys(MCL).map(k=>`<button data-l="${k}" title="${MCN[k]}" aria-label="${MCN[k]}"><svg viewBox="0 0 24 24" aria-hidden="true">${MCI[k]}</svg></button>`).join('')}</div>
+  <label><input type="checkbox" id="mcSync"> Suivre le défilement du graphique principal</label>
+  <div class="note">Les dessins se font sur le graphique principal (à gauche ou en haut) et apparaissent sur tous ceux de la même paire. Change l'unité ou la paire d'un graphique avec ses menus ; double-clic dessus (ou ⤢) pour en faire le principal. Le réticule est partagé. En replay, tous les graphiques restent au même moment.</div></div>`;
+  $('rpBtn').before(d);
+  d.addEventListener('toggle',()=>{paintMcMenu();if(!d.open||!isMob())return;document.querySelectorAll('header details[open]').forEach(o=>{if(o!==d)o.open=false});
+    const m=d.querySelector('.menu'),top=document.querySelector('header').getBoundingClientRect().bottom+6;m.style.top=top+'px';m.style.maxHeight=(VH()-top-12)+'px'})}
+function paintMcMenu(){document.querySelectorAll('.mclays button').forEach(b=>b.classList.toggle('on',b.dataset.l===mc.lay));$('mcSync').checked=!!mc.sync}
+document.querySelector('.mclays').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(!b||b.dataset.l===mc.lay)return;mc.lay=b.dataset.l;mc.rx=mc.lay==='3'?.6:.5;mc.ry=mc.lay==='2v'?.62:.5;mcSave();paintMcMenu();mcApply()});
+$('mcSync').onchange=()=>{mc.sync=$('mcSync').checked;mcSave();mcSyncAll()};
+const instOf=c=>{const i=c.cfg.pin||INST;return isMX(i)&&!MX_RELAY?asset(i):i}; // MEXC sans relais : la même paire sur OKX
+const dkOf=i=>asset(i)===BTC?'drawings':'dw_'+asset(i);
+const pdOf=(i,B)=>{const t=load('ticks',{})[i];if(t)return t;const p=B&&B.length?B[B.length-1].close:0;if(!p)return'0.1';const dc=Math.max(0,Math.min(10,5-Math.floor(Math.log10(p))));return dc?(1/10**dc).toFixed(dc):'1'};
+function mkCell(k){const box=document.createElement('div');box.className='mcc';box.dataset.k=k;
+  box.innerHTML=`<div class="mcch"></div><canvas class="mcov"></canvas><div class="mch"><select class="mcp" aria-label="Paire de ce graphique"></select><select class="mct" aria-label="Unité de temps de ce graphique">${Object.keys(TFS).map(t=>`<option>${t}</option>`).join('')}</select><span class="mcpx"></span><button class="mcm" title="En faire le graphique principal (ou double-clic sur le graphique)" aria-label="En faire le graphique principal">⤢</button></div><div class="mcmsg"></div><i class="mcg mcgx" title="Tirer pour changer la largeur"></i><i class="mcg mcgy" title="Tirer pour changer la hauteur"></i>`;
+  $('main').appendChild(box);
+  const ch=LightweightCharts.createChart(box.querySelector('.mcch'),{autoSize:true,localization:{locale:'fr-FR',timeFormatter:t=>{const d=realDate(t);return`${pad(d.getDate())} ${MO[d.getMonth()]} '${String(d.getFullYear()).slice(2)}`+(TFS[c.cfg.tf][1]<86400?`  ${pad(d.getHours())}:${pad(d.getMinutes())}`:'')}},
+    layout:{background:{color:'#0b0e11'},textColor:'#8a929c',fontFamily:'Inter,system-ui,sans-serif',fontSize:11,attributionLogo:false},grid:{vertLines:{color:'#151a20'},horzLines:{color:'#151a20'}},crosshair:{mode:0},
+    rightPriceScale:{borderColor:'#232931'},timeScale:{borderColor:'#232931',timeVisible:true,secondsVisible:false,rightOffset:8,tickMarkFormatter:chart.options().timeScale.tickMarkFormatter}});
+  const c={k,box,ch,cfg:mc.cells[k],all:[],view:[],inst:'',tf:'',ld:0,ws:null,wsT:0,last:0,smc:{brk:[],obs:[],fvg:[],liq:[]},smcK:'',sig:'',dirty:true,vn:0,vt:0,first:true,older:false,noMore:false,user:0,
+    cs:ch.addCandlestickSeries({borderVisible:false,priceFormat:{type:'price',precision:2,minMove:.01}}),vs:ch.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false}),
+    ov:box.querySelector('.mcov')};c.ctx=c.ov.getContext('2d');c.el=box.querySelector('.mcch');c.ts=ch.timeScale();
+  ch.priceScale('vol').applyOptions({scaleMargins:{top:0.86,bottom:0}});
+  const sp=box.querySelector('.mcp'),st=box.querySelector('.mct');
+  sp.onchange=()=>{c.cfg.pin=sp.value||null;mcSave();cellLoad(c)};st.onchange=()=>{c.cfg.tf=st.value;mcSave();cellLoad(c)};
+  for(const s of[sp,st])s.addEventListener('keydown',e=>e.stopPropagation());
+  box.querySelector('.mcm').onclick=()=>mcMakeMain(c);
+  c.el.addEventListener('dblclick',()=>mcMakeMain(c));
+  const act=()=>{c.user=Date.now()+1500};for(const ev of['pointerdown','wheel','touchstart'])c.el.addEventListener(ev,act,{passive:true});
+  c.ts.subscribeVisibleLogicalRangeChange(r=>{c.dirty=true;if(r&&r.from<10&&Date.now()<c.user)cellOlder(c)});
+  ch.subscribeCrosshairMove(p=>mcCross(c,p));
+  for(const[g,ax]of[[box.querySelector('.mcgx'),'x'],[box.querySelector('.mcgy'),'y']]){let s=null;
+    g.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();g.setPointerCapture(e.pointerId);const m=$('main').getBoundingClientRect(),t=$('tools').getBoundingClientRect();s={m,t}});
+    g.addEventListener('pointermove',e=>{if(!s)return;const{m,t}=s,mob=isMob();
+      if(ax==='x'){const x0=mob?m.left:t.right,w=m.right-x0;mc.rx=Math.max(.2,Math.min(.8,(e.clientX-x0)/w))}
+      else{const h=m.height-(mob?t.height:0),y=e.clientY-m.top,f=Math.max(.2,Math.min(.8,mob?1-y/h:y/h));if(mob)mc.my=f;else mc.ry=f}mcGrid()});
+    const end=()=>{if(s){s=null;mcSave()}};g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
+    g.addEventListener('dblclick',()=>{if(ax==='x')mc.rx=.5;else if(isMob())mc.my=.62;else mc.ry=.5;mcSave();mcGrid()})}
+  return c}
+function paintCellHead(c){const sp=c.box.querySelector('.mcp'),st=c.box.querySelector('.mct'),opt=[`<option value="">${symName(INST)}${isMob()?'':' (principal)'}</option>`];sp.title='Paire : la même que le graphique principal, ou une de ta liste ★';
+  for(const i of watch.concat(c.cfg.pin&&!watch.includes(c.cfg.pin)?[c.cfg.pin]:[]))if(i!==INST)opt.push(`<option value="${i}">${symName(i)} · ${exName(i)}</option>`);
+  sp.innerHTML=opt.join('');sp.value=c.cfg.pin&&c.cfg.pin!==INST?c.cfg.pin:'';st.value=c.cfg.tf;
+  c.box.querySelector('.mcpx').textContent=c.view.length?pfmt(c.view[c.view.length-1].close,c.pd||'0.1'):''}
+/* mise en page : grille CSS sur #main (barre d'outils + graphique principal + graphiques secondaires) */
+function mcApply(){const want=training?0:MCL[mc.lay];
+  while(cells.length>want){const c=cells.pop();cellStop(c);c.ch.remove();c.box.remove()}
+  while(cells.length<want)cells.push(mkCell(cells.length));
+  document.body.classList.toggle('mc-on',want>0);mcGrid();for(const c of cells){paintCellHead(c);if(c.inst!==instOf(c)||c.tf!==c.cfg.tf)cellLoad(c);else mcRefreshCell(c)}dirty=true}
+function mcGrid(){const M=$('main'),tl=$('tools'),n=cells.length,rx=mc.rx,ry=mc.ry,fr=(a)=>`minmax(0,${a}fr)`;
+  const set=(e,r,c)=>{e.style.gridRow=r;e.style.gridColumn=c};
+  if(!n){M.style.gridTemplateColumns=M.style.gridTemplateRows='';for(const e of[tl,wrap])set(e,'','');return}
+  if(isMob()){ // téléphone : graphiques secondaires en bande au-dessus, graphique principal dessous, outils en bas
+    M.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;M.style.gridTemplateRows=`${fr(1-mc.my)} ${fr(mc.my)} auto`;
+    set(wrap,'2','1/-1');set(tl,'3','1/-1');cells.forEach((c,i)=>{set(c.box,'1',String(i+1));c.box.dataset.g=i?'':'y'})}
+  else{const L=mc.lay,two=fr(rx)+' '+fr(1-rx),rows=fr(ry)+' '+fr(1-ry);
+    M.style.gridTemplateColumns='auto '+(L==='2v'?fr(1):two);M.style.gridTemplateRows=L==='2h'?fr(1):rows;set(tl,'1/-1','1');
+    if(L==='2h'){set(wrap,'1','2');set(cells[0].box,'1','3');cells[0].box.dataset.g='x'}
+    if(L==='2v'){set(wrap,'1','2');set(cells[0].box,'2','2');cells[0].box.dataset.g='y'}
+    if(L==='3'){set(wrap,'1/3','2');set(cells[0].box,'1','3');set(cells[1].box,'2','3');cells[0].box.dataset.g='x';cells[1].box.dataset.g='xy'}
+    if(L==='4'){set(wrap,'1','2');set(cells[0].box,'1','3');set(cells[1].box,'2','2');set(cells[2].box,'2','3');cells[0].box.dataset.g='x';cells[1].box.dataset.g='y';cells[2].box.dataset.g='xy'}}}
+matchMedia('(max-width:700px)').addEventListener('change',()=>mcGrid());
+/* données d'un graphique secondaire */
+async function cellLoad(c){cellStop(c);const id=++c.ld,inst=instOf(c),u=c.cfg.tf;c.inst=inst;c.tf=u;c.all=[];c.view=[];c.vn=0;c.first=true;c.rpAt=rp.on&&rp.picked?rp.nowT:0;c.noMore=false;c.smcK='';c.drawK='';c.pd=pdOf(inst);
+  c.cs.setData([]);c.vs.setData([]);paintCellHead(c);c.box.querySelector('.mcmsg').textContent='Chargement…';
+  const P=TFS[u][1],at=rp.on&&rp.picked?rp.nowT:tNow();
+  const pre=cellTake(inst,u);
+  try{const m=pre||await spanOf(inst,u,at-1000*P,Math.min(tNow(),at+(rp.on&&rp.picked?600*P:0)));if(id!==c.ld)return;c.all=m;c.pd=pdOf(inst,m);
+    c.cs.applyOptions({priceFormat:{type:'price',precision:(c.pd.split('.')[1]||'').length,minMove:+c.pd}});c.box.querySelector('.mcmsg').textContent=m.length?'':'Aucune bougie';
+    c.first=true;mcRefreshCell(c,true);if(!rp.on)cellWS(c)}
+  catch(e){if(id!==c.ld)return;c.box.querySelector('.mcmsg').textContent=(isMX(inst)&&!MX_RELAY?'MEXC demande le relais : ':'Erreur : ')+e.message+'. Nouvel essai…';setTimeout(()=>{if(id===c.ld)cellLoad(c)},5000)}}
+/* échange avec le principal : on réutilise les bougies déjà chargées (pas d'attente) */
+let mcHand=null;const cellTake=(i,u)=>{const h=mcHand;if(h&&h.inst===i&&h.tf===u&&!rp.on){mcHand=null;return h.bars}return null};
+function mcTake(i,u){for(const c of cells)if(c.inst===i&&c.tf===u&&c.handoff&&c.all.length>50){c.handoff=false;return c.all.slice(-1500)}return null}
+async function cellOlder(c){if(c.older||c.noMore||!c.all.length)return;c.older=true;const id=c.ld,P=TFS[c.tf][1],f=c.all[0].time;
+  try{const m=await spanOf(c.inst,c.tf,f-600*P,f-1);if(id!==c.ld)return;if(!m.length)c.noMore=true;else{const n0=c.all.length;c.all=merge(m.concat(c.all));const add=c.all.length-n0,r=c.ts.getVisibleLogicalRange();mcRefreshCell(c,true);if(r)c.ts.setVisibleLogicalRange({from:r.from+add,to:r.to+add})}}
+  catch(e){}finally{c.older=false}}
+function cellStop(c){clearTimeout(c.wsT);if(c.ws){c.ws.onclose=null;c.ws.onmessage=null;try{c.ws.close()}catch(e){}c.ws=null}}
+function cellWS(c){cellStop(c);if(rp.on||training)return;const id=c.ld,inst=c.inst,u=c.tf,mx=isMX(inst);let s;
+  const retry=()=>{c.wsT=setTimeout(()=>{if(id===c.ld&&!rp.on)cellWS(c)},3000)};
+  try{s=new WebSocket(mx?'wss://contract.mexc.com/edge':'wss://ws.okx.com/ws/v5/business')}catch(e){retry();return}
+  c.ws=s;c.last=Date.now();const ch='candle'+TFS[u][0];
+  s.onopen=()=>{s.send(JSON.stringify(mx?{method:'sub.kline',param:{symbol:inst.slice(5),interval:MXTF[u]}}:{op:'subscribe',args:[{channel:ch,instId:inst}]}));c.last=Date.now();cellGap(c,id)};
+  s.onmessage=e=>{c.last=Date.now();if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(mx){if(m.channel!=='push.kline'||!m.data||m.data.symbol!==inst.slice(5)||m.data.interval!==MXTF[u])return;const k=m.data;cellBar(c,{time:+k.t+TZ,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.q})}
+    else{if(!m.data||!m.arg||m.arg.channel!==ch)return;for(const r of m.data)cellBar(c,parse(r))}};
+  s.onclose=()=>{if(c.ws!==s)return;c.ws=null;retry()}}
+setInterval(()=>{for(const c of cells){if(c.ws&&c.ws.readyState===1){if(Date.now()-c.last>60000)c.ws.close();else c.ws.send(isMX(c.inst)?JSON.stringify({method:'ping'}):'ping')}}},20000);
+async function cellGap(c,id){try{const m=await spanOf(c.inst,c.tf,tNow()-300*TFS[c.tf][1],tNow());if(id!==c.ld||!m.length)return;
+  if(c.all.length&&m[0].time>c.all[c.all.length-1].time){c.all=m}else c.all=merge(c.all.concat(m));mcRefreshCell(c)}catch(e){}}
+function cellBar(c,b){if(!isFinite(b.time)||!isFinite(b.close))return;const l=c.all[c.all.length-1];if(!l||b.time<l.time)return;
+  if(b.time-l.time>TFS[c.tf][1]){cellGap(c,c.ld);return}if(b.time>l.time)c.all.push(b);else c.all[c.all.length-1]=b;mcRefreshCell(c)}
+/* ce que montre un graphique secondaire : tout en direct ; en replay, seulement les bougies fermées au moment du replay,
+   plus la bougie en cours d'une unité supérieure, reconstruite avec les bougies révélées du principal (même paire) */
+function cellView(c){if(!rp.on||!rp.picked)return c.all;const P=TFS[c.tf][1],now=rp.nowT,k=lastLE(c.all,now-P),out=c.all.slice(0,k+1),nx=c.all[k+1];
+  const t0=nx?nx.time:k>=0?c.all[k].time+P:null;
+  if(t0!==null&&t0<now&&asset(c.inst)===asset(INST)&&period<P){let o=null;for(let j=lastLE(bars,t0-1)+1;j<bars.length;j++){const b=bars[j];if(b.time<t0)continue;
+      if(!o)o={time:t0,open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume};else{o.high=Math.max(o.high,b.high);o.low=Math.min(o.low,b.low);o.close=b.close;o.volume+=b.volume}}if(o)out.push(o)}
+  return out}
+function mcRefresh(){for(const c of cells)mcRefreshCell(c)}
+function mcRefreshCell(c,full){if(!c.inst)return;
+  if(rp.on&&rp.picked&&!c.rpBusy){const P=TFS[c.tf][1],a=c.all,far=Math.abs(rp.nowT-(c.rpAt||0))>300*P;
+    if(far&&(!a.length||a[0].time>rp.nowT-100*P||(a[a.length-1].time+P<rp.nowT&&a[a.length-1].time<tNow()-2*P)))return cellRp(c)}
+  const v=cellView(c),n=v.length,L=v[n-1];
+  // ajout ou mise à jour de la dernière bougie seulement : update() (rapide) ; sinon tout est redonné
+  const inc=!full&&!c.first&&c.vn>1&&n>=c.vn&&n<=c.vn+1&&v[c.vn-2]&&v[c.vn-2].time===c.vt;
+  if(inc){for(let j=c.vn-1;j<n;j++){c.cs.update(v[j]);c.vs.update(volOf(v[j]))}}
+  else{c.cs.setData(v);c.vs.setData(v.map(volOf));if(c.first&&n){c.first=false;c.ts.setVisibleLogicalRange({from:n-120,to:n+8})}}
+  if(n!==c.vn)c.smcK='';c.view=v;c.vn=n;c.vt=n>1?v[n-2].time:0;
+  c.dirty=true;if(L)c.box.querySelector('.mcpx').textContent=pfmt(L.close,c.pd);mcSyncCell(c)}
+async function cellRp(c){c.rpBusy=true;const id=c.ld,P=TFS[c.tf][1],at=rp.nowT;c.box.querySelector('.mcmsg').textContent='Chargement…';
+  try{const m=await spanOf(c.inst,c.tf,at-800*P,Math.min(tNow(),at+800*P));if(id!==c.ld)return;c.all=m;c.rpAt=at;c.first=true;c.box.querySelector('.mcmsg').textContent=m.length?'':'Aucune bougie à cette date'}
+  catch(e){if(id===c.ld)c.box.querySelector('.mcmsg').textContent='Erreur : '+e.message}finally{if(id===c.ld){setTimeout(()=>{c.rpBusy=false},1500);mcRefreshCell(c,true)}}}
+/* défilement lié : le bord droit de chaque graphique secondaire suit le moment de la dernière bougie visible du principal (chacun garde son zoom) */
+let mcSyncing=false;
+function mcSyncCell(c){if(!mc.sync||!bars.length||!c.view.length||Date.now()<c.user)return;const r=ts.getVisibleLogicalRange(),cr=c.ts.getVisibleLogicalRange();if(!r||!cr)return;
+  const n=bars.length,span=cr.to-cr.from,V=c.view,P=TFS[c.tf][1];let to;
+  if(r.to>=n-1)to=V.length-1+8; // principal au bord droit : celui-ci aussi
+  else{const t=lToT(Math.max(0,Math.floor(r.to)))+period,j=lastLE(V,t-1);if(j<0)return;to=j+(t-V[j].time)/P}
+  if(Math.abs(to-cr.to)<.3)return;mcSyncing=true;c.ts.setVisibleLogicalRange({from:to-span,to});mcSyncing=false}
+function mcSyncAll(){for(const c of cells)mcSyncCell(c)}
+let mcSyncRaf=0;ts.subscribeVisibleLogicalRangeChange(()=>{if(!cells.length||mcSyncRaf)return;mcSyncRaf=requestAnimationFrame(()=>{mcSyncRaf=0;mcSyncAll()})});
+/* réticule partagé (même moment ; même prix si même paire) */
+let mcX=false;
+function mcCross(src,p){if(mcX)return;mcX=true;try{const t=p&&p.time,y=p&&p.point?p.point.y:null;
+    const sInst=src?src.inst:INST,sSer=src?src.cs:cs,price=y!==null?sSer.coordinateToPrice(y):null;
+    for(const c of cells){if(c===src)continue;if(t==null||!c.view.length){c.ch.clearCrosshairPosition();continue}
+      const j=lastLE(c.view,t);if(j<0){c.ch.clearCrosshairPosition();continue}const pr=price!==null&&asset(c.inst)===asset(sInst)?price:c.view[j].close;c.ch.setCrosshairPosition(pr,c.view[j].time,c.cs)}
+    if(src){if(t==null||!bars.length)chart.clearCrosshairPosition();else{const j=lastLE(bars,t);if(j>=0)chart.setCrosshairPosition(price!==null&&asset(src.inst)===asset(INST)?price:bars[j].close,bars[j].time,cs)}}}
+  finally{mcX=false}}
+chart.subscribeCrosshairMove(p=>{if(cells.length)mcCross(null,p)});
+/* le graphique secondaire devient le principal : échange des unités (et des paires si elles diffèrent) */
+function mcMakeMain(c){if(training||!c.inst)return;const ni=c.inst,nt=c.tf,oi=INST,ot=tf;
+  c.handoff=!rp.on;mcHand=!rp.on&&bars.length?{inst:oi,tf:ot,bars:bars.slice(-1500)}:null;
+  c.cfg.tf=ot;c.cfg.pin=asset(ni)===asset(oi)?null:oi;mcSave();
+  if(nt!==tf){tf=nt;period=TFS[tf][1];save('tf',tf);paintTF()}
+  if(ni!==INST)setInst(ni);else{pending=null;bars=[];smc={brk:[],obs:[],fvg:[],liq:[]};cs.setData([]);vs.setData([]);mktClear();loadTF()}
+  for(const x of cells){paintCellHead(x);if(x!==c&&!x.cfg.pin&&x.inst!==instOf(x))cellLoad(x)}cellLoad(c)}
+/* rendu des zones SMC et des dessins sur chaque graphique secondaire (mêmes fonctions que le principal) */
+function cellDraw(c){const dpr=window.devicePixelRatio||1,w=c.el.clientWidth,h=c.el.clientHeight;
+  if(c.smcK===''&&c.view.length){const v={bars:c.view,period:TFS[c.tf][1],tf:c.tf,PD:(c.pd.split('.')[1]||'').length,ctx:c.ctx,el:c.el,ts:c.ts,cs:c.cs,smc:c.smc,drawings:[]};
+    withView(v,()=>{computeSMC();c.smc=smc});c.smcK='ok';c.dirty=true}
+  const same=asset(c.inst)===asset(INST),dws=same?drawings:(c.drawK===dkOf(c.inst)&&Date.now()-c.drawAt<3000?c.dws:(c.drawK=dkOf(c.inst),c.drawAt=Date.now(),c.dws=load(c.drawK,[])));
+  const r=c.view.length?c.ts.getVisibleLogicalRange():null,lp=c.view.length?c.view[c.view.length-1].close:0;
+  const sig=[w,h,dpr,r&&r.from,r&&r.to,c.view.length&&c.cs.priceToCoordinate(lp),c.view.length&&c.cs.priceToCoordinate(lp*1.01),c.view.length,c.ts.width(),dws.length,same?hist.length+'|'+fut.length+'|'+sel+'|'+(drag||pending?Date.now():0):'',mcOptK].join('|');
+  if(!c.dirty&&sig===c.sig)return;c.dirty=false;c.sig=sig;
+  if(c.ov.width!==Math.round(w*dpr)||c.ov.height!==Math.round(h*dpr)){c.ov.width=Math.round(w*dpr);c.ov.height=Math.round(h*dpr)}
+  if(c.ov.style.width!==w+'px'||c.ov.style.height!==h+'px'){c.ov.style.width=w+'px';c.ov.style.height=h+'px'}
+  c.ctx.setTransform(dpr,0,0,dpr,0,0);c.ctx.clearRect(0,0,w,h);if(!c.view.length)return;
+  const W=c.ts.width(),Hh=h-c.ts.height();c.ctx.save();c.ctx.beginPath();c.ctx.rect(0,0,W,Hh);c.ctx.clip();
+  const v={bars:c.view,period:TFS[c.tf][1],tf:c.tf,PD:(c.pd.split('.')[1]||'').length,ctx:c.ctx,el:c.el,ts:c.ts,cs:c.cs,smc:c.smc,drawings:dws};
+  try{withView(v,()=>{
+    if(opts.fvg)for(const f of smc.fvg)zoneSegs(f,W,f.up?'rgba(56,139,253,.13)':'rgba(171,71,188,.13)',f.up?'rgba(56,139,253,.55)':'rgba(171,71,188,.55)','FVG'+pct(f));
+    if(opts.ob)for(const o of smc.obs)zoneSegs(o,W,o.up?'rgba(14,203,129,.14)':'rgba(246,70,93,.14)',o.up?'rgba(14,203,129,.7)':'rgba(246,70,93,.7)',(o.up?'OB+':'OB−')+obqTag(o)+pct(o));
+    labFlush();
+    if(opts.liq)for(const q of smc.liq){const x1=XI(q.a),x2=XI(q.b),y=Y(q.p);if(x1===null||x2===null||y===null)continue;
+      ctx.strokeStyle='#f0b90b';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();ctx.lineWidth=1;ctx.setLineDash([1,3]);ctx.beginPath();ctx.moveTo(x2,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);
+      label((q.hi?'EQH':'EQL')+' $$$',W-6,y+(q.hi?-9:9),'#f0b90b','right','rgba(11,14,17,.85)')}
+    if(opts.bos)for(const b of smc.brk){const x1=XI(b.a),x2=XI(b.b),y=Y(b.p);if(x1===null||x2===null||y===null||x2<0||x1>W)continue;
+      const col=b.up?'#0ecb81':'#f6465d';ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash(b.t==='CHoCH'?[5,4]:[]);ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();ctx.setLineDash([]);label(b.t,(x1+x2)/2,y+(b.up?-8:8),col,'center')}
+    drawings.forEach(d=>{if(d.type==='image'&&dVis(d))drawOne(d,W,false)});drawings.forEach(d=>{if(d.type!=='image'&&dVis(d))drawOne(d,W,false)});
+  })}catch(e){}
+  c.ctx.restore()}
+function cellLoop(){requestAnimationFrame(cellLoop);if(!cells.length)return;const k=JSON.stringify(cc);
+  for(const c of cells){if(c.cc!==k){c.cc=k;c.cs.applyOptions({upColor:cc.hollow?'rgba(0,0,0,0)':cc.up,downColor:cc.dn,borderVisible:cc.border||cc.hollow,borderUpColor:cc.up,borderDownColor:cc.dn,wickUpColor:cc.up,wickDownColor:cc.dn})}cellDraw(c)}}
+requestAnimationFrame(cellLoop);
+/* réglages SMC changés : recalcul sur les graphiques secondaires aussi */
+let mcOptK='';setInterval(()=>{const k=JSON.stringify(opts);if(k!==mcOptK){mcOptK=k;for(const c of cells){c.smcK='';c.dirty=true}}},500);
+setInterval(()=>{for(const c of cells)c.dirty=true},2000); // dessins changés ailleurs (synchro, autre paire) : redessin régulier
+/* nouvelle bougie en direct : détection SMC du graphique secondaire recalculée (au plus toutes les 10 s pour la bougie en cours) */
+setInterval(()=>{for(const c of cells){c.smcK='';c.dirty=true}},10000);
+/* la paire du principal change : les graphiques qui la suivent rechargent */
+let mcInst=INST;setInterval(()=>{if(INST!==mcInst){mcInst=INST;for(const c of cells){paintCellHead(c);if(c.inst!==instOf(c))cellLoad(c)}}},300);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)for(const c of cells)if(!rp.on&&c.inst&&(!c.ws||c.ws.readyState>1))cellWS(c)});
+mcApply();
 
 /* passerelle vers le module « Comptes et synchro » (script module plus bas) */
 window.GV={SYNCK,isDK,dk,inst:()=>INST,training:()=>training,busy:()=>!!(drag||pending),
