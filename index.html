@@ -318,6 +318,7 @@ body.training #panes{display:none}body.training #chart{bottom:0}
       <kbd>Ctrl</kbd>+<kbd>Z</kbd> annuler · <kbd>Ctrl</kbd>+<kbd>Y</kbd> rétablir · <kbd>Échap</kbd> stop<br>
       Clic-clic ou glisser pour tracer.<br>Clic sur un dessin pour le sélectionner,<br>glisser ses poignées pour l'ajuster.<br>
       Panneaux d'indicateurs : ligne, flèche, demi-droite,<br>droite prolongée, horizontale et rayon s'y tracent aussi
+      <span style="display:block;margin-top:6px">OB / FVG : le % = entrée la plus profonde d'une mèche ;<br>au-delà de 70 %, la zone est considérée finie et s'efface</span>
     </div>
   </details>
   </div>
@@ -469,10 +470,16 @@ async function loadTF(){
   try{
     const d=isMX()?await mxKl(Date.now()/1000):await get(`market/candles?instId=${INST}&bar=${TFS[tf][0]}&limit=300`);
     if(id!==loadId)return;
-    bars=merge(d);setData();
+    bars=merge(d);
+    if(bars.length&&!load('ticks',{})[INST]){const p=bars[bars.length-1].close,dc=Math.max(0,Math.min(10,5-Math.floor(Math.log10(p))));const g=dc?(1/10**dc).toFixed(dc):'1';if(g!==TICK){TICK=g;applyTick()}} // paire jamais ouverte : décimales d'après le prix
+    setData();
     ts.setVisibleLogicalRange({from:bars.length-160,to:bars.length+15});
     $('msg').textContent='';connectWS();bgLoad(id);
-  }catch(e){$('msg').textContent='Erreur de chargement '+exName()+' : '+e.message+'. Nouvelle tentative…';setTimeout(()=>id===loadId&&loadTF(),4000)}
+  }catch(e){
+    if(isMX()&&!MX_RELAY){ // MEXC sans relais : inutile de réessayer en boucle, on propose la même paire sur OKX
+      $('msg').innerHTML='Les bougies MEXC demandent le petit relais gratuit (pas encore installé). <button class="btn" id="msgOkx" style="pointer-events:auto;margin-left:6px">Afficher '+symName(INST)+' sur OKX</button>';
+      $('msgOkx').onclick=()=>setInst(asset());return}
+    $('msg').textContent='Erreur de chargement '+exName()+' : '+e.message+'. Nouvelle tentative…';setTimeout(()=>id===loadId&&loadTF(),4000)}
 }
 /* Historique en arrière-plan : jusqu'à 10 000 bougies, par vagues de 9 requêtes en parallèle
    (OKX autorise 20 requêtes / 2 s), chaque requête couvrant 100 bougies calculées à l'avance. */
@@ -567,7 +574,7 @@ stats();setInterval(stats,30000);
    Zones : sur les OB et FVG affichés de la paire courante (unité courante + unité supérieure) : première entrée dans la zone,
    et entrée à 70 % de la profondeur d'un OB (l'entrée idéale de Pat). Chaque zone ne prévient qu'une fois. */
 let alerts=Object.assign({list:[],zt:false,z70:false},load('alerts',{}));alerts.list=(alerts.list||[]).filter(a=>a&&INSTRE.test(a.inst)&&isFinite(a.p));
-const alSave=()=>{save('alerts',alerts);paintAlerts();dirty=true},alFired=new Set();
+const alSave=()=>{save('alerts',alerts);paintAlerts();dirty=true},alFired=new Map(); // zone -> 'out' (prix dehors), 'in' (déjà dedans à la 1re vue), 'done' (alerte envoyée)
 function notify(title,body){const t=$('toast');t.textContent=title+(body?' · '+body:'');t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,12000);t.onclick=()=>t.hidden=true;
   try{const A=window.AudioContext||window.webkitAudioContext;if(A){const c=notify.ac||(notify.ac=new A()),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.25,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.6);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.65)}}catch(e){}
   try{if('Notification'in window&&Notification.permission==='granted')new Notification(title,{body,icon:'icons/icon-192.png',tag:title})}catch(e){}}
@@ -580,9 +587,11 @@ function checkAlerts(p,inst=INST){if(!isFinite(p)||training)return;const prev=pr
   const zones=[];if(opts.ob)for(const o of smc.obs)zones.push([o,'OB',tf]);if(opts.fvg)for(const f of smc.fvg)zones.push([f,'FVG',tf]);
   if(mtfOn()&&mtfZ.key){if(opts.ob)for(const o of mtfZ.obs)zones.push([o,'OB',mtfZ.h]);if(opts.fvg)for(const f of mtfZ.fvg)zones.push([f,'FVG',mtfZ.h])}
   for(const[z,kind,u]of zones){const g=z.segs[z.segs.length-1],top=g.top,bot=g.bot,k=INST+'|'+u+'|'+kind+'|'+(z.t1||(bars[z.i]&&bars[z.i].time))+'|'+z.top;
-    if(p>top||p<bot||top<=bot)continue;const name=`${kind}${z.up?'+':'−'} ${u}`,rng=fmt(bot)+' – '+fmt(top);
-    if(alerts.zt&&!alFired.has(k+'t')){alFired.add(k+'t');notify(`${symName(INST)} : prix dans ${kind==='OB'?'l\'':'la '}${name}`,rng)}
-    if(alerts.z70&&kind==='OB'&&!alFired.has(k+'7')){const depth=z.up?(z.top-p)/(z.top-z.bot):(p-z.bot)/(z.top-z.bot);if(depth>=.7){alFired.add(k+'7');notify(`${symName(INST)} : entrée à 70 % dans l'${name}`,rng)}}}}
+    if(top<=bot)continue;const inside=p<=top&&p>=bot,depth=z.up?(z.top-p)/(z.top-z.bot):(p-z.bot)/(z.top-z.bot),name=`${kind}${z.up?'+':'−'} ${u}`,rng=fmt(bot)+' – '+fmt(top);
+    // une zone vue pour la première fois avec le prix déjà dedans (ouverture de l'appli, changement d'unité) ne prévient pas : seule une vraie entrée compte
+    const st=(id,on)=>{const was=alFired.get(id);if(was===undefined){alFired.set(id,on?'in':'out');return false}if(on&&was==='out'){alFired.set(id,'done');return true}if(!on&&was==='in')alFired.set(id,'out');return false};
+    if(st(k+'t',inside)&&alerts.zt)notify(`${symName(INST)} : prix dans ${kind==='OB'?'l\'':'la '}${name}`,rng);
+    if(kind==='OB'&&st(k+'7',inside&&depth>=.7)&&alerts.z70)notify(`${symName(INST)} : entrée à 70 % dans l'${name}`,rng)}}
 const TICKS=()=>load('ticks',{});
 function paintAlerts(){$('alZT').checked=!!alerts.zt;$('alZ70').checked=!!alerts.z70;
   $('alList').innerHTML=alerts.list.map((a,i)=>`<div class="alr${a.on?'':' off'}"><span>${symName(a.inst)} <small style="color:var(--mute)">${exName(a.inst)}</small> ${a.dir==='up'?'≥':'≤'} ${pfmt(a.p,TICKS()[a.inst]||TICK)}${a.on?'':' (déclenchée)'}</span><button data-i="${i}" title="Supprimer">×</button></div>`).join('');
@@ -674,7 +683,7 @@ async function refreshWatch(){const xs=new Set(watch.map(i=>isMX(i)?'mexc':'okx'
 let wlT=0;$('wlD').addEventListener('toggle',()=>{clearInterval(wlT);if(!$('wlD').open)return;$('symD').open=false;paintWatch();refreshWatch();wlT=setInterval(()=>{if($('wlD').open&&!document.hidden)refreshWatch()},15000)});
 $('wlist').addEventListener('click',e=>{const r=e.target.closest('.prow');if(!r)return;if(e.target.closest('[data-st]')){toggleWatch(r.dataset.id);return}$('wlD').open=false;setInst(r.dataset.id)});
 function setInst(id){$('symD').open=false;if($('wlD'))$('wlD').open=false;if(id===INST||training)return;
-  INST=id;save('inst',id);const m=load('ticks',{});TICK=m[id]||TICK;applyTick();
+  INST=id;save('inst',id);const m=load('ticks',{});TICK=m[id]||'0.0001';applyTick(); // pas encore connu : deviné d'après le prix au chargement (loadTF)
   drawings=load(dk(),[]);hist=[];fut=[];sel=-1;pending=null;
   open24=null;$('px').textContent='…';$('px').style.color='';$('chg').textContent='–';$('chg').style.color='';$('fund').textContent='–';$('fund').style.color='';
   symHead();closeWS();bars=[];cs.setData([]);vs.setData([]);mktLayout();loadTF();stats();dirty=true}
@@ -718,7 +727,7 @@ function computeSMC(){
           if(end===null)liq.push({a,b,p:lvl,pa,pb,hi:isH});break}
         if(over(mx,pb*(isH?1+tol:1-tol)))break}}};
   eq(H.concat(rec(true)),true);eq(Lw.concat(rec(false)),false);
-  smc={brk:brk.slice(-30),obs:obs.filter(o=>o.end===null).slice(-12),fvg:fvg.filter(f=>f.end===null).slice(-12),liq:liq.slice(-8),allObs:obs,allFvg:fvg};
+  smc={brk:brk.slice(-30),obs:obs.filter(o=>o.end===null).slice(-12),fvg:fvg.filter(f=>f.end===null).slice(-12),liq:liq.sort((x,y)=>x.b-y.b).slice(-8),allObs:obs,allFvg:fvg};
 }
 
 /* Order blocks, calibrés sur les marques d'entraînement de Pat (5 situations, 24 OB) :
@@ -729,12 +738,13 @@ function computeSMC(){
    - la zone = du plus haut au plus bas des CORPS du groupe ; de la bougie d'élan, seul le bout (sa clôture) compte,
      sauf si la zone serait trop fine (moins de 0,3 range médian) ;
    - si plusieurs groupes se chevauchent, le plus grand groupe est gardé (« gros OB ») ;
-   - l'OB disparaît dès qu'une mèche ou un corps le traverse à 100 % ; il garde sa taille d'origine (pas d'affinage, demande de Pat). */
+   - l'OB disparaît dès qu'une mèche ou un corps y entre à plus de 70 % ; il garde sa taille d'origine (pas d'affinage, demande de Pat). */
 function findOB(B,M){
   const n=B.length,D=2.5*M,K=2,MG=0.2,HMIN=0.25,HMAX=4.5,MAXC=20,THIN=0.3,NW=12,
     bt=j=>Math.max(B[j].open,B[j].close),bb=j=>Math.min(B[j].open,B[j].close),dir=j=>B[j].close>B[j].open?1:B[j].close<B[j].open?-1:0;
-  const R=new Float64Array(n),win=[];
-  for(let i=0;i<n;i++){R[i]=win.length?win.slice().sort((x,y)=>x-y)[win.length>>1]:B[i].high-B[i].low;win.push(B[i].high-B[i].low);if(win.length>50)win.shift()}
+  // R[i] = range médian des 50 bougies précédentes ; fenêtre triée tenue à jour par insertion (même résultat qu'un tri complet, bien plus rapide)
+  const R=new Float64Array(n),win=[],srt=[],pos=v=>{let lo=0,hi=srt.length;while(lo<hi){const m=(lo+hi)>>1;if(srt[m]<v)lo=m+1;else hi=m}return lo};
+  for(let i=0;i<n;i++){const v=B[i].high-B[i].low;R[i]=srt.length?srt[srt.length>>1]:v;win.push(v);srt.splice(pos(v),0,v);if(win.length>50)srt.splice(pos(win.shift()),1)}
   const cand=[];
   for(let a=0;a<n-2;a++){
     const d=dir(a);if(!d||dir(a+1)!==-d)continue;
@@ -760,10 +770,10 @@ function findOB(B,M){
    - écart entre la mèche de la bougie 1 et celle de la bougie 3 ;
    - jamais de fusion : un FVG ne traverse qu'un seul corps de bougie (celle du milieu) ;
    - une zone trop petite (moins de X fois le range moyen des bougies) est ignorée ;
-   - le FVG disparaît dès qu'une mèche le traverse entièrement. */
+   - le FVG disparaît dès qu'une mèche y entre à plus de 70 %. */
 /* Suit une zone après sa formation. OB et FVG ne sont plus affinés (keep, demande de Pat du 8 déc.) : la zone garde sa taille et depth = plus forte entrée d'une mèche ;
    sans keep, chaque mèche qui entre dedans l'affine jusqu'au bout de la mèche ;
-   traversée à 100 % = zone utilisée (end). segs = morceaux successifs {from,top,bot}. */
+   avec keep, entrée à plus de 70 % = zone utilisée (end) ; sans keep, traversée à 100 %. segs = morceaux successifs {from,top,bot}. */
 function track(B,z,from,keep){
   z.end=null;z.segs=[{from:z.i,top:z.top,bot:z.bot}];let top=z.top,bot=z.bot,dp=0;const h=z.top-z.bot;
   const FERME=0.7; // zone considérée finie et effacée dès qu'une mèche ou un corps y entre à plus de 70 % (demande de Pat)
@@ -790,9 +800,9 @@ function findFVG(B,minF){
 /* ---------- multi-timeframe : OB et FVG encore actifs d'une unité de temps supérieure, affichés sur l'unité courante ----------
    Mêmes règles de détection (findOB, findFVG, réglages du menu), appliquées aux bougies de l'unité supérieure ;
    affichage en pointillés pour les distinguer des zones de l'unité courante. Rafraîchi chaque minute. */
-let mtfZ={key:'',obs:[],fvg:[]},mtfBusy=false;
+let mtfZ={key:'',obs:[],fvg:[]},mtfBusy=false,mtfFail=0,mtfFailK=''; // mtfFail : après un échec (réseau, relais MEXC absent), on attend 30 s au lieu de réessayer à chaque image
 const mtfOn=()=>opts.mtf&&TFS[opts.mtf]&&TFS[opts.mtf][1]>period&&!training&&(opts.ob||opts.fvg);
-async function loadMTF(){if(!mtfOn()||mtfBusy)return;const h=opts.mtf,key=INST+'|'+h+'|'+opts.obs+'|'+opts.fvgMin,at=INST;mtfBusy=true;
+async function loadMTF(){if(!mtfOn()||mtfBusy)return;const h=opts.mtf,key=INST+'|'+h+'|'+opts.obs+'|'+opts.fvgMin,at=INST;if(mtfFailK===key&&Date.now()-mtfFail<30000)return;mtfBusy=true;
   try{let B;
     if(isMX()){const d=await mxGet(`/api/v1/contract/kline/${INST.slice(5)}?interval=${MXTF[h]}&end=${Math.floor(Date.now()/1000)}`);B=[];
       if(d&&Array.isArray(d.time))for(let i=0;i<d.time.length;i++)B.push({time:d.time[i]+TZ,open:+d.open[i],high:+d.high[i],low:+d.low[i],close:+d.close[i],volume:+d.vol[i]});B=B.slice(-600)}
@@ -801,7 +811,7 @@ async function loadMTF(){if(!mtfOn()||mtfBusy)return;const h=opts.mtf,key=INST+'
     if(at!==INST||!mtfOn()||opts.mtf!==h||B.length<20)return;
     const T=i=>B[Math.min(i,B.length-1)].time,conv=z=>({...z,t1:T(z.i),t2:z.end===null?null:T(z.end)+TFS[h][1]});
     mtfZ={key,h,obs:findOB(B,+opts.obs).filter(o=>o.end===null).slice(-8).map(conv),fvg:findFVG(B,+opts.fvgMin).filter(f=>f.end===null).slice(-8).map(conv)};dirty=true}
-  catch(e){}finally{mtfBusy=false}}
+  catch(e){mtfFail=Date.now();mtfFailK=key}finally{mtfBusy=false}}
 setInterval(()=>{if(!document.hidden)loadMTF()},60000);
 function mtfSeg(z,W,fill,stroke,txt){const g=z.segs[z.segs.length-1],x1=X(z.t1),y1=Y(g.top),y2=Y(g.bot),ym=Y((g.top+g.bot)/2);
   if(x1===null||y1===null||y2===null||x1>W)return;const a=Math.max(x1,-5);
@@ -839,7 +849,8 @@ function label(t,x,y,c,al='left',bg){ctx.font='11px Inter,system-ui,sans-serif';
   if(bg){const w=ctx.measureText(t).width+8,x0=al==='left'?x-4:al==='right'?x-w+4:x-w/2;ctx.fillStyle=bg;ctx.fillRect(x0,y-8,w,16)}
   ctx.fillStyle=c;ctx.fillText(t,x,y)}
 /* Une zone utilisée en partie s'affine (épaisseur) sur toute sa longueur : on dessine seulement la partie encore libre. */
-let labY=[];const pct=z=>z.end===null&&z.depth>0?' · '+Math.round(z.depth*100)+' %':''; // % d'entrée dans la zone
+/* étiquettes des zones : texte presque opaque, lisible même pour les FVG violettes */
+let labY=[];const labFlush=()=>{for(const[x,y,t,c]of labY)label(t,x,y,c.replace(/,\s*[\d.]+\)$/,',.95)'),'right','rgba(11,14,17,.85)')};const pct=z=>z.end===null&&z.depth>0?' · '+Math.round(z.depth*100)+' %':''; // % d'entrée dans la zone
 function zoneSegs(z,W,fill,stroke,txt){
   const g=z.segs[z.segs.length-1],x1=XI(z.i),x2=z.end===null?W:XI(z.end),y1=Y(g.top),y2=Y(g.bot),ym=Y((g.top+g.bot)/2);
   if(x1===null||x2===null||y1===null||y2===null||x2<0||x1>W)return;const a=Math.max(x1,-5);
@@ -847,7 +858,7 @@ function zoneSegs(z,W,fill,stroke,txt){
   ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(a,ym);ctx.lineTo(x2,ym);ctx.stroke();ctx.setLineDash([]);
   if(txt){let ly=y1+(y2-y1)/2-(Math.abs(y2-y1)>26?9:0);const lx=Math.min(x2,W)-6;
     if(labY.some(q=>Math.abs(q[0]-lx)<90&&Math.abs(q[1]-ly)<12))return; // zones collées : une seule étiquette lisible au lieu d'un fouillis
-    labY.push([lx,ly]);label(txt,lx,ly,stroke,'right')}
+    labY.push([lx,ly,txt,stroke])} // étiquettes dessinées après toutes les zones (voir labFlush) : une zone suivante ne les recouvre plus
 }
 /* Le calque des dessins n'est redessiné que si le graphique a bougé (défilement, zoom, échelle, taille)
    ou si un événement a eu lieu : beaucoup moins de calcul quand rien ne bouge. */
@@ -870,10 +881,11 @@ function render(){
   drawMTF(W);
   for(const a of alerts.list){if(!a.on||a.inst!==INST)continue;const y=Y(a.p);if(y===null)continue;ctx.strokeStyle='rgba(240,185,11,.8)';ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);label('🔔 '+fmt(a.p),8,y-9,'#f0b90b','left','rgba(11,14,17,.75)')}
   if(opts.ob)for(const o of smc.obs)zoneSegs(o,W,o.up?'rgba(14,203,129,.14)':'rgba(246,70,93,.14)',o.up?'rgba(14,203,129,.7)':'rgba(246,70,93,.7)',(o.up?'OB+':'OB−')+pct(o));
+  labFlush();
   if(opts.liq)for(const q of smc.liq){const x1=XI(q.a),x2=XI(q.b),y=Y(q.p),ya=Y(q.pa),yb=Y(q.pb);if(x1===null||x2===null||y===null)continue;
     ctx.strokeStyle='#f0b90b';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();ctx.lineWidth=1;
     ctx.fillStyle='#f0b90b';for(const[x,yy]of[[x1,ya],[x2,yb]]){ctx.beginPath();ctx.arc(x,yy,2.5,0,7);ctx.fill()}
-    ctx.setLineDash([1,3]);ctx.beginPath();ctx.moveTo(x2,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);label((q.hi?'EQH':'EQL')+' $$$',W-6,y+(q.hi?-8:8),'#f0b90b','right')}
+    ctx.setLineDash([1,3]);ctx.beginPath();ctx.moveTo(x2,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);const ly=y+(q.hi?-9:9),lx=W-6-(labY.some(r=>Math.abs(r[0]-(W-6))<90&&Math.abs(r[1]-ly)<12)?110:0);label((q.hi?'EQH':'EQL')+' $$$',lx,ly,'#f0b90b','right','rgba(11,14,17,.85)')} // décalée à gauche si une étiquette d'OB/FVG est déjà là
   if(opts.bos)for(const b of smc.brk){const x1=XI(b.a),x2=XI(b.b),y=Y(b.p);if(x1===null||x2===null||y===null||x2<0||x1>W)continue;
     const c=b.up?'#0ecb81':'#f6465d';ctx.strokeStyle=c;ctx.lineWidth=1;ctx.setLineDash(b.t==='CHoCH'?[5,4]:[]);ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();ctx.setLineDash([]);
     label(b.t,(x1+x2)/2,y+(b.up?-8:8),c,'center')}
