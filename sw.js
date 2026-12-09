@@ -1,5 +1,5 @@
 /* SMC Chart — service worker : rend l'appli installable et l'ouvre vite.
-   - page et icônes : réseau d'abord (toujours la dernière version en ligne), copie en cache en secours ;
+   - page et icônes : réseau d'abord (toujours la dernière version en ligne, page revalidée sans attendre le cache du navigateur), copie en cache en secours ;
    - bibliothèque du graphique (unpkg, version fixe) : cache d'abord ;
    - journées d'historique du Volume Delta (data/szd/AAAA-MM-JJ.json?v=…) : cache d'abord, elles ne changent plus ;
    - données OKX : jamais mises en cache, toujours en direct. */
@@ -23,7 +23,9 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(caches.open(VERSION + "-szd").then(async (c) => (await c.match(req)) || fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; })));
   else if (u.origin === location.origin) e.respondWith((async () => {
     const c = await caches.open(VERSION);
-    try { const r = await fetch(req); if (r.ok && !u.pathname.includes("/data/szd/")) c.put(req, r.clone()); return r; }
+    // page : on revalide toujours auprès de GitHub (sinon le cache du navigateur peut servir l'ancienne version pendant 10 min)
+    const page = req.mode === "navigate" || /\/(index\.html)?$/.test(u.pathname);
+    try { const r = page ? await fetch(u.href, { cache: "no-cache", credentials: "same-origin" }) : await fetch(req); if (r.ok && !u.pathname.includes("/data/szd/")) c.put(req, r.clone()); return r; }
     catch (err) { return (await c.match(req, { ignoreSearch: true })) || (req.mode === "navigate" && await c.match("index.html")) || Response.error(); }
   })());
   else if (req.url === LIB) e.respondWith(caches.open(VERSION).then(async (c) => (await c.match(req)) || fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; })));

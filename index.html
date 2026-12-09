@@ -469,7 +469,9 @@ async function loadTF(){
   try{
     const d=isMX()?await mxKl(Date.now()/1000):await get(`market/candles?instId=${INST}&bar=${TFS[tf][0]}&limit=300`);
     if(id!==loadId)return;
-    bars=merge(d);setData();
+    bars=merge(d);
+    if(bars.length&&!load('ticks',{})[INST]){const p=bars[bars.length-1].close,dc=Math.max(0,Math.min(10,5-Math.floor(Math.log10(p))));const g=dc?(1/10**dc).toFixed(dc):'1';if(g!==TICK){TICK=g;applyTick()}} // paire jamais ouverte : décimales d'après le prix
+    setData();
     ts.setVisibleLogicalRange({from:bars.length-160,to:bars.length+15});
     $('msg').textContent='';connectWS();bgLoad(id);
   }catch(e){$('msg').textContent='Erreur de chargement '+exName()+' : '+e.message+'. Nouvelle tentative…';setTimeout(()=>id===loadId&&loadTF(),4000)}
@@ -674,7 +676,7 @@ async function refreshWatch(){const xs=new Set(watch.map(i=>isMX(i)?'mexc':'okx'
 let wlT=0;$('wlD').addEventListener('toggle',()=>{clearInterval(wlT);if(!$('wlD').open)return;$('symD').open=false;paintWatch();refreshWatch();wlT=setInterval(()=>{if($('wlD').open&&!document.hidden)refreshWatch()},15000)});
 $('wlist').addEventListener('click',e=>{const r=e.target.closest('.prow');if(!r)return;if(e.target.closest('[data-st]')){toggleWatch(r.dataset.id);return}$('wlD').open=false;setInst(r.dataset.id)});
 function setInst(id){$('symD').open=false;if($('wlD'))$('wlD').open=false;if(id===INST||training)return;
-  INST=id;save('inst',id);const m=load('ticks',{});TICK=m[id]||TICK;applyTick();
+  INST=id;save('inst',id);const m=load('ticks',{});TICK=m[id]||'0.0001';applyTick(); // pas encore connu : deviné d'après le prix au chargement (loadTF)
   drawings=load(dk(),[]);hist=[];fut=[];sel=-1;pending=null;
   open24=null;$('px').textContent='…';$('px').style.color='';$('chg').textContent='–';$('chg').style.color='';$('fund').textContent='–';$('fund').style.color='';
   symHead();closeWS();bars=[];cs.setData([]);vs.setData([]);mktLayout();loadTF();stats();dirty=true}
