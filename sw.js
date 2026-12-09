@@ -2,7 +2,8 @@
    - page et icônes : réseau d'abord (toujours la dernière version en ligne, page revalidée sans attendre le cache du navigateur), copie en cache en secours ;
    - bibliothèque du graphique (unpkg, version fixe) : cache d'abord ;
    - journées d'historique du Volume Delta (data/szd/AAAA-MM-JJ.json?v=…) : cache d'abord, elles ne changent plus ;
-   - données OKX : jamais mises en cache, toujours en direct. */
+   - données OKX : jamais mises en cache, toujours en direct ;
+   - notifications d'alertes envoyées par le serveur quand l'appli est fermée (Firebase Cloud Messaging, web push). */
 const VERSION = "smc-chart-v1";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 const LIB = "https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js";
@@ -29,4 +30,24 @@ self.addEventListener("fetch", (e) => {
     catch (err) { return (await c.match(req, { ignoreSearch: true })) || (req.mode === "navigate" && await c.match("index.html")) || Response.error(); }
   })());
   else if (req.url === LIB) e.respondWith(caches.open(VERSION).then(async (c) => (await c.match(req)) || fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; })));
+});
+
+/* ---- alertes appli fermée : le serveur (functions/index.js) envoie un message ; on l'affiche toujours (obligatoire sur iPhone) ---- */
+self.addEventListener("push", (e) => {
+  let j = {};
+  try { j = e.data ? e.data.json() : {}; } catch (x) { j = { data: { title: "GraphView", body: e.data ? e.data.text() : "" } }; }
+  const d = Object.assign({}, j.notification || {}, j.data || {}), title = d.title || "GraphView";
+  e.waitUntil(self.registration.showNotification(title, {
+    body: d.body || "", tag: d.tag || title, renotify: true, icon: "icons/icon-192.png", badge: "icons/icon-192.png",
+    data: { url: d.url || "./" }
+  }));
+});
+/* toucher la notification : ouvre GraphView (ou le remet au premier plan s'il est déjà ouvert) */
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of all) if (c.url.startsWith(self.registration.scope) && "focus" in c) return c.focus();
+    return self.clients.openWindow(self.registration.scope);
+  })());
 });

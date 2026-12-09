@@ -82,7 +82,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:8px 1
   .jfil{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.jfil select{flex:none}.jrow{grid-template-columns:auto 1fr auto;gap:8px}.jrow>.jst{display:none}.jres .jst{display:inline;font-size:12px}.jsh{width:calc(50% - 4px);height:100px}.jcur{height:200px}.tmenu{width:auto}
 }
 .amenu{width:300px}.arow{display:flex;gap:6px;margin-bottom:6px}#alP{flex:1;min-width:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
-#alLine{width:100%;margin-bottom:6px}#alList{margin-top:6px;border-top:1px solid var(--line);padding-top:6px}#alList:empty{display:none}
+#alLine{width:100%;margin-bottom:6px}#pushBox{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}#pushBox[hidden]{display:none}#pushBox .psT{font-weight:600;font-size:12.5px;margin-bottom:4px}#pushBox .note{margin:0 0 6px}#pushBox .note.ok{color:var(--up)}#pushBox .note.warn{color:#f0b90b}#pushBox .arow{flex-wrap:wrap}#pushBox .arow .btn[hidden]{display:none}#alList{margin-top:6px;border-top:1px solid var(--line);padding-top:6px}#alList:empty{display:none}
 .alr{display:flex;align-items:center;gap:8px;padding:4px 2px;font-size:12.5px}.alr span{flex:1}.alr.off span{color:var(--mute);text-decoration:line-through}.alr button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:15px;padding:0 4px}.alr button:hover{color:var(--dn)}
 #toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:30;background:var(--panel);border:1px solid var(--acc);color:var(--ink);border-radius:8px;padding:9px 14px;font-size:13px;box-shadow:0 8px 24px #000a;max-width:min(90vw,460px);cursor:pointer}#toast[hidden]{display:none}
 #obqTip{position:absolute;z-index:25;pointer-events:none;background:rgba(11,14,17,.95);border:1px solid var(--line);border-radius:7px;padding:7px 10px;font-size:12px;line-height:1.55;color:var(--ink);max-width:290px;box-shadow:0 6px 18px #0009}#obqTip[hidden]{display:none}#obqTip b{display:block;margin-bottom:2px}#obqTip .ok{color:var(--up)}#obqTip .no{color:var(--mute)}#obqTip .mid{color:#f0b90b}.menu label.sub{padding-left:22px;font-size:12.5px}#wlist{max-height:min(60vh,460px);overflow:auto}#wlist .prow .ex{color:var(--mute);font-size:10.5px;font-weight:400;margin-left:6px}.prow{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:5px;cursor:pointer;font-size:13px}
@@ -350,7 +350,12 @@ body.training #panes{display:none}body.training #chart{bottom:0}
       <label><input type="checkbox" id="alZT"> Prix qui touche un OB ou une FVG</label>
       <label><input type="checkbox" id="alZ70"> Entrée à 70 % dans un OB</label>
       <div id="alList"></div>
-      <div class="note">Notification, son et message à l'écran. Les alertes de zones portent sur les OB et FVG affichés (unité courante et unité supérieure). Elles marchent tant que GraphView est ouvert, même dans un onglet en arrière-plan : quand l'appli est fermée, il faudrait un serveur pour prévenir.</div>
+      <div class="note">Appli ouverte (même dans un onglet en arrière-plan) : notification, son et message à l'écran. Les alertes de zones portent sur les OB et FVG affichés (unité courante et unité supérieure).</div>
+      <div id="pushBox" hidden>
+        <div class="psT">📱 Même appli fermée</div>
+        <div class="note" id="pushMsg"></div>
+        <div class="arow"><button class="btn acc" id="pushOn" hidden>Activer sur cet appareil</button><button class="btn" id="pushTest" hidden>Envoyer un essai</button><button class="btn" id="pushOff" hidden>Désactiver</button></div>
+      </div>
     </div>
   </details>
   <details id="jnD"><summary>Journal ▾</summary>
@@ -690,7 +695,7 @@ function paintAlerts(){$('alZT').checked=!!alerts.zt;$('alZ70').checked=!!alerts
     return`<div class="alr${a.on?'':' off'}"><span>${symName(a.inst)} <small style="color:var(--mute)">${exName(a.inst)}</small> ${what}${a.on?'':' (déclenchée)'}</span><button data-i="${i}" title="Supprimer">×</button></div>`}).join('');
   const d=drawings[sel],ob=d&&OBLQ.includes(d.type)&&d.b;$('alLine').hidden=!(d&&(d.type==='hline'||d.type==='ray'||ob));$('alLine').textContent=ob?'Alerte quand le prix croise la ligne sélectionnée':'Alerte sur la ligne sélectionnée'}
 function addAlert(p){p=+String(p).replace(/\s/g,'').replace(',','.');const last=bars.length?bars[bars.length-1].close:null;if(!isFinite(p)||p<=0||last===null)return false;
-  alerts.list.push({inst:INST,p,dir:p>=last?'up':'down',on:true,id:rid()});askNotif();alSave();return true}
+  alerts.list.push({inst:INST,p,dir:p>=last?'up':'down',on:true,id:rid(),at:Date.now()});askNotif();alSave();return true}
 $('alAdd').onclick=()=>{if(addAlert($('alP').value))$('alP').value='';else $('alP').focus()};
 $('alP').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('alAdd').click()});
 $('alLine').onclick=()=>{alertSel()};
@@ -717,7 +722,7 @@ function addLineAlert(d){const lv=lineAt({a:d.a,b:d.b,ext:d.type},nowT()),last=b
   if(lv===null||last===null){flashMsg('Cette ligne ne passe pas par le moment présent : impossible d\'y mettre une alerte.');return false}
   if(!d.id)persist(); // l'identifiant du dessin est donné à l'enregistrement
   alerts.list=alerts.list.filter(a=>!(a.kind==='line'&&a.dw===d.id&&a.inst===INST)); // une seule alerte par ligne
-  alerts.list.push({inst:INST,kind:'line',dw:d.id,ext:d.type,a:{t:d.a.t,p:d.a.p},b:{t:d.b.t,p:d.b.p},p:lv,dir:last<lv?'up':'down',on:true,id:rid()});askNotif();alSave();
+  alerts.list.push({inst:INST,kind:'line',dw:d.id,ext:d.type,a:{t:d.a.t,p:d.a.p},b:{t:d.b.t,p:d.b.p},p:lv,dir:last<lv?'up':'down',on:true,id:rid(),at:Date.now()});askNotif();alSave();
   flashMsg(`🔔 Alerte créée : prix qui croise la ligne ${last<lv?'vers le haut':'vers le bas'} (en ce moment ${fmt(lv)}).`,'#f0b90b');return true}
 function alertSel(){const d=drawings[sel];if(training)return false;if(!d){flashMsg('Sélectionne d\'abord une ligne (tendance, étendue, demi-droite ou horizontale), puis appuie sur A.');return false}if(d.type==='hline'||d.type==='ray'){if(addAlert(d.a.p)){flashMsg('🔔 Alerte créée à '+fmt(d.a.p)+'.','#f0b90b');return true}return false}
   if(OBLQ.includes(d.type)&&d.b)return addLineAlert(d);flashMsg('Sélectionne d\'abord une ligne (tendance, étendue, demi-droite ou horizontale), puis appuie sur A.');return false}
@@ -2277,7 +2282,7 @@ $('lgForgot').onclick = async e => { e.preventDefault(); const m = $('lgMail').v
   try { await A.sendPasswordResetEmail(auth, m); $('lgErr').hidden = true; $('lgOk').textContent = 'E-mail envoyé à ' + m + ' : suis le lien pour choisir un nouveau mot de passe.'; $('lgOk').hidden = false } catch (x) { authErr(x) } };
 $('avBtn').onclick = e => { e.stopPropagation(); $('acctMenu').hidden = !$('acctMenu').hidden };
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#acct')) $('acctMenu').hidden = true });
-$('amOut').onclick = async () => { $('acctMenu').hidden = true; await A.signOut(auth) };
+$('amOut').onclick = async () => { $('acctMenu').hidden = true; await pushOff(); await A.signOut(auth) };
 $('amVerify').onclick = async () => { try { await A.sendEmailVerification(auth.currentUser); $('amVerify').textContent = 'E-mail de vérification envoyé' } catch (e) { } };
 
 /* ---------- synchro ---------- */
@@ -2310,6 +2315,7 @@ async function start(u) {
   GV.applyDrawings(GV.dk(), LS.get(GV.dk()) || []); // toujours : les dessins ont maintenant leurs identifiants
   listen();
   dispatchEvent(new Event('gvsync')); // les captures du journal prises en invité ou hors ligne partent maintenant
+  pushStart();
 }
 
 /* première synchro : fusion de l'appareil et du compte (voir l'en-tête) */
@@ -2386,6 +2392,86 @@ function send(ops) {
     b.commit().then(() => { pend = Math.max(0, pend - 1); if (st === 'err') st = 'sync'; ui() }, e => { pend = Math.max(0, pend - 1); setState('err', 'Envoi refusé (' + e.code + ')') }) }
 }
 function warnBig() { if (warned.big) return; warned.big = 1; const m = $('msg'); if (m) { m.textContent = 'Une image est trop lourde pour être synchronisée : elle reste sur cet appareil.'; setTimeout(() => { if (m.textContent.startsWith('Une image')) m.textContent = '' }, 6000) } }
+/* ---------- alertes même appli fermée (notifications sur le téléphone) ----------
+   Cet appareil s'abonne aux notifications (Firebase Cloud Messaging) : son jeton est rangé dans users/{uid}/push/{id}.
+   Le serveur (functions/index.js, toutes les minutes) relit les alertes du compte et envoie la notification, même appli fermée :
+   prix et lignes sur toutes les paires, zones OB/FVG de la paire et de l'unité ouvertes en dernier.
+   Pendant qu'on utilise l'appli, elle signale sa présence (users/{uid}/live/hb) : le serveur se tait et l'appli prévient elle-même (pas de doublon).
+   iPhone / iPad : seulement dans l'appli installée sur l'écran d'accueil (iOS 16.4 ou plus récent). */
+const PU = { id: null, busy: false, err: '', note: '' };
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let msgMod = null; const loadMsg = () => msgMod || (msgMod = Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-messaging.js')]).catch(e => { msgMod = null; throw e }));
+const pushRef = id => F.doc(db, 'users', user.uid, 'push', id);
+const myPush = () => { const p = LS.get('pushid'); return p && user && p.uid === user.uid ? p.id : null }; // abonnement de CET appareil pour CE compte
+async function pushToken() {
+  const [{ getApp }, m] = await loadMsg();
+  if (!(await m.isSupported())) throw Object.assign(new Error('non pris en charge'), { code: 'unsupported' });
+  const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+  return m.getToken(m.getMessaging(getApp()), { serviceWorkerRegistration: reg });
+}
+async function pushSave(token) {
+  if (!token) throw new Error('jeton vide');
+  const id = h53(token), old = myPush(), tz = LS.get('tz0');
+  await F.setDoc(pushRef(id), { t: token, at: F.serverTimestamp(), tz: typeof tz === 'number' ? tz : 0, ua: navigator.userAgent.slice(0, 160), app: installed() }, { merge: true });
+  if (old && old !== id) F.deleteDoc(pushRef(old)).catch(() => { });
+  PU.id = id; LS.set('pushid', { uid: user.uid, id });
+}
+/* à la connexion : l'abonnement de cet appareil est rafraîchi (le jeton peut changer de lui-même) */
+async function pushStart() {
+  PU.id = myPush(); PU.err = ''; paintPush(); if (!PU.id || !canPush()) return;
+  if (Notification.permission !== 'granted') { PU.err = 'denied'; paintPush(); return }
+  try { await pushSave(await pushToken()) } catch (e) { console.warn('notifications : rafraîchissement impossible', e) }
+  paintPush();
+}
+async function pushOn() {
+  if (PU.busy || !user) return; PU.busy = true; PU.err = ''; PU.note = ''; paintPush();
+  try {
+    let perm = Notification.permission;
+    if (perm === 'default') perm = await Notification.requestPermission(); // demandé tout de suite au toucher du bouton (exigé par l'iPhone)
+    if (perm !== 'granted') throw Object.assign(new Error('refusé'), { code: 'denied' });
+    await pushSave(await pushToken());
+    PU.note = 'Appuie sur « Envoyer un essai » pour vérifier.';
+  } catch (e) { PU.err = e.code === 'denied' || e.code === 'unsupported' ? e.code : 'err'; console.warn('notifications : activation impossible', e) }
+  finally { PU.busy = false; paintPush() }
+}
+async function pushOff() {
+  const id = myPush(); if (!id) return; PU.id = null; PU.note = ''; LS.del('pushid'); paintPush();
+  const wait = (p, t) => Promise.race([p.catch(() => { }), new Promise(r => setTimeout(r, t))]); // hors ligne : la suppression part plus tard, on n'attend pas
+  await wait(F.deleteDoc(pushRef(id)), 3000);
+  await wait(loadMsg().then(([{ getApp }, m]) => m.deleteToken(m.getMessaging(getApp()))), 3000);
+}
+async function pushTest() {
+  const id = myPush(); if (!id) return;
+  try { await F.setDoc(pushRef(id), { test: Date.now() }, { merge: true }); PU.note = 'Essai demandé : la notification arrive en moins d\'une minute. Tu peux fermer GraphView pour la voir arriver comme une vraie alerte.' }
+  catch (e) { PU.note = 'Essai impossible pour le moment (connexion ?).' }
+  paintPush();
+}
+function paintPush() {
+  const box = $('pushBox'); if (!box) return; box.hidden = !(CFG && GV); if (box.hidden) return;
+  const msg = $('pushMsg'), on = !!(user && PU.id), say = (t, c) => { msg.textContent = t; msg.className = 'note' + (c ? ' ' + c : '') };
+  $('pushOn').hidden = true; $('pushTest').hidden = !on; $('pushOff').hidden = !on; $('pushOn').disabled = PU.busy;
+  if (!user) say('Connecte-toi à ton compte (en haut à droite) pour recevoir tes alertes sur cet appareil même quand GraphView est fermé.');
+  else if (isIOS && !installed()) say('Sur iPhone : installe d\'abord GraphView (bouton Partager, puis « Sur l\'écran d\'accueil »), ouvre-le depuis son icône et reviens ici. Il faut iOS 16.4 ou plus récent.', 'warn');
+  else if (!canPush() || PU.err === 'unsupported') say('Ce navigateur ne peut pas recevoir les alertes appli fermée. Sur Android, utilise Chrome ; sur iPhone, l\'appli installée sur l\'écran d\'accueil.', 'warn');
+  else if (PU.err === 'denied' || Notification.permission === 'denied') { say('Les notifications sont bloquées pour GraphView : autorise-les dans les réglages du navigateur (ou du téléphone), puis réessaie.', 'warn'); $('pushOn').hidden = false; $('pushTest').hidden = $('pushOff').hidden = !on }
+  else if (PU.busy) { say('Activation…'); $('pushOn').hidden = false }
+  else if (on) say('✓ Activé sur cet appareil. Le serveur vérifie chaque minute tes alertes de prix et de lignes (toutes les paires) et les zones OB / FVG de la paire et de l\'unité ouvertes en dernier. Pendant que tu utilises l\'appli, c\'est elle qui prévient.' + (PU.note ? ' ' + PU.note : ''), 'ok');
+  else { say(PU.err === 'err' ? 'Activation impossible pour le moment : réessaie dans un instant.' : 'Reçois tes alertes sur cet appareil même quand GraphView est fermé (notification du téléphone ou de l\'ordinateur).', PU.err ? 'warn' : ''); $('pushOn').hidden = false }
+}
+$('pushOn').onclick = pushOn; $('pushOff').onclick = pushOff; $('pushTest').onclick = pushTest;
+$('alD').addEventListener('toggle', () => { if ($('alD').open) { paintPush(); if (user && canPush() && !myPush()) loadMsg().catch(() => { }) } }); // module préchargé : le bouton répond vite
+/* présence : appli visible et utilisée (geste dans les 5 dernières minutes), avec des alertes actives → le serveur laisse l'appli prévenir */
+let lastAct = Date.now(), hbAt = 0;
+const alertsOn = () => { const a = LS.get('alerts'); return !!a && (a.zt || a.z70 || (Array.isArray(a.list) && a.list.some(x => x && x.on))) };
+function beat() {
+  const now = Date.now(); if (!user || !ready || document.visibilityState !== 'visible' || now - lastAct > 300000 || now - hbAt < 55000 || !alertsOn()) return;
+  hbAt = now; F.setDoc(F.doc(db, 'users', user.uid, 'live', 'hb'), { at: F.serverTimestamp() }).catch(() => { });
+}
+for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { lastAct = Date.now(); beat() }, { passive: true, capture: true });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lastAct = Date.now(); beat() });
+setInterval(beat, 20000);
 </script>
 </body>
 </html>
