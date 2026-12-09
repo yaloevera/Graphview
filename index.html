@@ -32,10 +32,11 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:8px 1
 .amenu{width:300px}.arow{display:flex;gap:6px;margin-bottom:6px}#alP{flex:1;min-width:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
 #alLine{width:100%;margin-bottom:6px}#alList{margin-top:6px;border-top:1px solid var(--line);padding-top:6px}#alList:empty{display:none}
 .alr{display:flex;align-items:center;gap:8px;padding:4px 2px;font-size:12.5px}.alr span{flex:1}.alr.off span{color:var(--mute);text-decoration:line-through}.alr button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:15px;padding:0 4px}.alr button:hover{color:var(--dn)}
-#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:30;background:var(--panel);border:1px solid var(--acc);color:var(--ink);border-radius:8px;padding:9px 14px;font-size:13px;box-shadow:0 8px 24px #000a;max-width:min(90vw,460px);cursor:pointer}#toast[hidden]{display:none}#wlist{max-height:min(60vh,460px);overflow:auto}#wlist .prow .ex{color:var(--mute);font-size:10.5px;font-weight:400;margin-left:6px}.prow{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:5px;cursor:pointer;font-size:13px}
+#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:30;background:var(--panel);border:1px solid var(--acc);color:var(--ink);border-radius:8px;padding:9px 14px;font-size:13px;box-shadow:0 8px 24px #000a;max-width:min(90vw,460px);cursor:pointer}#toast[hidden]{display:none}
+#obqTip{position:absolute;z-index:25;pointer-events:none;background:rgba(11,14,17,.95);border:1px solid var(--line);border-radius:7px;padding:7px 10px;font-size:12px;line-height:1.55;color:var(--ink);max-width:290px;box-shadow:0 6px 18px #0009}#obqTip[hidden]{display:none}#obqTip b{display:block;margin-bottom:2px}#obqTip .ok{color:var(--up)}#obqTip .no{color:var(--mute)}#obqTip .mid{color:#f0b90b}.menu label.sub{padding-left:22px;font-size:12.5px}#wlist{max-height:min(60vh,460px);overflow:auto}#wlist .prow .ex{color:var(--mute);font-size:10.5px;font-weight:400;margin-left:6px}.prow{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:5px;cursor:pointer;font-size:13px}
 .prow b{flex:1;font-weight:600}.prow .pp{color:var(--mute);font-variant-numeric:tabular-nums}.prow .pc2{width:62px;text-align:right;font-variant-numeric:tabular-nums}
 .prow:hover,.prow.kb{background:#1e242b}.prow.on b{color:var(--acc)}
-#dTf{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;color:var(--mute);margin:4px 0}#dTf[hidden]{display:none}
+#dTf{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;color:var(--mute);margin:4px 0}#dTf[hidden]{display:none}#vpSet{display:flex;flex-direction:column;gap:2px;font-size:12.5px}#vpSet[hidden]{display:none}#vpSet select{margin-left:auto}
 #dTf button{font:inherit;font-size:11.5px;padding:3px 7px;border-radius:4px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}#dTf button.on{background:#1e242b;color:var(--ink);border-color:#3a424c}
 #px{font:700 20px/1 "Inter",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .stat{color:var(--mute);white-space:nowrap}.stat b{color:var(--ink);font-weight:600}
@@ -237,6 +238,9 @@ body.training #panes{display:none}body.training #chart{bottom:0}
     <div class="menu">
       <label><input type="checkbox" data-o="bos"> BOS et CHoCH</label>
       <label><input type="checkbox" data-o="ob"><span class="sw" style="background:#0ecb81"></span><span class="sw" style="background:#f6465d"></span> Order blocks</label>
+      <label class="sub"><input type="checkbox" data-o="obq"> Note de qualité (FVG, BOS, volume)</label>
+      <label class="sub">OB affichés
+        <select id="obMin"><option value="0">Tous</option><option value="4">Note 4/10 et plus</option><option value="6">Note 6/10 et plus</option><option value="8">Note 8/10 et plus</option></select></label>
       <label><input type="checkbox" data-o="fvg"><span class="sw" style="background:#388bfd"></span><span class="sw" style="background:#ab47bc"></span> Fair value gaps</label>
       <label><input type="checkbox" data-o="liq"> Liquidité (EQH / EQL)</label>
       <label>Précision EQH / EQL
@@ -277,6 +281,8 @@ body.training #panes{display:none}body.training #chart{bottom:0}
       <textarea id="dTxt" rows="3" placeholder="…ou colle ici un texte de dessins"></textarea>
       <button class="btn" id="dImpT">Importer le texte collé</button>
       <div id="dTf" hidden></div>
+      <div id="vpSet" hidden><label>Profil de volume : lignes <select id="vpRows"><option value="12">12</option><option value="24">24</option><option value="48">48</option><option value="96">96</option></select></label>
+        <label><input type="checkbox" id="vpExt"> Prolonger le POC jusqu'à ce qu'il soit retouché</label></div>
       <hr class="dsep">
       <label class="rng">Opacité des images <input type="range" id="imgOp" min="10" max="100" step="5"><output id="imgOpV"></output></label>
       <label class="rng">Épaisseur du pinceau <input type="range" id="brW" min="1" max="12" step="1"><output id="brWV"></output></label>
@@ -288,6 +294,7 @@ body.training #panes{display:none}body.training #chart{bottom:0}
     <div class="menu amenu">
       <div class="arow"><input id="alP" type="text" inputmode="decimal" placeholder="Prix (ex. 51000)" autocomplete="off"><button class="btn" id="alAdd">+ Alerte</button></div>
       <button class="btn" id="alLine" hidden>Alerte sur la ligne sélectionnée</button>
+      <div class="note" style="margin:0 0 4px">Ligne de tendance, étendue, demi-droite ou horizontale : sélectionne-la puis appuie sur <kbd>A</kbd> (ou le bouton ci-dessus quand elle est sélectionnée).</div>
       <label><input type="checkbox" id="alZT"> Prix qui touche un OB ou une FVG</label>
       <label><input type="checkbox" id="alZ70"> Entrée à 70 % dans un OB</label>
       <div id="alList"></div>
@@ -311,6 +318,7 @@ body.training #panes{display:none}body.training #chart{bottom:0}
       <kbd>H</kbd> ligne horizontale · <kbd>R</kbd> rectangle<br>
       <kbd>F</kbd> Fibonacci · <kbd>T</kbd> texte · <kbd>M</kbd> aimant<br>
       <kbd>B</kbd> pinceau · <kbd>Ctrl</kbd>+<kbd>V</kbd> coller une image<br>
+      <kbd>A</kbd> alerte sur la ligne sélectionnée (même oblique)<br>
       Rectangle : clic pour le sélectionner, puis<br>glisser dedans pour le déplacer ou ses poignées pour l'étirer<br>
       Petite flèche ▸ à côté d'un outil : plus de dessins<br>
       <kbd>P</kbd> pointillé à 50 % · <kbd>Q</kbd> pointillés à 25 / 75 %<br>
@@ -373,7 +381,7 @@ body.training #panes{display:none}body.training #chart{bottom:0}
     <button id="colBtn" class="mob" title="Couleur des dessins" aria-label="Couleur des dessins" aria-haspopup="true" aria-expanded="false"><i></i></button>
     <div class="cols" id="cols"></div>
   </aside>
-  <div id="wrap"><div id="chart"></div><canvas id="ov"></canvas><div id="msg" role="status" aria-live="polite">Chargement des bougies…</div><div id="toast" role="alert" hidden></div><div id="panes"></div>
+  <div id="wrap"><div id="chart"></div><canvas id="ov"></canvas><div id="msg" role="status" aria-live="polite">Chargement des bougies…</div><div id="toast" role="alert" hidden></div><div id="obqTip" hidden></div><div id="panes"></div>
     <div id="train">
       <div class="trow"><button class="btn" id="tPrev">◀</button><b id="tName"></b><button class="btn" id="tNext">▶</button><button class="btn" id="tRand" title="Une date et une unité de temps au hasard">Aléatoire</button><span id="tCount"></span></div>
       <div class="trow"><span class="mute">Marquer :</span>
@@ -423,7 +431,7 @@ let tf=load('tf','15m'); if(!TFS[tf])tf='15m';
 let period=TFS[tf][1], bars=[], loadId=0, older=false, noMore=false;
 const dk=()=>asset()===BTC?'drawings':'dw_'+asset(); // dessins par actif : BTC sur OKX et sur MEXC partagent les mêmes
 let drawings=load(dk(),[]), hist=[];
-let opts=Object.assign({bos:false,ob:false,fvg:false,liq:false,len:5,tol:0.0002,obs:0.8,fvgMin:0.6,magnet:true},load('opts2',{}));
+let opts=Object.assign({bos:false,ob:false,fvg:false,liq:false,obq:true,obMin:0,len:5,tol:0.0002,obs:0.8,fvgMin:0.6,magnet:true},load('opts2',{}));
 const CDEF={up:'#0ecb81',dn:'#f6465d',border:false,hollow:false};let cc=Object.assign({},CDEF,load('candles',{}));
 let training=false,tIdx=load('tIdx',0),marks=load('marks',{}),mainDrawings=null,markKind=null,sits=null;
 let midDef=load('mid',true),qDef=load('quart',false);
@@ -581,32 +589,65 @@ function notify(title,body){const t=$('toast');t.textContent=title+(body?' · '+
 const askNotif=()=>{try{if('Notification'in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}};
 const prevPx={};
 function checkAlerts(p,inst=INST){if(!isFinite(p)||training)return;const prev=prevPx[inst];prevPx[inst]=p;let ch=false;
-  for(const a of alerts.list){if(!a.on||a.inst!==inst)continue;if(a.dir==='up'?p>=a.p:p<=a.p){a.on=false;ch=true;notify(`${symName(inst)} ${a.dir==='up'?'au-dessus de':'en dessous de'} ${pfmt(a.p,TICKS()[inst]||TICK)}`,'Prix : '+pfmt(p,TICKS()[inst]||TICK)+' ('+exName(inst)+')')}}
+  for(const a of alerts.list){if(!a.on||a.inst!==inst)continue;
+    if(a.kind==='line'){const lv=lineLvl(a);if(lv===null)continue;if(a.dir==='up'?p>=lv:p<=lv){a.on=false;a.p=lv;ch=true;notify(`${symName(inst)} a croisé ta ligne ${a.dir==='up'?'vers le haut':'vers le bas'}`,'Prix : '+pfmt(p,TICKS()[inst]||TICK)+' · ligne à '+pfmt(lv,TICKS()[inst]||TICK)+' ('+exName(inst)+')')}continue}
+    if(a.dir==='up'?p>=a.p:p<=a.p){a.on=false;ch=true;notify(`${symName(inst)} ${a.dir==='up'?'au-dessus de':'en dessous de'} ${pfmt(a.p,TICKS()[inst]||TICK)}`,'Prix : '+pfmt(p,TICKS()[inst]||TICK)+' ('+exName(inst)+')')}}
   if(ch)alSave();
   if(inst!==INST||(!alerts.zt&&!alerts.z70))return;
   const zones=[];if(opts.ob)for(const o of smc.obs)zones.push([o,'OB',tf]);if(opts.fvg)for(const f of smc.fvg)zones.push([f,'FVG',tf]);
   if(mtfOn()&&mtfZ.key){if(opts.ob)for(const o of mtfZ.obs)zones.push([o,'OB',mtfZ.h]);if(opts.fvg)for(const f of mtfZ.fvg)zones.push([f,'FVG',mtfZ.h])}
   for(const[z,kind,u]of zones){const g=z.segs[z.segs.length-1],top=g.top,bot=g.bot,k=INST+'|'+u+'|'+kind+'|'+(z.t1||(bars[z.i]&&bars[z.i].time))+'|'+z.top;
-    if(top<=bot)continue;const inside=p<=top&&p>=bot,depth=z.up?(z.top-p)/(z.top-z.bot):(p-z.bot)/(z.top-z.bot),name=`${kind}${z.up?'+':'−'} ${u}`,rng=fmt(bot)+' – '+fmt(top);
+    if(top<=bot)continue;const inside=p<=top&&p>=bot,depth=z.up?(z.top-p)/(z.top-z.bot):(p-z.bot)/(z.top-z.bot),name=`${kind}${z.up?'+':'−'} ${u}`,rng=fmt(bot)+' – '+fmt(top)+(kind==='OB'&&z.q&&opts.obq!==false?' · note '+z.q.n+'/10':'');
     // une zone vue pour la première fois avec le prix déjà dedans (ouverture de l'appli, changement d'unité) ne prévient pas : seule une vraie entrée compte
     const st=(id,on)=>{const was=alFired.get(id);if(was===undefined){alFired.set(id,on?'in':'out');return false}if(on&&was==='out'){alFired.set(id,'done');return true}if(!on&&was==='in')alFired.set(id,'out');return false};
     if(st(k+'t',inside)&&alerts.zt)notify(`${symName(INST)} : prix dans ${kind==='OB'?'l\'':'la '}${name}`,rng);
     if(kind==='OB'&&st(k+'7',inside&&depth>=.7)&&alerts.z70)notify(`${symName(INST)} : entrée à 70 % dans l'${name}`,rng)}}
 const TICKS=()=>load('ticks',{});
 function paintAlerts(){$('alZT').checked=!!alerts.zt;$('alZ70').checked=!!alerts.z70;
-  $('alList').innerHTML=alerts.list.map((a,i)=>`<div class="alr${a.on?'':' off'}"><span>${symName(a.inst)} <small style="color:var(--mute)">${exName(a.inst)}</small> ${a.dir==='up'?'≥':'≤'} ${pfmt(a.p,TICKS()[a.inst]||TICK)}${a.on?'':' (déclenchée)'}</span><button data-i="${i}" title="Supprimer">×</button></div>`).join('');
-  const d=drawings[sel];$('alLine').hidden=!(d&&d.type==='hline')}
+  $('alList').innerHTML=alerts.list.map((a,i)=>{const tk=TICKS()[a.inst]||TICK,lv=a.kind==='line'?(a.on?lineLvl(a):a.p):null;
+    const what=a.kind==='line'?`ligne ${a.ext==='xline'?'étendue ':a.ext==='hray'?'(demi-droite) ':''}${a.dir==='up'?'↑ croisée vers le haut':'↓ croisée vers le bas'}${lv!==null?` <small style="color:var(--mute)">· ${a.on?'en ce moment ':''}${pfmt(lv,tk)}</small>`:''}${lineGone.has(a.id)&&a.on?' <small style="color:var(--mute)">(ligne effacée)</small>':''}`:`${a.dir==='up'?'≥':'≤'} ${pfmt(a.p,tk)}`;
+    return`<div class="alr${a.on?'':' off'}"><span>${symName(a.inst)} <small style="color:var(--mute)">${exName(a.inst)}</small> ${what}${a.on?'':' (déclenchée)'}</span><button data-i="${i}" title="Supprimer">×</button></div>`}).join('');
+  const d=drawings[sel],ob=d&&OBLQ.includes(d.type)&&d.b;$('alLine').hidden=!(d&&(d.type==='hline'||d.type==='ray'||ob));$('alLine').textContent=ob?'Alerte quand le prix croise la ligne sélectionnée':'Alerte sur la ligne sélectionnée'}
 function addAlert(p){p=+String(p).replace(/\s/g,'').replace(',','.');const last=bars.length?bars[bars.length-1].close:null;if(!isFinite(p)||p<=0||last===null)return false;
   alerts.list.push({inst:INST,p,dir:p>=last?'up':'down',on:true,id:rid()});askNotif();alSave();return true}
 $('alAdd').onclick=()=>{if(addAlert($('alP').value))$('alP').value='';else $('alP').focus()};
 $('alP').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('alAdd').click()});
-$('alLine').onclick=()=>{const d=drawings[sel];if(d&&d.type==='hline')addAlert(d.a.p)};
+$('alLine').onclick=()=>{alertSel()};
 $('alZT').onchange=()=>{alerts.zt=$('alZT').checked;if(alerts.zt)askNotif();alSave()};$('alZ70').onchange=()=>{alerts.z70=$('alZ70').checked;if(alerts.z70)askNotif();alSave()};
 $('alList').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b){alerts.list.splice(+b.dataset.i,1);alSave()}});
 $('alD').addEventListener('toggle',()=>{if($('alD').open){paintAlerts();if(bars.length&&!$('alP').value)$('alP').placeholder='Prix (actuel '+fmt(bars[bars.length-1].close)+')'}});
 /* alertes sur les autres paires : prix relevés toutes les 20 s */
 setInterval(async()=>{const other=new Set(alerts.list.filter(a=>a.on&&a.inst!==INST).map(a=>isMX(a.inst)?'mexc':'okx'));
   for(const x of other){PX[x].at=0;await loadPairs(x);for(const q of PX[x].list||[])if(alerts.list.some(a=>a.on&&a.inst===q.id&&q.id!==INST))checkAlerts(q.px,q.id)}},20000);
+/* ---------- alerte quand le prix croise une ligne tracée (ligne de tendance, ligne étendue, demi-droite) ----------
+   La ligne est suivie dans le temps : son prix change à chaque instant (pente). L'alerte se déclenche une fois, quand le prix passe de l'autre côté.
+   Ligne de tendance (segment) : prolongée vers la droite pour l'alerte (pointillés dorés sur le graphique) ; demi-droite : du côté où elle part.
+   Si la ligne est déplacée, l'alerte la suit (sans se déclencher au moment du déplacement) ; si elle est effacée, l'alerte garde la dernière position. */
+const lineGone=new Set(),OBLQ=['line','xline','hray'],nowT=()=>Date.now()/1000+TZ,lPt=q=>q&&Number.isFinite(q.t)&&Number.isFinite(q.p);
+function lineAt(g,t){const A=g.a,Bq=g.b;if(!lPt(A)||!lPt(Bq)||A.t===Bq.t)return null;
+  if(g.ext==='hray'){if(Bq.t>A.t?t<A.t:t>A.t)return null}else if(g.ext!=='xline'&&t<Math.min(A.t,Bq.t))return null;
+  return A.p+(Bq.p-A.p)*(t-A.t)/(Bq.t-A.t)}
+function lineLvl(a){if(!training&&asset(a.inst)===asset(INST)){const d=drawings.find(x=>x.id&&x.id===a.dw);if(d)lineGone.delete(a.id);else lineGone.add(a.id);
+    if(d&&OBLQ.includes(d.type)&&d.b&&(d.type!==a.ext||d.a.t!==a.a.t||d.a.p!==a.a.p||d.b.t!==a.b.t||d.b.p!==a.b.p)){ // ligne déplacée : l'alerte suit, côté recalculé
+      a.a={t:d.a.t,p:d.a.p};a.b={t:d.b.t,p:d.b.p};a.ext=d.type;const lv=lineAt(a,nowT()),px=prevPx[a.inst];if(lv!==null){a.p=lv;if(isFinite(px))a.dir=px<lv?'up':'down'}clearTimeout(lineLvl.t);lineLvl.t=setTimeout(alSave,800)}}
+  return lineAt(a,nowT())}
+function addLineAlert(d){const lv=lineAt({a:d.a,b:d.b,ext:d.type},nowT()),last=bars.length?bars[bars.length-1].close:null;
+  if(d.type==='hray'&&d.b.t<d.a.t){flashMsg('Cette demi-droite part vers le passé : le prix ne pourra plus la croiser.');return false}
+  if(lv===null||last===null){flashMsg('Cette ligne ne passe pas par le moment présent : impossible d\'y mettre une alerte.');return false}
+  if(!d.id)persist(); // l'identifiant du dessin est donné à l'enregistrement
+  alerts.list=alerts.list.filter(a=>!(a.kind==='line'&&a.dw===d.id&&a.inst===INST)); // une seule alerte par ligne
+  alerts.list.push({inst:INST,kind:'line',dw:d.id,ext:d.type,a:{t:d.a.t,p:d.a.p},b:{t:d.b.t,p:d.b.p},p:lv,dir:last<lv?'up':'down',on:true,id:rid()});askNotif();alSave();
+  flashMsg(`🔔 Alerte créée : prix qui croise la ligne ${last<lv?'vers le haut':'vers le bas'} (en ce moment ${fmt(lv)}).`,'#f0b90b');return true}
+function alertSel(){const d=drawings[sel];if(training)return false;if(!d){flashMsg('Sélectionne d\'abord une ligne (tendance, étendue, demi-droite ou horizontale), puis appuie sur A.');return false}if(d.type==='hline'||d.type==='ray'){if(addAlert(d.a.p)){flashMsg('🔔 Alerte créée à '+fmt(d.a.p)+'.','#f0b90b');return true}return false}
+  if(OBLQ.includes(d.type)&&d.b)return addLineAlert(d);flashMsg('Sélectionne d\'abord une ligne (tendance, étendue, demi-droite ou horizontale), puis appuie sur A.');return false}
+function flashMsg(t,c){const m=$('msg');m.textContent=t;m.style.color=c||'';clearTimeout(flashMsg.t);flashMsg.t=setTimeout(()=>{if(m.textContent===t){m.textContent='';m.style.color=''}},6000)}
+/* sur le graphique : prolongement doré de la ligne surveillée et cloche avec le prix actuel de la ligne */
+function drawLineAlerts(W,Hh){for(const a of alerts.list){if(!a.on||a.kind!=='line'||asset(a.inst)!==asset(INST))continue;const lv=lineLvl(a);if(lv===null)continue;
+    const ax=X(a.a.t),ay=Y(a.a.p),bx=X(a.b.t),by=Y(a.b.p);if(ax===null||ay===null||bx===null||by===null||Math.abs(bx-ax)<1e-6)continue;
+    const m=(by-ay)/(bx-ax),f=x=>ay+m*(x-ax),d=drawings.find(x=>x.id===a.dw),shown=d&&dVis(d);
+    let xs=a.ext==='line'&&shown?Math.max(ax,bx):a.ext==='xline'?-50:a.ext==='hray'?ax:Math.min(ax,bx);
+    if(!shown||a.ext==='line'){ctx.strokeStyle='rgba(240,185,11,.85)';ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(xs,f(xs));ctx.lineTo(W,f(W));ctx.stroke();ctx.setLineDash([])}
+    const yr=Math.min(Hh-12,Math.max(12,f(W-8)+(m>0?10:-10)));label('🔔 '+fmt(lv),W-8,yr,'#f0b90b','right','rgba(11,14,17,.85)')}}
 /* ---------- journal de trading ----------
    Une entrée = une position long/short enregistrée (paire, unité, sens, entrée, stop, objectif, R:R prévu).
    Résultat automatique sur les bougies chargées de la paire, une fois le prix d'entrée touché : objectif touché avant le stop = gagné (+R:R), stop d'abord = perdu (−1 R) ;
@@ -708,7 +749,7 @@ function computeSMC(){
     if(ll&&!ll.used&&c<ll.p){brk.push({a:ll.i,b:i,p:ll.p,up:false,t:trend===1?'CHoCH':'BOS'});ll.used=true;trend=-1;
 }
   }
-  const obs=findOB(B,+opts.obs);
+  const obs=obScore(B,findOB(B,+opts.obs),+opts.fvgMin,L); // note de qualité de chaque OB (FVG, BOS, volume)
   const fvg=findFVG(B,+opts.fvgMin);
   const liq=[],tol=+opts.tol;
   // EQH / EQL : un sommet (ou creux) est comparé à TOUS les sommets précédents, pas seulement au voisin, tant qu'aucune bougie
@@ -727,7 +768,7 @@ function computeSMC(){
           if(end===null)liq.push({a,b,p:lvl,pa,pb,hi:isH});break}
         if(over(mx,pb*(isH?1+tol:1-tol)))break}}};
   eq(H.concat(rec(true)),true);eq(Lw.concat(rec(false)),false);
-  smc={brk:brk.slice(-30),obs:obs.filter(o=>o.end===null).slice(-12),fvg:fvg.filter(f=>f.end===null).slice(-12),liq:liq.sort((x,y)=>x.b-y.b).slice(-8),allObs:obs,allFvg:fvg};
+  smc={brk:brk.slice(-30),obs:obs.filter(o=>o.end===null&&obqKeep(o)).slice(-12),fvg:fvg.filter(f=>f.end===null).slice(-12),liq:liq.sort((x,y)=>x.b-y.b).slice(-8),allObs:obs,allFvg:fvg};
 }
 
 /* Order blocks, calibrés sur les marques d'entraînement de Pat (5 situations, 24 OB) :
@@ -797,12 +838,58 @@ function findFVG(B,minF){
   return out;
 }
 
+/* ---------- note de qualité des OB (demande de Pat) ----------
+   Chaque OB reçoit une note sur 10, d'après le mouvement qui part de la zone (de la cassure jusqu'au retour dans la zone, 12 bougies au plus) :
+   - FVG (3,5 points) : le départ laisse au moins un FVG dans le sens de l'OB, de la taille minimale choisie pour les FVG ;
+   - BOS (3,5 points) : le mouvement casse la structure : clôture au-delà du dernier sommet (OB+) ou creux (OB−) formé avant l'OB
+     (sommets et creux de la « Sensibilité BOS / CHoCH ») ;
+   - volume (3 points) : volume moyen des 3 bougies de cassure, classé parmi les volumes des 50 bougies avant l'OB.
+     Au-dessus de la moitié d'entre elles : 0 point ; au-dessus de 90 % d'entre elles : 3 points (entre les deux, au prorata).
+     Un classement plutôt qu'un rapport : la note ne dépend ni de la paire, ni de l'unité de temps, ni de la plateforme.
+   Sans volume dans les données, la note se fait sur FVG et BOS seuls, ramenée sur 10.
+   Le détail (FVG, BOS, volume) s'affiche au survol de l'OB, ou en le touchant au doigt.
+   Vérifié sur les 5 situations marquées par Pat (sans volume dans ces données) : ses OB ont en moyenne 5,5/10, les autres OB détectés 3,5/10. */
+function obScore(B,obs,minF,L){
+  const n=B.length;if(!n||!obs.length)return obs;
+  const H=[],Lw=[];for(let i=L;i<n-L;i++){let h=true,l=true; // sommets et creux confirmés (comme computeSMC)
+    for(let k=1;k<=L;k++){if(B[i-k].high>=B[i].high||B[i+k].high>B[i].high)h=false;if(B[i-k].low<=B[i].low||B[i+k].low<B[i].low)l=false}
+    if(h)H.push(i);if(l)Lw.push(i)}
+  for(const o of obs){const s=Math.min(o.s,n-1);let e=Math.min(n-1,s+11);
+    for(let k=s+1;k<=e;k++)if(o.up?B[k].low<=o.bot:B[k].high>=o.top){e=k-1;break} // fin du mouvement : retour dans la zone
+    let sr=0,cr=0;for(let j=Math.max(0,o.i-30);j<o.i;j++){sr+=B[j].high-B[j].low;cr++}const atr=cr?sr/cr:B[o.i].high-B[o.i].low;
+    let gap=0;for(let k=Math.max(1,o.i+1,s-1);k<=Math.min(e,n-2);k++){const g=o.up?B[k+1].low-B[k-1].high:B[k-1].low-B[k+1].high;if(g>gap)gap=g}
+    const fvg=atr>0&&gap>=minF*atr,bos=(()=>{ // BOS : clôture au-delà du dernier sommet (OB+) ou creux (OB−) formé AVANT l'OB, encore intact à la cassure
+      const P=o.up?H:Lw;let m=-1;for(const h of P){if(h>=o.i)break;m=h}if(m<0)return false;const lv=o.up?B[m].high:B[m].low,over=k=>o.up?B[k].close>lv:B[k].close<lv;
+      for(let k=m+1;k<s;k++)if(over(k))return false;for(let k=s;k<=e;k++)if(over(k))return true;return false})();
+    const pv=[];for(let j=Math.max(0,o.i-50);j<o.i;j++)if(B[j].volume>0)pv.push(B[j].volume);
+    let vs=0,vc=0;for(let k=s;k<=Math.min(e,s+2);k++){vs+=B[k].volume||0;vc++}const vm=vc?vs/vc:0;
+    let vr=null,vk=null;if(pv.length>=10&&vm>0){pv.sort((a,b)=>a-b);vr=vm/pv[pv.length>>1];vk=pv.filter(v=>v<vm).length/pv.length}
+    const vp=vk===null?null:Math.max(0,Math.min(1,(vk-.5)/.4)),pts=(fvg?3.5:0)+(bos?3.5:0);
+    o.q={n:Math.round(vp===null?pts/7*10:pts+3*vp),fvg,bos,gap:atr>0?gap/atr:0,vr,vk}}
+  return obs}
+const obqTag=o=>opts.obq!==false&&o.q?' · '+o.q.n+'/10':'';
+const obqKeep=o=>opts.obq===false||!(+opts.obMin>0)||!o.q||o.q.n>=+opts.obMin; // filtre « OB affichés » du menu
+/* détail de la note au survol (souris) ou au toucher (doigt), quand aucun dessin n'est sous le pointeur */
+function obqAt(x,y){if(training||!opts.ob||opts.obq===false||!bars.length)return null;const W=ts.width();
+  const inZ=(z,x1,x2)=>{const g=z.segs[z.segs.length-1],y1=Y(g.top),y2=Y(g.bot);return x1!==null&&y1!==null&&y2!==null&&x>=Math.max(x1,0)&&x<=x2&&y>=Math.min(y1,y2)-2&&y<=Math.max(y1,y2)+2};
+  for(let k=smc.obs.length-1;k>=0;k--){const o=smc.obs[k];if(o.q&&inZ(o,XI(o.i),W))return[o,tf]}
+  if(mtfOn()&&mtfZ.key)for(const o of mtfZ.obs)if(o.q&&inZ(o,X(o.t1),W))return[o,mtfZ.h];return null}
+function obqTip(x,y,touch){const t=$('obqTip'),h=(tool==='cursor'&&!drag&&!pending&&!hit(x,y))?obqAt(x,y):null;
+  if(!h){t.hidden=true;return}const[o,u]=h,q=o.q,f2=v=>v.toLocaleString('fr-FR',{maximumFractionDigits:1});
+  t.innerHTML=`<b>OB${o.up?'+':'−'} ${u} · note ${q.n}/10</b>`
+    +`<div class="${q.fvg?'ok':'no'}">${q.fvg?'✓':'✗'} FVG au départ${q.gap>0?' ('+f2(q.gap)+' × range moyen)':''}</div>`
+    +`<div class="${q.bos?'ok':'no'}">${q.bos?'✓':'✗'} BOS : ${q.bos?'structure cassée':'pas de cassure de structure'}</div>`
+    +(q.vr===null?'<div class="no">– Volume : pas de données</div>':`<div class="${q.vk>=.9?'ok':q.vk>.5?'mid':'no'}">${q.vk>=.9?'✓':q.vk>.5?'~':'✗'} Volume ×${f2(q.vr)} la médiane (plus fort que ${Math.round(q.vk*100)}&nbsp;% des 50 bougies avant)</div>`);
+  t.hidden=false;const wr=wrap.getBoundingClientRect(),cr=el.getBoundingClientRect(),tw=t.offsetWidth,th=t.offsetHeight;
+  let lx=cr.left-wr.left+x+14,ly=cr.top-wr.top+y+14;if(lx+tw>wr.width-4)lx=Math.max(4,lx-tw-28);if(ly+th>wr.height-4)ly=Math.max(4,ly-th-28);
+  t.style.left=lx+'px';t.style.top=ly+'px';clearTimeout(t._t);if(touch)t._t=setTimeout(()=>t.hidden=true,5000)}
+
 /* ---------- multi-timeframe : OB et FVG encore actifs d'une unité de temps supérieure, affichés sur l'unité courante ----------
    Mêmes règles de détection (findOB, findFVG, réglages du menu), appliquées aux bougies de l'unité supérieure ;
    affichage en pointillés pour les distinguer des zones de l'unité courante. Rafraîchi chaque minute. */
 let mtfZ={key:'',obs:[],fvg:[]},mtfBusy=false,mtfFail=0,mtfFailK=''; // mtfFail : après un échec (réseau, relais MEXC absent), on attend 30 s au lieu de réessayer à chaque image
 const mtfOn=()=>opts.mtf&&TFS[opts.mtf]&&TFS[opts.mtf][1]>period&&!training&&(opts.ob||opts.fvg);
-async function loadMTF(){if(!mtfOn()||mtfBusy)return;const h=opts.mtf,key=INST+'|'+h+'|'+opts.obs+'|'+opts.fvgMin,at=INST;if(mtfFailK===key&&Date.now()-mtfFail<30000)return;mtfBusy=true;
+async function loadMTF(){if(!mtfOn()||mtfBusy)return;const h=opts.mtf,key=INST+'|'+h+'|'+opts.obs+'|'+opts.fvgMin+'|'+opts.len+'|'+(+opts.obMin||0),at=INST;if(mtfFailK===key&&Date.now()-mtfFail<30000)return;mtfBusy=true;
   try{let B;
     if(isMX()){const d=await mxGet(`/api/v1/contract/kline/${INST.slice(5)}?interval=${MXTF[h]}&end=${Math.floor(Date.now()/1000)}`);B=[];
       if(d&&Array.isArray(d.time))for(let i=0;i<d.time.length;i++)B.push({time:d.time[i]+TZ,open:+d.open[i],high:+d.high[i],low:+d.low[i],close:+d.close[i],volume:+d.vol[i]});B=B.slice(-600)}
@@ -810,7 +897,7 @@ async function loadMTF(){if(!mtfOn()||mtfBusy)return;const h=opts.mtf,key=INST+'
       if(B.length){const m=await get(`market/history-candles?instId=${INST}&bar=${TFS[h][0]}&after=${(B[0].time-TZ)*1000}&limit=100`).catch(()=>[]);B=merge(m.concat(B))}}
     if(at!==INST||!mtfOn()||opts.mtf!==h||B.length<20)return;
     const T=i=>B[Math.min(i,B.length-1)].time,conv=z=>({...z,t1:T(z.i),t2:z.end===null?null:T(z.end)+TFS[h][1]});
-    mtfZ={key,h,obs:findOB(B,+opts.obs).filter(o=>o.end===null).slice(-8).map(conv),fvg:findFVG(B,+opts.fvgMin).filter(f=>f.end===null).slice(-8).map(conv)};dirty=true}
+    mtfZ={key,h,obs:obScore(B,findOB(B,+opts.obs),+opts.fvgMin,+opts.len).filter(o=>o.end===null&&obqKeep(o)).slice(-8).map(conv),fvg:findFVG(B,+opts.fvgMin).filter(f=>f.end===null).slice(-8).map(conv)};dirty=true}
   catch(e){mtfFail=Date.now();mtfFailK=key}finally{mtfBusy=false}}
 setInterval(()=>{if(!document.hidden)loadMTF()},60000);
 function mtfSeg(z,W,fill,stroke,txt){const g=z.segs[z.segs.length-1],x1=X(z.t1),y1=Y(g.top),y2=Y(g.bot),ym=Y((g.top+g.bot)/2);
@@ -818,9 +905,9 @@ function mtfSeg(z,W,fill,stroke,txt){const g=z.segs[z.segs.length-1],x1=X(z.t1),
   ctx.fillStyle=fill;ctx.fillRect(a,y1,W-a,y2-y1);ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.setLineDash([6,4]);ctx.strokeRect(a+.5,y1+.5,W-a,y2-y1);
   ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(a,ym);ctx.lineTo(W,ym);ctx.stroke();ctx.setLineDash([]);
   label(txt,Math.max(a,0)+6,y1+(y2-y1)/2-(Math.abs(y2-y1)>26?9:0),stroke,'left','rgba(11,14,17,.75)')} // étiquette à gauche : ne chevauche plus celle des zones de l'unité courante (à droite)
-function drawMTF(W){if(!mtfOn())return;const want=INST+'|'+opts.mtf+'|'+opts.obs+'|'+opts.fvgMin;if(mtfZ.key!==want){loadMTF();return}
+function drawMTF(W){if(!mtfOn())return;const want=INST+'|'+opts.mtf+'|'+opts.obs+'|'+opts.fvgMin+'|'+opts.len+'|'+(+opts.obMin||0);if(mtfZ.key!==want){loadMTF();return}
   if(opts.fvg)for(const f of mtfZ.fvg)mtfSeg(f,W,f.up?'rgba(56,139,253,.07)':'rgba(171,71,188,.07)',f.up?'rgba(56,139,253,.6)':'rgba(171,71,188,.6)','FVG '+mtfZ.h);
-  if(opts.ob)for(const o of mtfZ.obs)mtfSeg(o,W,o.up?'rgba(14,203,129,.08)':'rgba(246,70,93,.08)',o.up?'rgba(14,203,129,.75)':'rgba(246,70,93,.75)',(o.up?'OB+ ':'OB− ')+mtfZ.h)}
+  if(opts.ob)for(const o of mtfZ.obs)mtfSeg(o,W,o.up?'rgba(14,203,129,.08)':'rgba(246,70,93,.08)',o.up?'rgba(14,203,129,.75)':'rgba(246,70,93,.75)',(o.up?'OB+ ':'OB− ')+mtfZ.h+obqTag(o))}
 
 /* ---------- coordonnées ---------- */
 /* Temps -> index de bougie (avec interpolation) : reste exact même s'il manque des bougies dans les données. */
@@ -879,8 +966,9 @@ function render(){
   labY=[];
   if(opts.fvg)for(const f of smc.fvg)zoneSegs(f,W,f.up?'rgba(56,139,253,.13)':'rgba(171,71,188,.13)',f.up?'rgba(56,139,253,.55)':'rgba(171,71,188,.55)','FVG'+pct(f));
   drawMTF(W);
-  for(const a of alerts.list){if(!a.on||a.inst!==INST)continue;const y=Y(a.p);if(y===null)continue;ctx.strokeStyle='rgba(240,185,11,.8)';ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);label('🔔 '+fmt(a.p),8,y-9,'#f0b90b','left','rgba(11,14,17,.75)')}
-  if(opts.ob)for(const o of smc.obs)zoneSegs(o,W,o.up?'rgba(14,203,129,.14)':'rgba(246,70,93,.14)',o.up?'rgba(14,203,129,.7)':'rgba(246,70,93,.7)',(o.up?'OB+':'OB−')+pct(o));
+  drawLineAlerts(W,Hh);
+  for(const a of alerts.list){if(!a.on||a.inst!==INST||a.kind==='line')continue;const y=Y(a.p);if(y===null)continue;ctx.strokeStyle='rgba(240,185,11,.8)';ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);label('🔔 '+fmt(a.p),8,y-9,'#f0b90b','left','rgba(11,14,17,.75)')}
+  if(opts.ob)for(const o of smc.obs)zoneSegs(o,W,o.up?'rgba(14,203,129,.14)':'rgba(246,70,93,.14)',o.up?'rgba(14,203,129,.7)':'rgba(246,70,93,.7)',(o.up?'OB+':'OB−')+obqTag(o)+pct(o));
   labFlush();
   if(opts.liq)for(const q of smc.liq){const x1=XI(q.a),x2=XI(q.b),y=Y(q.p),ya=Y(q.pa),yb=Y(q.pb);if(x1===null||x2===null||y===null)continue;
     ctx.strokeStyle='#f0b90b';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();ctx.lineWidth=1;
@@ -947,6 +1035,7 @@ function drawOne(d,W,on){
   if(d.type==='vline'){const Hh=el.clientHeight-ts.height(),dt=realDate(d.a.t);ctx.beginPath();ctx.moveTo(ax,0);ctx.lineTo(ax,Hh);ctx.stroke();
     label(`${pad(dt.getDate())} ${MO[dt.getMonth()]} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`,ax,Hh-10,inkOn(d.color),'center',d.color)}
   if(d.type==='pos'&&bx!==null)drawPos(d,ax,ay,bx,by,on);
+  if(d.type==='vp'&&bx!==null)drawVP(d,ax,bx,on,W);
   if(d.type==='range'&&bx!==null){const x1=Math.min(ax,bx),x2=Math.max(ax,bx),y1=Math.min(ay,by),y2=Math.max(ay,by),dp=d.b.p-d.a.p,up=dp>=0;
     ctx.fillStyle=rgba(up?cc.up:cc.dn,.14);ctx.fillRect(x1,y1,x2-x1,y2-y1);ctx.strokeStyle=up?cc.up:cc.dn;ctx.lineWidth=1;
     ctx.beginPath();const xm=(x1+x2)/2;ctx.moveTo(xm,ay);ctx.lineTo(xm,by);const tip=up?y1:y2,s=up?1:-1;ctx.moveTo(xm-5,tip+6*s);ctx.lineTo(xm,tip);ctx.lineTo(xm+5,tip+6*s);ctx.stroke();
@@ -959,9 +1048,59 @@ function drawOne(d,W,on){
     for(const[x,y]of[[0,0],[8,9],[3,9],[3,22],[-3,22],[-3,9],[-8,9]])ctx.lineTo(ax+x,ay+y*s);ctx.closePath();ctx.fill();if(on){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke()}}
   if(d.type==='text'){ctx.font='13px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=d.color;ctx.fillText(d.text,ax,ay);
     if(on){const w=ctx.measureText(d.text).width;ctx.strokeRect(ax-3,ay-10,w+6,20)}}
-  if(on){ctx.fillStyle='#0b0e11';ctx.strokeStyle=d.type==='image'?'#e6e8ea':d.color;ctx.lineWidth=1.5;for(const[x,y]of((d.type==='rect'||d.type==='image')&&bx!==null?handles(d).map(h=>[h.x,h.y]):d.type==='pos'&&bx!==null?[[ax,ay],[bx,by],[bx,Y(posTarget(d))]]:NOHANDLE.includes(d.type)?[]:[[ax,ay],[bx,by]]))if(x!==null&&y!==null&&d.type!=='text'){ctx.beginPath();ctx.arc(x,y,HR,0,7);ctx.fill();ctx.stroke()}}
+  if(on){ctx.fillStyle='#0b0e11';ctx.strokeStyle=d.type==='image'?'#e6e8ea':d.color;ctx.lineWidth=1.5;for(const[x,y]of((d.type==='rect'||d.type==='image')&&bx!==null?handles(d).map(h=>[h.x,h.y]):d.type==='pos'&&bx!==null?[[ax,ay],[bx,by],[bx,Y(posTarget(d))]]:d.type==='vp'?vpHandles(d):NOHANDLE.includes(d.type)?[]:[[ax,ay],[bx,by]]))if(x!==null&&y!==null&&d.type!=='text'){ctx.beginPath();ctx.arc(x,y,HR,0,7);ctx.fill();ctx.stroke()}}
 }
 requestAnimationFrame(render);
+/* ---------- profil de volume à période fixe (outil « Profil de volume », dans la famille du rectangle) ----------
+   On choisit une période (deux clics ou glisser). Le volume de chaque bougie de la période est réparti à parts égales sur sa plage de prix
+   (du plus bas au plus haut), en lignes de prix. Vert = volume des bougies haussières, rouge = des baissières.
+   POC = ligne de prix au plus gros volume ; zone de valeur = 70 % du volume autour du POC (VAH en haut, VAL en bas).
+   Le POC peut être prolongé à droite (pointillés) jusqu'à ce que le prix revienne le toucher (« POC vierge »).
+   Calculé avec les bougies de l'unité affichée : plus l'unité est petite, plus le profil est fin. Recalculé à chaque bougie si la période est en cours. */
+const VPR=[12,24,48,96],vpDef=()=>{const r=+load('vprows',24);return VPR.includes(r)?r:24},VPC=new WeakMap();
+function vpCalc(d){const n=bars.length;if(!n||!d.b)return null;
+  const t1=Math.min(d.a.t,d.b.t),t2=Math.max(d.a.t,d.b.t),N=VPR.includes(+d.rows)?+d.rows:vpDef(),L=bars[n-1];
+  const key=[t1,t2,N,n,bars[0].time,L.time,L.high,L.low,L.close,L.volume].join('|'),c=VPC.get(d);if(c&&c.key===key)return c.v;
+  let i1=0,hi1=n;while(i1<hi1){const m=(i1+hi1)>>1;if(bars[m].time<t1)i1=m+1;else hi1=m} // première bougie de la période
+  let i2=i1-1;while(i2+1<n&&bars[i2+1].time<=t2)i2++;
+  let v=null;
+  if(i2>=i1){let hi=-Infinity,lo=Infinity,sum=0;for(let i=i1;i<=i2;i++){hi=Math.max(hi,bars[i].high);lo=Math.min(lo,bars[i].low)}
+    if(hi<=lo){hi=lo*(1+1e-6)}
+    const step=(hi-lo)/N,up=new Float64Array(N),dn=new Float64Array(N);
+    for(let i=i1;i<=i2;i++){const b=bars[i],vol=+b.volume||0;if(vol<=0)continue;sum+=vol;const A=b.close>=b.open?up:dn,sp=b.high-b.low;
+      if(sp<=0){A[Math.min(N-1,Math.max(0,Math.floor((b.close-lo)/step)))]+=vol;continue}
+      const r1=Math.max(0,Math.floor((b.low-lo)/step)),r2=Math.min(N-1,Math.floor((b.high-lo)/step));
+      for(let r=r1;r<=r2;r++){const ov=Math.min(b.high,lo+(r+1)*step)-Math.max(b.low,lo+r*step);if(ov>0)A[r]+=vol*ov/sp}}
+    let poc=0;const tot=r=>up[r]+dn[r];for(let r=1;r<N;r++)if(tot(r)>tot(poc))poc=r;
+    let a=poc,z=poc,acc=tot(poc);while(acc<.7*sum&&(a>0||z<N-1)){const below=a>0?tot(a-1):-1,above=z<N-1?tot(z+1):-1;if(above>=below){z++;acc+=above}else{a--;acc+=below}}
+    const pp=lo+(poc+.5)*step;let touch=null;for(let i=i2+1;i<n;i++)if(bars[i].low<=pp&&bars[i].high>=pp){touch=bars[i].time;break} // POC retouché après la période
+    v={hi,lo,step,up,dn,poc,pp,va:[a,z],sum,nb:i2-i1+1,partial:i1===0&&bars[0].time>t1,touch,N}}
+  VPC.set(d,{key,v});return v}
+function vpBox(d,ax,bx){const v=vpCalc(d),x1=Math.min(ax,bx),x2=Math.max(ax,bx);if(!v)return{x1,x2,v:null,yH:Y(Math.max(d.a.p,d.b.p)),yL:Y(Math.min(d.a.p,d.b.p))};return{x1,x2,v,yH:Y(v.hi),yL:Y(v.lo)}}
+function vpHandles(d){const{ax,bx}=pts(d);if(ax===null||bx===null)return[];const{yH,yL}=vpBox(d,ax,bx);if(yH===null||yL===null)return[];const ym=(yH+yL)/2;return[[ax,ym],[bx,ym]]}
+function vpHit(d,k,ax,bx,x,y){const{x1,x2,yH,yL}=vpBox(d,ax,bx);if(yH===null||yL===null)return null;const ym=(yH+yL)/2;
+  if(Math.hypot(x-ax,y-ym)<8)return{k,part:'a'};if(Math.hypot(x-bx,y-ym)<8)return{k,part:'b'};
+  return x>=x1-4&&x<=x2+4&&y>=Math.min(yH,yL)-4&&y<=Math.max(yH,yL)+4?{k,part:'all'}:null}
+function drawVP(d,ax,bx,on,W){const{x1,x2,v,yH,yL}=vpBox(d,ax,bx);if(yH===null||yL===null)return;
+  ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.strokeStyle=rgba(d.color,on?.9:.45);ctx.strokeRect(x1+.5,yH+.5,x2-x1,yL-yH);ctx.setLineDash([]);
+  if(!v){label('Profil de volume : aucune bougie chargée sur cette période',x1+4,Math.min(yH,yL)-10,'#8a929c','left','rgba(11,14,17,.85)');return}
+  ctx.fillStyle=rgba(d.color,.05);ctx.fillRect(x1,yH,x2-x1,yL-yH);
+  const w=x2-x1,wmax=Math.min(w,Math.max(60,w*.35));let mx=0;for(let r=0;r<v.N;r++)mx=Math.max(mx,v.up[r]+v.dn[r]);
+  if(mx>0)for(let r=0;r<v.N;r++){const yt=Y(v.lo+(r+1)*v.step),yb=Y(v.lo+r*v.step);if(yt===null||yb===null)continue;
+    const h=Math.max(1,yb-yt-(yb-yt>4?1:0)),va=r>=v.va[0]&&r<=v.va[1],wu=wmax*v.up[r]/mx,wd=wmax*v.dn[r]/mx;
+    ctx.fillStyle=rgba(cc.up,va?.6:.28);ctx.fillRect(x1,yt,wu,h);ctx.fillStyle=rgba(cc.dn,va?.6:.28);ctx.fillRect(x1+wu,yt,wd,h)}
+  const ln=(p,c,dash,lw,xa,xb)=>{const y=Y(p);if(y===null)return null;ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(xa,y);ctx.lineTo(xb,y);ctx.stroke();ctx.setLineDash([]);return y};
+  const vah=v.lo+(v.va[1]+1)*v.step,val=v.lo+v.va[0]*v.step;
+  const yA=ln(vah,'#8a929c',[4,3],1,x1,x2),yV=ln(val,'#8a929c',[4,3],1,x1,x2),yP=ln(v.pp,'#f0b90b',[],1.5,x1,x2);
+  if(d.ext!==false&&yP!==null){const xe=v.touch===null?W:X(v.touch);if(xe!==null&&xe>x2){ctx.globalAlpha=.75;ln(v.pp,'#f0b90b',[2,3],1,x2,Math.min(xe,W));ctx.globalAlpha=1}}
+  const lx=x2-4,tag=(t,y,c,dy)=>{if(y!==null)label(t,lx,y+dy,c,'right','rgba(11,14,17,.8)')};
+  tag('POC '+fmt(v.pp),yP,'#f0b90b',-9);if(yA!==null&&yP!==null&&Math.abs(yA-yP)>14)tag('VAH '+fmt(vah),yA,'#c3c8ce',-9);if(yV!==null&&yP!==null&&Math.abs(yV-yP)>14)tag('VAL '+fmt(val),yV,'#c3c8ce',9);
+  if(on||w>140)label(`Profil de volume · ${v.nb} bougie${v.nb>1?'s':''} · ${v.N} lignes${v.partial?' · début de période pas encore chargé':''}`,x1+4,Math.min(yH,yL)-10,v.partial?'#f0b90b':'#c3c8ce','left','rgba(11,14,17,.85)')}
+/* réglages du profil sélectionné (menu Dessins) */
+function paintVP(){const d=drawings[sel],e=$('vpSet');if(!e)return;if(!d||d.type!=='vp'||training){e.hidden=true;e._d=null;return}
+  const sig=(d.rows||'')+'|'+d.ext;if(e._d===d&&e._v===sig)return;e._d=d;e._v=sig;e.hidden=false;
+  $('vpRows').value=String(VPR.includes(+d.rows)?+d.rows:vpDef());$('vpExt').checked=d.ext!==false}
+setInterval(paintVP,300);
 
 /* ---------- interaction ---------- */
 function rel(e){const r=el.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
@@ -997,6 +1136,7 @@ function hit0(x,y){return hitIn(x,y,false)||hitIn(x,y,true)}
 function hitIn(x,y,imgs){
   for(let k=drawings.length-1;k>=0;k--){const d=drawings[k];if((d.type==='image')!==imgs||!dVis(d))continue;const{ax,ay,bx,by}=pts(d);if(ax===null||ay===null)continue;
     if((d.type==='rect'||d.type==='image')&&bx!==null){const h=hitRect(d,k,x,y);if(h)return h;continue}
+    if(d.type==='vp'){const h=bx!==null?vpHit(d,k,ax,bx,x,y):null;if(h)return h;continue}
     if(d.type==='brush'){const P=brushXY(d),r=Math.max(6,(d.w||2)/2+3);let hitB=P.length===1&&Math.hypot(x-P[0][0],y-P[0][1])<r;for(let q=1;q<P.length&&!hitB;q++)hitB=segD(x,y,P[q-1][0],P[q-1][1],P[q][0],P[q][1])<r;if(hitB)return{k,part:'all'};continue}
     if(d.type==='pos'&&bx!==null){const yT=Y(posTarget(d));if(yT!==null&&Math.hypot(x-bx,y-yT)<8)return{k,part:'tg'}}
     if(d.type!=='text'&&!NOHANDLE.includes(d.type)){if(Math.hypot(x-ax,y-ay)<8)return{k,part:'a'};if(bx!==null&&Math.hypot(x-bx,y-by)<8)return{k,part:'b'}}
@@ -1062,6 +1202,12 @@ wrap.addEventListener('pointerup',e=>{
   if(drag){drag=null;persist()}
   block=false;
 });
+/* note des OB : détail au survol (souris) ou au toucher (doigt, 5 s) */
+let obqDn=null;wrap.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){const[x,y]=rel(e);obqTip(x,y,false)}});
+wrap.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')$('obqTip').hidden=true}); // au doigt, le pointeur « quitte » à chaque fin de toucher : la bulle reste 5 s
+wrap.addEventListener('pointerdown',e=>{obqDn=e.pointerType!=='mouse'?rel(e):null},true);
+wrap.addEventListener('pointerup',e=>{if(!obqDn)return;const[x,y]=rel(e);if(Math.hypot(x-obqDn[0],y-obqDn[1])<8)obqTip(x,y,true);obqDn=null});
+wrap.addEventListener('wheel',()=>{$('obqTip').hidden=true},{passive:true});
 wrap.addEventListener('pointercancel',()=>{if(pending&&pending.type==='brush')pending=null;downXY=null;if(drag){drag=null;persist()}block=false}); // geste interrompu par le téléphone
 $('txt').addEventListener('keydown',e=>{const i=$('txt');e.stopPropagation();
   if(i.dataset.note){if(e.key==='Enter'||e.key==='Escape'){const d=drawings[drawings.length-1];if(e.key==='Enter'&&i.value.trim()&&d){d.note=i.value.trim().slice(0,140);persist()}endNote()}return}
@@ -1080,7 +1226,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Delete'||e.key==='Backspace'){removeSel();return}
   if(e.key==='Escape'){setTool('cursor');sel=-1;return}
   const k=e.key.toLowerCase();if(e.ctrlKey||e.metaKey||e.altKey)return;
-  if(KEYS[k])setTool(KEYS[k]);if(k==='m')toggleMag();if(k==='p')toggleMid();if(k==='q')toggleQ();
+  if(KEYS[k])setTool(KEYS[k]);if(k==='a'){alertSel();if($('alD').open)paintAlerts()}if(k==='m')toggleMag();if(k==='p')toggleMid();if(k==='q')toggleQ();
 });
 
 /* ---------- barre d'outils ---------- */
@@ -1092,12 +1238,13 @@ const ICON={xline:'<svg viewBox="0 0 24 24"><path d="M2 22L22 2"/><circle cx="8"
   pos:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 13h16"/><path d="M7 8.5h10" opacity=".5"/></svg>',
   range:'<svg viewBox="0 0 24 24"><path d="M12 5v14M8.5 8.5L12 5l3.5 3.5M8.5 15.5L12 19l3.5-3.5M4 3h16M4 21h16"/></svg>',
   plabel:'<svg viewBox="0 0 24 24"><path d="M2 12l5-6h15v12H7z"/></svg>',
+  vp:'<svg viewBox="0 0 24 24"><path d="M3 3v18"/><path d="M3 6h7M3 9h11M3 12h17M3 15h9M3 18h5"/></svg>',
   arrowUp:'<svg viewBox="0 0 24 24"><path d="M12 3l7 8h-4.5v10h-5V11H5z"/></svg>',
   arrowDown:'<svg viewBox="0 0 24 24"><path d="M12 21l7-8h-4.5V3h-5v10H5z"/></svg>'};
 const TOOLNAME={line:'Ligne de tendance',xline:'Ligne étendue',hray:'Demi-droite',arrow:'Flèche',hline:'Ligne horizontale',vline:'Ligne verticale',
-  rect:'Rectangle / zone',pos:'Position longue / courte',range:'Mesure (prix, %, durée)',text:'Texte',plabel:'Étiquette de prix',arrowUp:'Flèche haussière',arrowDown:'Flèche baissière'};
+  rect:'Rectangle / zone',pos:'Position longue / courte',range:'Mesure (prix, %, durée)',vp:'Profil de volume (période fixe)',text:'Texte',plabel:'Étiquette de prix',arrowUp:'Flèche haussière',arrowDown:'Flèche baissière'};
 const TOOLKEY={line:'L',hline:'H',rect:'R',text:'T'};
-const GROUPS={lines:['line','xline','hray','arrow'],horiz:['hline','vline'],zones:['rect','pos','range'],texts:['text','plabel','arrowUp','arrowDown']};
+const GROUPS={lines:['line','xline','hray','arrow'],horiz:['hline','vline'],zones:['rect','pos','range','vp'],texts:['text','plabel','arrowUp','arrowDown']};
 let gsel=Object.assign({},load('groups',{}));
 document.querySelectorAll('.tg').forEach(g=>{const main=g.querySelector('[data-t]');ICON[main.dataset.t]=main.innerHTML});
 function showInGroup(t){for(const[g,list]of Object.entries(GROUPS))if(list.includes(t)){const b=document.querySelector(`.tg[data-g="${g}"] > [data-t]`);
@@ -1144,7 +1291,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!clrBox.hidden)clrC
 /* ---------- export / import des dessins ----------
    Les heures sont exportées en UTC : un dessin retombe au même endroit sur un autre appareil, même dans un autre fuseau.
    L'import ajoute les dessins (sans doublons) et ne supprime rien ; la flèche ↶ (Ctrl+Z) l'annule. */
-const DTYPES=new Set(['line','xline','hray','arrow','ray','hline','vline','rect','pos','range','fib','text','plabel','arrowUp','arrowDown','brush','image']);
+const DTYPES=new Set(['line','xline','hray','arrow','ray','hline','vline','rect','pos','range','fib','text','plabel','arrowUp','arrowDown','brush','image','vp']);
 const IMGRE=/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/;
 const okPt=q=>q&&typeof q==='object'&&Number.isFinite(q.t)&&Number.isFinite(q.p);
 function dNote(t,c){const n=$('dNote');n.textContent=t;n.className='note'+(c?' '+c:'')}
@@ -1191,6 +1338,8 @@ function paintDTf(){const d=drawings[sel],el=$('dTf');if(!d||training){el.hidden
   if(el._d===d&&el._v===JSON.stringify(d.tfs||null))return;el._d=d;el._v=JSON.stringify(d.tfs||null);el.hidden=false;
   el.innerHTML='Dessin sélectionné visible en :'+Object.keys(TFS).map(k=>`<button data-k="${k}" class="${!d.tfs||d.tfs.includes(k)?'on':''}">${k}</button>`).join('')}
 setInterval(paintDTf,300);
+$('vpRows').onchange=()=>{const d=drawings[sel],r=+$('vpRows').value;save('vprows',r);if(d&&d.type==='vp'){snapshot();d.rows=r;persist();dirty=true}};
+$('vpExt').onchange=()=>{const d=drawings[sel];if(d&&d.type==='vp'){snapshot();d.ext=$('vpExt').checked;persist();dirty=true}};
 $('dTf').addEventListener('click',e=>{const b=e.target.closest('button'),d=drawings[sel];if(!b||!d)return;const all=Object.keys(TFS);
   let s2=new Set(d.tfs||all);if(s2.has(b.dataset.k))s2.delete(b.dataset.k);else s2.add(b.dataset.k);if(!s2.size)s2.add(tf); // jamais invisible partout
   snapshot();if(s2.size===all.length)delete d.tfs;else d.tfs=all.filter(k=>s2.has(k));persist();paintDTf();dirty=true});
@@ -1244,6 +1393,8 @@ $('cUp').oninput=e=>{cc.up=e.target.value;applyCandles()};$('cDn').oninput=e=>{c
 $('cBorder').onchange=e=>{cc.border=e.target.checked;applyCandles()};$('cHollow').onchange=e=>{cc.hollow=e.target.checked;applyCandles()};
 $('cReset').onclick=()=>{cc=Object.assign({},CDEF);applyCandles()};applyCandles();
 $('fvgMin').value=String(opts.fvgMin);$('fvgMin').onchange=()=>{opts.fvgMin=+$('fvgMin').value;save('opts2',opts);computeSMC()};
+$('obMin').value=String(+opts.obMin||0);$('obMin').onchange=()=>{opts.obMin=+$('obMin').value;save('opts2',opts);mtfZ.key='';computeSMC();dirty=true};
+document.querySelector('[data-o="obq"]').addEventListener('change',()=>{mtfZ.key=''});
 $('obs').value=String(opts.obs);$('obs').onchange=()=>{opts.obs=+$('obs').value;save('opts2',opts);computeSMC()};
 $('mtf').value=opts.mtf||'';$('mtf').onchange=()=>{opts.mtf=$('mtf').value;save('opts2',opts);mtfZ.key='';dirty=true};
 $('tol').value=String(opts.tol);$('tol').onchange=()=>{opts.tol=+$('tol').value;save('opts2',opts);computeSMC()};
