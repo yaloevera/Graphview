@@ -335,6 +335,7 @@ body.mc-on #main{display:grid}
         <select id="tol"><option value="0.0001">Très stricte (0,01 %)</option><option value="0.0002">Stricte (0,02 %)</option><option value="0.0004">Normale (0,04 %)</option></select></label>
       <label>Taille min des FVG
         <select id="fvgMin"><option value="0.3">Petite</option><option value="0.6">Normale</option><option value="1">Grande</option><option value="1.5">Très grande</option></select></label>
+      <label title="La bougie du milieu doit être une grande bougie d'impulsion, et les mèches qui bordent le FVG doivent être visibles"><input type="checkbox" id="fvgStrict"> FVG strictes (grande bougie, mèches visibles)</label>
       <label>Sensibilité des OB
         <select id="obs"><option value="1.3">Faible (gros déplacements)</option><option value="0.8">Normale</option><option value="0.5">Forte</option></select></label>
       <label>OB affichés
@@ -1210,7 +1211,7 @@ function computeSMC(){
 }
   }
   const obs=obScore(B,findOB(B,+opts.obs),+opts.fvgMin,L); // note de qualité de chaque OB (FVG, BOS, volume)
-  const fvg=findFVG(B,+opts.fvgMin);
+  const fvg=findFVG(B,+opts.fvgMin,opts.fvgStrict!==false);
   const liq=[],tol=+opts.tol;
   // EQH / EQL : un sommet (ou creux) est comparé à TOUS les sommets précédents, pas seulement au voisin, tant qu'aucune bougie
   // entre les deux ne dépasse le niveau (un petit sommet plus bas au milieu ne bloque plus). Le dernier sommet peut être récent
@@ -1284,8 +1285,11 @@ function track(B,z,from,keep){
   z.depth=h>0?dp:0; // plus forte entrée d'une mèche dans la zone (0 à 1), affichée en % sur l'étiquette
   return z;
 }
-function findFVG(B,minF){
-  const n=B.length,raw=[];
+/* FVG strictes (règle de Pat, 10 déc.) : la bougie du milieu est une vraie bougie d'impulsion (dans le sens du FVG, corps ≥ 1,5 × le range médian
+   des 50 bougies d'avant) et les mèches qui bordent le FVG sont visibles (bougie 1 et bougie 3, au moins 5 % du range médian).
+   Fonction autonome (copiée telle quelle dans le Web Worker des prévisions) : pas de variable extérieure ; strict vaut vrai par défaut. */
+function findFVG(B,minF,strict){
+  strict=strict!==false;const n=B.length,raw=[];
   for(let i=2;i<n;i++){
     if(B[i].low>B[i-2].high)raw.push({i:i-2,last:i,top:B[i].low,bot:B[i-2].high,up:true});
     else if(B[i-2].low>B[i].high)raw.push({i:i-2,last:i,top:B[i-2].low,bot:B[i].high,up:false})}
@@ -1294,6 +1298,10 @@ function findFVG(B,minF){
     let s=0,c=0;for(let j=Math.max(0,f.i-30);j<f.i;j++){s+=B[j].high-B[j].low;c++}
     const atr=c?s/c:B[f.i].high-B[f.i].low;
     if(f.top-f.bot<minF*atr)continue;
+    if(strict){const a=B[f.i],m=B[f.i+1],c=B[f.last],rs=[];for(let j=Math.max(0,f.i-50);j<f.i;j++)rs.push(B[j].high-B[j].low);rs.sort((x,y)=>x-y);
+      const med=rs.length?rs[rs.length>>1]:a.high-a.low,body=Math.abs(m.close-m.open),dirOk=f.up?m.close>m.open:m.close<m.open,
+        w1=f.up?a.high-Math.max(a.open,a.close):Math.min(a.open,a.close)-a.low,w3=f.up?Math.min(c.open,c.close)-c.low:c.high-Math.max(c.open,c.close);
+      if(!dirOk||body<1.5*med||w1<0.05*med||w3<0.05*med)continue}
     out.push(track(B,f,f.last+1,true))} // FVG non affinées non plus (demande de Pat)
   return out;
 }
@@ -1349,7 +1357,7 @@ function obqTip(x,y,touch){const t=$('obqTip'),h=(tool==='cursor'&&!drag&&!pendi
    affichage en pointillés pour les distinguer des zones de l'unité courante. Rafraîchi chaque minute. */
 let mtfZ={key:'',obs:[],fvg:[]},mtfBusy=false,mtfFail=0,mtfFailK=''; // mtfFail : après un échec (réseau, relais MEXC absent), on attend 30 s au lieu de réessayer à chaque image
 const mtfOn=()=>opts.mtf&&TFS[opts.mtf]&&TFS[opts.mtf][1]>period&&!training&&(opts.ob||opts.fvg);
-async function loadMTF(){if(!mtfOn()||mtfBusy||rp.on)return;const h=opts.mtf,key=INST+'|'+h+'|'+opts.obs+'|'+opts.fvgMin+'|'+opts.len+'|'+(+opts.obMin||0),at=INST;if(mtfFailK===key&&Date.now()-mtfFail<30000)return;mtfBusy=true;
+async function loadMTF(){if(!mtfOn()||mtfBusy||rp.on)return;const h=opts.mtf,key=INST+'|'+h+'|'+opts.obs+'|'+opts.fvgMin+(opts.fvgStrict===false?'L':'')+'|'+opts.len+'|'+(+opts.obMin||0),at=INST;if(mtfFailK===key&&Date.now()-mtfFail<30000)return;mtfBusy=true;
   try{let B;
     if(isMX()){const d=await mxGet(`/api/v1/contract/kline/${INST.slice(5)}?interval=${MXTF[h]}&end=${Math.floor(Date.now()/1000)}`);B=[];
       if(d&&Array.isArray(d.time))for(let i=0;i<d.time.length;i++)B.push({time:d.time[i]+TZ,open:+d.open[i],high:+d.high[i],low:+d.low[i],close:+d.close[i],volume:+d.vol[i]});B=B.slice(-600)}
@@ -1357,7 +1365,7 @@ async function loadMTF(){if(!mtfOn()||mtfBusy||rp.on)return;const h=opts.mtf,key
       if(B.length){const m=await get(`market/history-candles?instId=${INST}&bar=${TFS[h][0]}&after=${(B[0].time-TZ)*1000}&limit=100`).catch(()=>[]);B=merge(m.concat(B))}}
     if(at!==INST||!mtfOn()||opts.mtf!==h||B.length<20)return;
     const T=i=>B[Math.min(i,B.length-1)].time,conv=z=>({...z,t1:T(z.i),t2:z.end===null?null:T(z.end)+TFS[h][1]});
-    mtfZ={key,h,obs:obScore(B,findOB(B,+opts.obs),+opts.fvgMin,+opts.len).filter(o=>o.end===null&&obqKeep(o)).slice(-8).map(conv),fvg:findFVG(B,+opts.fvgMin).filter(f=>f.end===null).slice(-8).map(conv)};dirty=true}
+    mtfZ={key,h,obs:obScore(B,findOB(B,+opts.obs),+opts.fvgMin,+opts.len).filter(o=>o.end===null&&obqKeep(o)).slice(-8).map(conv),fvg:findFVG(B,+opts.fvgMin,opts.fvgStrict!==false).filter(f=>f.end===null).slice(-8).map(conv)};dirty=true}
   catch(e){mtfFail=Date.now();mtfFailK=key}finally{mtfBusy=false}}
 setInterval(()=>{if(!document.hidden)loadMTF()},60000);
 function mtfSeg(z,W,fill,stroke,txt){const g=z.segs[z.segs.length-1],x1=X(z.t1),y1=Y(g.top),y2=Y(g.bot),ym=Y((g.top+g.bot)/2);
@@ -1366,7 +1374,7 @@ function mtfSeg(z,W,fill,stroke,txt){const g=z.segs[z.segs.length-1],x1=X(z.t1),
   ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(a,ym);ctx.lineTo(W,ym);ctx.stroke();ctx.setLineDash([]);
   label(txt,Math.max(a,0)+6,y1+(y2-y1)/2-(Math.abs(y2-y1)>26?9:0),stroke,'left','rgba(11,14,17,.75)')} // étiquette à gauche : ne chevauche plus celle des zones de l'unité courante (à droite)
 function drawMTF(W){if(rp.on&&rp.picked)return rp.mtf(W); // replay : zones calculées sans le futur
-  if(!mtfOn())return;const want=INST+'|'+opts.mtf+'|'+opts.obs+'|'+opts.fvgMin+'|'+opts.len+'|'+(+opts.obMin||0);if(mtfZ.key!==want){loadMTF();return}
+  if(!mtfOn())return;const want=INST+'|'+opts.mtf+'|'+opts.obs+'|'+opts.fvgMin+(opts.fvgStrict===false?'L':'')+'|'+opts.len+'|'+(+opts.obMin||0);if(mtfZ.key!==want){loadMTF();return}
   if(opts.fvg)for(const f of mtfZ.fvg)mtfSeg(f,W,f.up?'rgba(56,139,253,.07)':'rgba(171,71,188,.07)',f.up?'rgba(56,139,253,.6)':'rgba(171,71,188,.6)','FVG '+mtfZ.h);
   if(opts.ob)for(const o of mtfZ.obs.filter(obDirOk))mtfSeg(o,W,o.up?'rgba(14,203,129,.08)':'rgba(246,70,93,.08)',o.up?'rgba(14,203,129,.75)':'rgba(246,70,93,.75)',(o.up?'OB+ ':'OB− ')+mtfZ.h+obqTag(o))}
 
@@ -1865,6 +1873,7 @@ function applyCandles(){cs.applyOptions({upColor:cc.hollow?'rgba(0,0,0,0)':cc.up
 $('cUp').oninput=e=>{cc.up=e.target.value;applyCandles()};$('cDn').oninput=e=>{cc.dn=e.target.value;applyCandles()};
 $('cBorder').onchange=e=>{cc.border=e.target.checked;applyCandles()};$('cHollow').onchange=e=>{cc.hollow=e.target.checked;applyCandles()};
 $('cReset').onclick=()=>{cc=Object.assign({},CDEF);applyCandles()};applyCandles();
+$('fvgStrict').checked=opts.fvgStrict!==false;$('fvgStrict').onchange=()=>{opts.fvgStrict=$('fvgStrict').checked;save('opts2',opts);computeSMC();dirty=true};
 $('fvgMin').value=String(opts.fvgMin);$('fvgMin').onchange=()=>{opts.fvgMin=+$('fvgMin').value;save('opts2',opts);computeSMC()};
 $('obMin').value=String(+opts.obMin||0);$('obMin').onchange=()=>{opts.obMin=+$('obMin').value;save('opts2',opts);mtfZ.key='';computeSMC();dirty=true};
 document.querySelector('[data-o="obq"]').addEventListener('change',()=>{mtfZ.key=''});
@@ -2559,9 +2568,9 @@ document.addEventListener('keydown',e=>{if(!rp.on||/^(INPUT|SELECT|TEXTAREA)$/.t
 /* zones d'une unité supérieure pendant le replay : calculées sur les bougies de cette unité déjà FERMÉES au moment du replay */
 rp.mtf=W=>{const h=opts.mtf;if(!h||!TFS[h]||TFS[h][1]<=period||!(opts.ob||opts.fvg))return;const H=TFS[h][1],key=INST+'|'+h;
   const B0=rp.mtfB;if(rp.mtfK!==key||!B0||!B0.length||B0[0].time>rp.nowT-150*H||B0.more&&B0[B0.length-1].time+H<rp.nowT){if(!rp.mtfBusy)rpMtfLoad(key);if(rp.mtfK!==key||!B0||!B0.length)return}
-  const B=rp.mtfB,k=lastLE(B,rp.nowT-H),zk=key+'|'+k+'|'+opts.obs+'|'+opts.fvgMin+'|'+opts.len+'|'+(+opts.obMin||0)+'|'+opts.obq;
+  const B=rp.mtfB,k=lastLE(B,rp.nowT-H),zk=key+'|'+k+'|'+opts.obs+'|'+opts.fvgMin+(opts.fvgStrict===false?'L':'')+'|'+opts.len+'|'+(+opts.obMin||0)+'|'+opts.obq;
   if(!rp.mtfZ||rp.mtfZ.k!==zk){const S=B.slice(Math.max(0,k-599),k+1),T=i=>S[Math.min(i,S.length-1)].time,conv=z=>({...z,t1:T(z.i),t2:null});
-    rp.mtfZ=S.length<20?{k:zk,obs:[],fvg:[]}:{k:zk,obs:obScore(S,findOB(S,+opts.obs),+opts.fvgMin,+opts.len).filter(o=>o.end===null&&obqKeep(o)).slice(-8).map(conv),fvg:findFVG(S,+opts.fvgMin).filter(f=>f.end===null).slice(-8).map(conv)}}
+    rp.mtfZ=S.length<20?{k:zk,obs:[],fvg:[]}:{k:zk,obs:obScore(S,findOB(S,+opts.obs),+opts.fvgMin,+opts.len).filter(o=>o.end===null&&obqKeep(o)).slice(-8).map(conv),fvg:findFVG(S,+opts.fvgMin,opts.fvgStrict!==false).filter(f=>f.end===null).slice(-8).map(conv)}}
   if(opts.fvg)for(const f of rp.mtfZ.fvg)mtfSeg(f,W,f.up?'rgba(56,139,253,.07)':'rgba(171,71,188,.07)',f.up?'rgba(56,139,253,.6)':'rgba(171,71,188,.6)','FVG '+h);
   if(opts.ob)for(const o of rp.mtfZ.obs.filter(obDirOk))mtfSeg(o,W,o.up?'rgba(14,203,129,.08)':'rgba(246,70,93,.08)',o.up?'rgba(14,203,129,.75)':'rgba(246,70,93,.75)',(o.up?'OB+ ':'OB− ')+h+obqTag(o))};
 async function rpMtfLoad(key){rp.mtfBusy=true;const h=opts.mtf,H=TFS[h][1],at=rp.nowT;
