@@ -573,7 +573,7 @@ stats();setInterval(stats,30000);
    Zones : sur les OB et FVG affichés de la paire courante (unité courante + unité supérieure) : première entrée dans la zone,
    et entrée à 70 % de la profondeur d'un OB (l'entrée idéale de Pat). Chaque zone ne prévient qu'une fois. */
 let alerts=Object.assign({list:[],zt:false,z70:false},load('alerts',{}));alerts.list=(alerts.list||[]).filter(a=>a&&INSTRE.test(a.inst)&&isFinite(a.p));
-const alSave=()=>{save('alerts',alerts);paintAlerts();dirty=true},alFired=new Set();
+const alSave=()=>{save('alerts',alerts);paintAlerts();dirty=true},alFired=new Map(); // zone -> 'out' (prix dehors), 'in' (déjà dedans à la 1re vue), 'done' (alerte envoyée)
 function notify(title,body){const t=$('toast');t.textContent=title+(body?' · '+body:'');t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,12000);t.onclick=()=>t.hidden=true;
   try{const A=window.AudioContext||window.webkitAudioContext;if(A){const c=notify.ac||(notify.ac=new A()),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.25,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.6);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.65)}}catch(e){}
   try{if('Notification'in window&&Notification.permission==='granted')new Notification(title,{body,icon:'icons/icon-192.png',tag:title})}catch(e){}}
@@ -586,9 +586,11 @@ function checkAlerts(p,inst=INST){if(!isFinite(p)||training)return;const prev=pr
   const zones=[];if(opts.ob)for(const o of smc.obs)zones.push([o,'OB',tf]);if(opts.fvg)for(const f of smc.fvg)zones.push([f,'FVG',tf]);
   if(mtfOn()&&mtfZ.key){if(opts.ob)for(const o of mtfZ.obs)zones.push([o,'OB',mtfZ.h]);if(opts.fvg)for(const f of mtfZ.fvg)zones.push([f,'FVG',mtfZ.h])}
   for(const[z,kind,u]of zones){const g=z.segs[z.segs.length-1],top=g.top,bot=g.bot,k=INST+'|'+u+'|'+kind+'|'+(z.t1||(bars[z.i]&&bars[z.i].time))+'|'+z.top;
-    if(p>top||p<bot||top<=bot)continue;const name=`${kind}${z.up?'+':'−'} ${u}`,rng=fmt(bot)+' – '+fmt(top);
-    if(alerts.zt&&!alFired.has(k+'t')){alFired.add(k+'t');notify(`${symName(INST)} : prix dans ${kind==='OB'?'l\'':'la '}${name}`,rng)}
-    if(alerts.z70&&kind==='OB'&&!alFired.has(k+'7')){const depth=z.up?(z.top-p)/(z.top-z.bot):(p-z.bot)/(z.top-z.bot);if(depth>=.7){alFired.add(k+'7');notify(`${symName(INST)} : entrée à 70 % dans l'${name}`,rng)}}}}
+    if(top<=bot)continue;const inside=p<=top&&p>=bot,depth=z.up?(z.top-p)/(z.top-z.bot):(p-z.bot)/(z.top-z.bot),name=`${kind}${z.up?'+':'−'} ${u}`,rng=fmt(bot)+' – '+fmt(top);
+    // une zone vue pour la première fois avec le prix déjà dedans (ouverture de l'appli, changement d'unité) ne prévient pas : seule une vraie entrée compte
+    const st=(id,on)=>{const was=alFired.get(id);if(was===undefined){alFired.set(id,on?'in':'out');return false}if(on&&was==='out'){alFired.set(id,'done');return true}if(!on&&was==='in')alFired.set(id,'out');return false};
+    if(st(k+'t',inside)&&alerts.zt)notify(`${symName(INST)} : prix dans ${kind==='OB'?'l\'':'la '}${name}`,rng);
+    if(kind==='OB'&&st(k+'7',inside&&depth>=.7)&&alerts.z70)notify(`${symName(INST)} : entrée à 70 % dans l'${name}`,rng)}}
 const TICKS=()=>load('ticks',{});
 function paintAlerts(){$('alZT').checked=!!alerts.zt;$('alZ70').checked=!!alerts.z70;
   $('alList').innerHTML=alerts.list.map((a,i)=>`<div class="alr${a.on?'':' off'}"><span>${symName(a.inst)} <small style="color:var(--mute)">${exName(a.inst)}</small> ${a.dir==='up'?'≥':'≤'} ${pfmt(a.p,TICKS()[a.inst]||TICK)}${a.on?'':' (déclenchée)'}</span><button data-i="${i}" title="Supprimer">×</button></div>`).join('');
