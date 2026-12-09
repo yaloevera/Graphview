@@ -337,6 +337,8 @@ body.mc-on #main{display:grid}
         <select id="fvgMin"><option value="0.3">Petite</option><option value="0.6">Normale</option><option value="1">Grande</option><option value="1.5">Très grande</option></select></label>
       <label>Sensibilité des OB
         <select id="obs"><option value="1.3">Faible (gros déplacements)</option><option value="0.8">Normale</option><option value="0.5">Forte</option></select></label>
+      <label>OB affichés
+        <select id="obDir"><option value="both">Haussiers et baissiers</option><option value="up">Haussiers seulement</option><option value="down">Baissiers seulement</option></select></label>
       <label>Zones d'une unité supérieure
         <select id="mtf"><option value="">Aucune</option><option value="15m">15m</option><option value="1H">1H</option><option value="4H">4H</option><option value="1J">1J</option></select></label>
       <label>Sensibilité BOS / CHoCH
@@ -721,7 +723,7 @@ function checkAlerts(p,inst=INST){if(!isFinite(p)||training)return;const prev=pr
   if(ch)alSave();
   if(inst!==INST||(!alerts.zt&&!alerts.z70))return;
   const zones=[];if(opts.ob)for(const o of smc.obs)zones.push([o,'OB',tf]);if(opts.fvg)for(const f of smc.fvg)zones.push([f,'FVG',tf]);
-  if(mtfOn()&&mtfZ.key){if(opts.ob)for(const o of mtfZ.obs)zones.push([o,'OB',mtfZ.h]);if(opts.fvg)for(const f of mtfZ.fvg)zones.push([f,'FVG',mtfZ.h])}
+  if(mtfOn()&&mtfZ.key){if(opts.ob)for(const o of mtfZ.obs.filter(obDirOk))zones.push([o,'OB',mtfZ.h]);if(opts.fvg)for(const f of mtfZ.fvg)zones.push([f,'FVG',mtfZ.h])}
   for(const[z,kind,u]of zones){const g=z.segs[z.segs.length-1],top=g.top,bot=g.bot,k=INST+'|'+u+'|'+kind+'|'+(z.t1||(bars[z.i]&&bars[z.i].time))+'|'+z.top;
     if(top<=bot)continue;const inside=p<=top&&p>=bot,depth=z.up?(z.top-p)/(z.top-z.bot):(p-z.bot)/(z.top-z.bot),name=`${kind}${z.up?'+':'−'} ${u}`,rng=fmt(bot)+' – '+fmt(top)+(kind==='OB'&&z.q&&opts.obq!==false?' · note '+z.q.n+'/10':'');
     // une zone vue pour la première fois avec le prix déjà dedans (ouverture de l'appli, changement d'unité) ne prévient pas : seule une vraie entrée compte
@@ -1189,6 +1191,7 @@ symHead();
 setInterval(()=>{if(bars.length&&!document.hidden){computeSMC();dirty=true}},10000);
 
 /* ---------- détection SMC ---------- */
+const obDirOk=o=>opts.obDir==='up'?o.up:opts.obDir==='down'?!o.up:true; // réglage « OB affichés » : haussiers, baissiers ou les deux (unité courante, unité supérieure, alertes)
 const smcNeeded=()=>training?$('tCmp').checked:(opts.bos||opts.ob||opts.fvg||opts.liq);
 function computeSMC(){
   if(!smcNeeded()){smc={brk:[],obs:[],fvg:[],liq:[],allObs:[],allFvg:[]};return}
@@ -1225,7 +1228,7 @@ function computeSMC(){
           if(end===null)liq.push({a,b,p:lvl,pa,pb,hi:isH});break}
         if(over(mx,pb*(isH?1+tol:1-tol)))break}}};
   eq(H.concat(rec(true)),true);eq(Lw.concat(rec(false)),false);
-  smc={brk:brk.slice(-30),obs:obs.filter(o=>o.end===null&&obqKeep(o)).slice(-12),fvg:fvg.filter(f=>f.end===null).slice(-12),liq:liq.sort((x,y)=>x.b-y.b).slice(-8),allObs:obs,allFvg:fvg};
+  smc={brk:brk.slice(-30),obs:obs.filter(o=>o.end===null&&obqKeep(o)&&obDirOk(o)).slice(-12),fvg:fvg.filter(f=>f.end===null).slice(-12),liq:liq.sort((x,y)=>x.b-y.b).slice(-8),allObs:obs,allFvg:fvg};
 }
 
 /* Order blocks, calibrés sur les marques d'entraînement de Pat (5 situations, 24 OB) :
@@ -1330,7 +1333,7 @@ const obqKeep=o=>opts.obq===false||!(+opts.obMin>0)||!o.q||o.q.n>=+opts.obMin; /
 function obqAt(x,y){if(training||!opts.ob||opts.obq===false||!bars.length)return null;const W=ts.width();
   const inZ=(z,x1,x2)=>{const g=z.segs[z.segs.length-1],y1=Y(g.top),y2=Y(g.bot);return x1!==null&&y1!==null&&y2!==null&&x>=Math.max(x1,0)&&x<=x2&&y>=Math.min(y1,y2)-2&&y<=Math.max(y1,y2)+2};
   for(let k=smc.obs.length-1;k>=0;k--){const o=smc.obs[k];if(o.q&&inZ(o,XI(o.i),W))return[o,tf]}
-  if(mtfOn()&&mtfZ.key)for(const o of mtfZ.obs)if(o.q&&inZ(o,X(o.t1),W))return[o,mtfZ.h];return null}
+  if(mtfOn()&&mtfZ.key)for(const o of mtfZ.obs.filter(obDirOk))if(o.q&&inZ(o,X(o.t1),W))return[o,mtfZ.h];return null}
 function obqTip(x,y,touch){const t=$('obqTip'),h=(tool==='cursor'&&!drag&&!pending&&!hit(x,y))?obqAt(x,y):null;
   if(!h){t.hidden=true;return}const[o,u]=h,q=o.q,f2=v=>v.toLocaleString('fr-FR',{maximumFractionDigits:1});
   t.innerHTML=`<b>OB${o.up?'+':'−'} ${u} · note ${q.n}/10</b>`
@@ -1365,7 +1368,7 @@ function mtfSeg(z,W,fill,stroke,txt){const g=z.segs[z.segs.length-1],x1=X(z.t1),
 function drawMTF(W){if(rp.on&&rp.picked)return rp.mtf(W); // replay : zones calculées sans le futur
   if(!mtfOn())return;const want=INST+'|'+opts.mtf+'|'+opts.obs+'|'+opts.fvgMin+'|'+opts.len+'|'+(+opts.obMin||0);if(mtfZ.key!==want){loadMTF();return}
   if(opts.fvg)for(const f of mtfZ.fvg)mtfSeg(f,W,f.up?'rgba(56,139,253,.07)':'rgba(171,71,188,.07)',f.up?'rgba(56,139,253,.6)':'rgba(171,71,188,.6)','FVG '+mtfZ.h);
-  if(opts.ob)for(const o of mtfZ.obs)mtfSeg(o,W,o.up?'rgba(14,203,129,.08)':'rgba(246,70,93,.08)',o.up?'rgba(14,203,129,.75)':'rgba(246,70,93,.75)',(o.up?'OB+ ':'OB− ')+mtfZ.h+obqTag(o))}
+  if(opts.ob)for(const o of mtfZ.obs.filter(obDirOk))mtfSeg(o,W,o.up?'rgba(14,203,129,.08)':'rgba(246,70,93,.08)',o.up?'rgba(14,203,129,.75)':'rgba(246,70,93,.75)',(o.up?'OB+ ':'OB− ')+mtfZ.h+obqTag(o))}
 
 /* ---------- coordonnées ---------- */
 /* Temps -> index de bougie (avec interpolation) : reste exact même s'il manque des bougies dans les données. */
@@ -1374,8 +1377,10 @@ function tToL(t){const n=bars.length,f=bars[0].time,l=bars[n-1].time;
   let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(bars[m].time<=t)lo=m;else hi=m}
   return lo+(t-bars[lo].time)/(bars[hi].time-bars[lo].time)}
 const lToT=i=>{const n=bars.length;return i<=0?bars[0].time+i*period:i>=n-1?bars[n-1].time+(i-n+1)*period:bars[i].time};
-const X=t=>bars.length?ts.logicalToCoordinate(tToL(t)):null;
-const XI=i=>ts.logicalToCoordinate(i);
+/* logicalToCoordinate n'accepte qu'un index entier (une fraction renvoie 0) : on interpole entre les deux bougies voisines (pinceau, images, dessins entre deux bougies) */
+const L2C=(sc,l)=>{const i=Math.floor(l),f=l-i;if(f<1e-9)return sc.logicalToCoordinate(i);const a=sc.logicalToCoordinate(i),b=sc.logicalToCoordinate(i+1);return a===null||b===null?null:a+(b-a)*f};
+const X=t=>bars.length?L2C(ts,tToL(t)):null;
+const XI=i=>L2C(ts,i);
 const Y=p=>cs.priceToCoordinate(p);
 function toPt(x,y){
   const l=ts.coordinateToLogical(x);if(l===null||!bars.length)return null;
@@ -1384,7 +1389,9 @@ function toPt(x,y){
   return{t,p};
 }
 /* point exact sous le doigt / la souris, sans arrondi à la bougie ni aimant (pinceau, images) */
-function toPtF(x,y){const l=ts.coordinateToLogical(x);if(l===null||!bars.length)return null;const p=cs.coordinateToPrice(y);if(p===null)return null;
+/* la bibliothèque arrondit coordinateToLogical à la bougie entière : on retrouve la fraction à partir de l'écart entre deux bougies (sinon le pinceau fait des escaliers) */
+function fracL(x){const i=ts.coordinateToLogical(x);if(i===null)return null;const a=ts.logicalToCoordinate(i),b=ts.logicalToCoordinate(i+1);return a===null||b===null||b===a?i:i+(x-a)/(b-a)}
+function toPtF(x,y){const l=fracL(x);if(l===null||!bars.length)return null;const p=cs.coordinateToPrice(y);if(p===null)return null;
   const i=Math.floor(l),f=l-i,a=lToT(i),b=lToT(i+1);return{t:a+(b-a)*f,p}}
 const fmt=p=>p.toLocaleString('fr-FR',{minimumFractionDigits:PD,maximumFractionDigits:PD});
 /* passerelle en lecture vers le module « Prévisions de prix » (script séparé plus bas) */
@@ -1632,7 +1639,9 @@ function freeSzd(){try{const lim=Date.now()-864e5;let n=0;for(const k in szd)if(
 function persist(){if(training){marks[sitKey()]=drawings;save('marks',marks);countMarks()}else if(!save(dk(),drawings)&&!(freeSzd()&&save(dk(),drawings))){const m=$('msg');m.textContent='Mémoire du navigateur pleine : les derniers dessins ne seront pas gardés après fermeture. Supprime une image ou exporte tes dessins.';m.style.color='#f6465d';setTimeout(()=>{m.textContent='';m.style.color=''},9000)}}
 function setTool(t,mk){tool=t;pending=null;wrap.style.cursor='';if(t!=='cursor')showInGroup(t);markKind=mk||null;document.querySelectorAll('.mk').forEach(b=>b.classList.toggle('on',b.dataset.k===markKind));document.querySelectorAll('#tools [data-t]').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-pressed',b.dataset.t===t)});wrap.classList.toggle('draw',t!=='cursor')}
 wrap.addEventListener('pointerdown',e=>{TOL=e.pointerType==='touch'?2:1;
-  if(e.button!==0||e.target===$('txt')||e.target.closest('#train'))return;const[x,y]=rel(e);block=false; // le panneau d'entraînement n'est pas le graphique
+  if(e.button!==0||e.target===$('txt')||e.target.closest('#train'))return; // le panneau d'entraînement n'est pas le graphique
+  if(!(e.target===ov||e.target===wrap||$('chart').contains(e.target)))return; // calculateur de position, bulles, boutons posés sur le graphique : un clic dedans ne désélectionne plus le dessin
+  const[x,y]=rel(e);block=false;
   if(x<0||y<0||x>ts.width()||y>el.clientHeight-ts.height())return; // échelle de prix ou axe du temps : laissés au graphique
   if(tool!=='cursor'){const p=toPt(x,y);if(!p)return;block=true;e.stopPropagation();e.preventDefault();
     if(tool==='brush'){const q=toPtF(x,y);if(!q)return;pending={type:'brush',a:q,pts:[q],color,w:brW,op:brOp/100};downXY=[x,y];try{wrap.setPointerCapture(e.pointerId)}catch(_){}return}
@@ -1860,6 +1869,7 @@ $('fvgMin').value=String(opts.fvgMin);$('fvgMin').onchange=()=>{opts.fvgMin=+$('
 $('obMin').value=String(+opts.obMin||0);$('obMin').onchange=()=>{opts.obMin=+$('obMin').value;save('opts2',opts);mtfZ.key='';computeSMC();dirty=true};
 document.querySelector('[data-o="obq"]').addEventListener('change',()=>{mtfZ.key=''});
 $('obs').value=String(opts.obs);$('obs').onchange=()=>{opts.obs=+$('obs').value;save('opts2',opts);computeSMC()};
+$('obDir').value=opts.obDir||'both';$('obDir').onchange=()=>{opts.obDir=$('obDir').value;save('opts2',opts);computeSMC();dirty=true};
 $('mtf').value=opts.mtf||'';$('mtf').onchange=()=>{opts.mtf=$('mtf').value;save('opts2',opts);mtfZ.key='';dirty=true};
 $('tol').value=String(opts.tol);$('tol').onchange=()=>{opts.tol=+$('tol').value;save('opts2',opts);computeSMC()};
 
@@ -2030,7 +2040,7 @@ if(!pdw||typeof pdw!=='object'||Array.isArray(pdw))pdw={};
 const PDM={line:'line',arrow:'line',hray:'ray',xline:'ext',hline:'hline',ray:'hr'},PDT=Object.keys(PDM),pdSave=()=>save('pdw',pdw);
 function pdVal(q,s,i){const d=q.data&&q.data[s]&&q.data[s][i];return d?(d.value!==undefined?d.value:d.close):undefined}
 function pdW(q){return Math.max(0,q.box.querySelector('.pc').clientWidth-q.c.priceScale('right').width())}
-function pdXY(q,d,p){const x=q.c.timeScale().logicalToCoordinate(bars.length?tToL(p.t):0),y=q.ser[d.s]?q.ser[d.s].priceToCoordinate(p.v):null;return x==null||y==null?null:[x,y]}
+function pdXY(q,d,p){const x=L2C(q.c.timeScale(),bars.length?tToL(p.t):0),y=q.ser[d.s]?q.ser[d.s].priceToCoordinate(p.v):null;return x==null||y==null?null:[x,y]}
 function pdPt(q,x,y,s){if(!bars.length)return null;const l=q.c.timeScale().coordinateToLogical(x);if(l==null)return null;const li=Math.round(l),v=q.ser[s].coordinateToPrice(y);return v==null?null:{t:lToT(li),v}}
 function pdNear(q,x,y){if(q.ser.length<2)return 0;const l=q.c.timeScale().coordinateToLogical(x),li=l==null?-1:Math.max(0,Math.min(bars.length-1,Math.round(l)));let best=0,bd=1e9;
   q.ser.forEach((se,s)=>{const v=pdVal(q,s,li);if(v===undefined)return;const yy=se.priceToCoordinate(v);if(yy!=null&&Math.abs(yy-y)<bd){bd=Math.abs(yy-y);best=s}});return best}
@@ -2553,7 +2563,7 @@ rp.mtf=W=>{const h=opts.mtf;if(!h||!TFS[h]||TFS[h][1]<=period||!(opts.ob||opts.f
   if(!rp.mtfZ||rp.mtfZ.k!==zk){const S=B.slice(Math.max(0,k-599),k+1),T=i=>S[Math.min(i,S.length-1)].time,conv=z=>({...z,t1:T(z.i),t2:null});
     rp.mtfZ=S.length<20?{k:zk,obs:[],fvg:[]}:{k:zk,obs:obScore(S,findOB(S,+opts.obs),+opts.fvgMin,+opts.len).filter(o=>o.end===null&&obqKeep(o)).slice(-8).map(conv),fvg:findFVG(S,+opts.fvgMin).filter(f=>f.end===null).slice(-8).map(conv)}}
   if(opts.fvg)for(const f of rp.mtfZ.fvg)mtfSeg(f,W,f.up?'rgba(56,139,253,.07)':'rgba(171,71,188,.07)',f.up?'rgba(56,139,253,.6)':'rgba(171,71,188,.6)','FVG '+h);
-  if(opts.ob)for(const o of rp.mtfZ.obs)mtfSeg(o,W,o.up?'rgba(14,203,129,.08)':'rgba(246,70,93,.08)',o.up?'rgba(14,203,129,.75)':'rgba(246,70,93,.75)',(o.up?'OB+ ':'OB− ')+h+obqTag(o))};
+  if(opts.ob)for(const o of rp.mtfZ.obs.filter(obDirOk))mtfSeg(o,W,o.up?'rgba(14,203,129,.08)':'rgba(246,70,93,.08)',o.up?'rgba(14,203,129,.75)':'rgba(246,70,93,.75)',(o.up?'OB+ ':'OB− ')+h+obqTag(o))};
 async function rpMtfLoad(key){rp.mtfBusy=true;const h=opts.mtf,H=TFS[h][1],at=rp.nowT;
   try{const to=Math.min(tNow(),at+600*H),m=await spanOf(INST,h,at-700*H,to);if(!rp.on||key!==INST+'|'+opts.mtf)return;m.more=to<tNow()-H;rp.mtfB=m;rp.mtfK=key;rp.mtfZ=null;dirty=true}
   catch(e){}finally{setTimeout(()=>{rp.mtfBusy=false},3000)}}
