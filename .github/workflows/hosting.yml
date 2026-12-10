@@ -29,17 +29,26 @@ jobs:
         if: steps.chk.outputs.ok == '1'
         with:
           ref: main
-      - uses: actions/setup-node@v4
+      - name: Nouveautés du robot ?
+        id: neuf
         if: steps.chk.outputs.ok == '1'
+        env:
+          EV: ${{ github.event_name }}
+          T0: ${{ github.event.workflow_run.run_started_at }}
+        run: |
+          # après le robot Volume Delta : on ne remet en ligne que s'il a envoyé de nouvelles journées pendant son passage
+          if [ "$EV" != "workflow_run" ] || [ "$(git log -1 --format=%ct)" -ge "$(date -d "$T0" +%s)" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::notice::Pas de nouvelles données du robot, rien à remettre en ligne."; fi
+      - uses: actions/setup-node@v4
+        if: steps.neuf.outputs.ok == '1'
         with:
           node-version: "20"
       - name: Construire dist/
-        if: steps.chk.outputs.ok == '1'
+        if: steps.neuf.outputs.ok == '1'
         run: |
           npm install --no-save --no-package-lock html-minifier-terser@7
           node tools/build.mjs
       - uses: FirebaseExtended/action-hosting-deploy@v0
-        if: steps.chk.outputs.ok == '1'
+        if: steps.neuf.outputs.ok == '1'
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

@@ -164,7 +164,7 @@ summary::-webkit-details-marker{display:none}
 .cols button.c.on{border-color:#fff}
 #wrap{position:relative;flex:1;min-width:0}
 #chart{position:absolute;inset:0}
-#tvCredit{position:absolute;left:8px;bottom:calc(var(--ph,0px) + 34px);z-index:3;font-size:10px;color:#8a929c;opacity:.45;text-decoration:none;white-space:nowrap}#tvCredit:hover{opacity:.9;text-decoration:underline}body:not(.panes-on) #tvCredit,body.training #tvCredit{bottom:34px}
+#tvCredit{position:absolute;left:8px;bottom:calc(var(--ph,0px) + 34px);z-index:3;font-size:10px;color:#8a929c;opacity:.45;text-decoration:none;white-space:nowrap}#tvCredit:hover{opacity:.9;text-decoration:underline}body:not(.panes-on) #tvCredit,body.training #tvCredit{bottom:34px}#wrap:has(#rpBar:not([hidden])) #tvCredit{display:none} /* pas sous la barre du replay */
 #ov{position:absolute;inset:0;pointer-events:none;z-index:3}
 #wrap.draw{cursor:crosshair}
 #msg{position:absolute;left:12px;top:10px;z-index:4;color:var(--mute);pointer-events:none}
