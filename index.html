@@ -162,7 +162,14 @@ summary::-webkit-details-marker{display:none}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:4px;justify-items:center}
 .cols button.c{width:16px;height:16px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
 .cols button.c.on{border-color:#fff}
-#wrap{position:relative;flex:1;min-width:0}
+#tools .cols{grid-template-columns:repeat(4,15px);gap:5px;justify-content:center;padding:3px 0}
+#tools .cols button.c{width:15px;height:15px;border-radius:4px;border:1.5px solid transparent;padding:0;transition:transform .1s}
+#tools .cols button.c:hover{transform:scale(1.18)}#tools .cols button.c.on{border-color:#fff;box-shadow:inset 0 0 0 1px #0b0e11}
+#wrap{position:relative;flex:1;min-width:0;background:var(--bg)}
+#bgLay{position:absolute;inset:0;pointer-events:none;background-size:cover;background-position:center;background-repeat:no-repeat}#bgLay[hidden]{display:none}
+#bgLay.img{transform:scale(1.04)} /* le flou n'affiche pas de bord clair */
+.bgth{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 6px}.bgth button{height:34px;border-radius:6px;border:1.5px solid var(--line);cursor:pointer;color:#e6e8ea;font:500 10.5px/1 Inter,system-ui,sans-serif;background-size:cover;background-position:center;text-shadow:0 1px 2px #000}.bgth button.on{border-color:var(--acc)}
+.bgrow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}.bgrow input[type=range]{flex:1}.bgrow[hidden]{display:none}
 #chart{position:absolute;inset:0}
 #tvCredit{position:absolute;left:8px;bottom:calc(var(--ph,0px) + 34px);z-index:3;font-size:10px;color:#8a929c;opacity:.45;text-decoration:none;white-space:nowrap}#tvCredit:hover{opacity:.9;text-decoration:underline}body:not(.panes-on) #tvCredit,body.training #tvCredit{bottom:34px}#wrap:has(#rpBar:not([hidden])) #tvCredit{display:none} /* pas sous la barre du replay */
 #ov{position:absolute;inset:0;pointer-events:none;z-index:3}
@@ -373,6 +380,12 @@ body.mc-on #main{display:grid}
       <label><input type="checkbox" id="cBorder"> Contour des bougies</label>
       <label><input type="checkbox" id="cHollow"> Bougies haussières creuses</label>
       <button class="btn" id="cReset">Couleurs par défaut</button>
+      <hr><b style="font-size:12px">Fond du graphique</b>
+      <div class="bgth" id="bgTh"></div>
+      <button class="btn" id="bgPick">Mettre mon image en fond…</button><input type="file" id="bgFile" accept="image/*" hidden>
+      <label class="bgrow" id="bgOpR">Visibilité <input type="range" id="bgOp" min="5" max="60" step="1"> <span id="bgOpV"></span></label>
+      <label class="bgrow" id="bgBlR">Flou <input type="range" id="bgBl" min="0" max="12" step="1"> <span id="bgBlV"></span></label>
+      <small style="color:var(--mute);font-size:11px">Le quadrillage, les bougies et les dessins restent au premier plan.</small>
     </div>
   </details>
   <details><summary>Dessins ▾</summary>
@@ -502,7 +515,7 @@ body.mc-on #main{display:grid}
     <button id="colBtn" class="mob" title="Couleur des dessins" aria-label="Couleur des dessins" aria-haspopup="true" aria-expanded="false"><i></i></button>
     <div class="cols" id="cols"></div>
   </aside>
-  <div id="wrap"><div id="chart"></div><a id="tvCredit" href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">Graphiques : TradingView Lightweight Charts™</a><canvas id="ov"></canvas><div id="msg" role="status" aria-live="polite">Chargement des bougies…</div><div id="toast" role="alert" hidden></div><div id="obqTip" hidden></div><div id="panes"></div>
+  <div id="wrap"><div id="bgLay" hidden></div><div id="chart"></div><a id="tvCredit" href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">Graphiques : TradingView Lightweight Charts™</a><canvas id="ov"></canvas><div id="msg" role="status" aria-live="polite">Chargement des bougies…</div><div id="toast" role="alert" hidden></div><div id="obqTip" hidden></div><div id="panes"></div>
     <div id="pszBox" hidden><button id="pzHead" type="button" aria-label="Replier ou déplier le calculateur"><b>Calculateur de position</b><span id="pzSum"></span><i>▾</i></button>
       <div class="pzBody"><div class="pzg">
         <label>Capital<span><input id="pzCap" inputmode="decimal" autocomplete="off" placeholder="ex. 1000"> $</span></label>
@@ -551,7 +564,7 @@ const COLORS=['#f0b90b','#ffffff','#0ecb81','#f6465d','#388bfd','#ab47bc','#ff98
 const FIB=[[0,'0'],[0.5,'0.5 EQ'],[0.618,'0.618'],[0.705,'0.705 OTE'],[0.79,'0.79'],[1,'1'],[-0.27,'-0.27'],[-0.618,'-0.618']];
 const load=(k,d)=>{try{const v=localStorage.getItem('smc_'+k);return v?JSON.parse(v):d}catch(e){return d}};
 /* clés synchronisées avec le compte (voir le module « Comptes et synchro » en bas du fichier) ; les autres restent sur l'appareil */
-const SYNCK=k=>/^(tf|inst|color|candles|mid|quart|groups|mkt|imgop|brw|brop|opts2|paneh|z10h|pdw|marks|sits|watch|journal|alerts|mtf|psz|jtags|tpl|mc|drawings|dw_[A-Z0-9]+-USDT-SWAP)$/.test(k);
+const SYNCK=k=>/^(tf|inst|color|candles|mid|quart|groups|bg|bgimg|mkt|imgop|brw|brop|opts2|paneh|z10h|pdw|marks|sits|watch|journal|alerts|mtf|psz|jtags|tpl|mc|drawings|dw_[A-Z0-9]+-USDT-SWAP)$/.test(k);
 const isDK=k=>k==='drawings'||/^dw_/.test(k);
 const rid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36);
 const save=(k,v)=>{try{if(isDK(k)&&Array.isArray(v))for(const d of v)if(d&&!d.id)d.id=rid(); // chaque dessin a un identifiant : la synchro se fait dessin par dessin
@@ -1923,6 +1936,26 @@ function applyCandles(){cs.applyOptions({upColor:cc.hollow?'rgba(0,0,0,0)':cc.up
 $('cUp').oninput=e=>{cc.up=e.target.value;applyCandles()};$('cDn').oninput=e=>{cc.dn=e.target.value;applyCandles()};
 $('cBorder').onchange=e=>{cc.border=e.target.checked;applyCandles()};$('cHollow').onchange=e=>{cc.hollow=e.target.checked;applyCandles()};
 $('cReset').onclick=()=>{cc=Object.assign({},CDEF);applyCandles()};applyCandles();
+/* ---- fond du graphique (demande de Pat) : noir quadrillé par défaut, ou un thème (dégradé) ou sa propre image, peu opaque, derrière le graphique.
+   Le quadrillage est toujours gardé ; le graphique devient transparent et le calque #bgLay est dessous. Clés : bg (réglages), bgimg (image réduite, < 0,8 Mo). */
+const BGT={def:['Noir',''],nuit:['Nuit','radial-gradient(circle at 18% 12%,#24407a,transparent 58%),radial-gradient(circle at 88% 92%,#4b2a7a,transparent 55%)'],
+  ocean:['Océan','linear-gradient(165deg,#0d4d66,#08202c 60%,#0b0e11)'],aurore:['Aurore','radial-gradient(ellipse at 28% 0%,#13806a,transparent 62%),radial-gradient(ellipse at 82% 18%,#5a2fa0,transparent 60%)'],
+  braise:['Braise','linear-gradient(200deg,#7a2a3c,#2a1424 55%,#0b0e11)'],or:['Or','radial-gradient(circle at 80% 10%,#8a6a12,transparent 60%),linear-gradient(180deg,#1a1508,#0b0e11)'],img:['Mon image','']};
+let bgs=Object.assign({th:'def',op:20,bl:3},load('bg',{}));
+function applyBg(){const L=$('bgLay'),img=load('bgimg',null),th=BGT[bgs.th]?bgs.th:'def',on=th!=='def'&&(th!=='img'||!!img);
+  L.hidden=!on;L.className=th==='img'?'img':'';L.style.backgroundImage=!on?'':th==='img'?`url("${img}")`:BGT[th][1];L.style.opacity=on?bgs.op/100:'';L.style.filter=on&&th==='img'&&bgs.bl?`blur(${bgs.bl}px)`:'';
+  const g=on?'rgba(255,255,255,.055)':'#151a20';chart.applyOptions({layout:{background:{color:on?'rgba(0,0,0,0)':'#0b0e11'}},grid:{vertLines:{color:g},horzLines:{color:g}}});
+  $('bgTh').innerHTML=Object.entries(BGT).filter(([k])=>k!=='img'||img).map(([k,[n,css]])=>`<button type="button" data-k="${k}" class="${k===(on?th:'def')?'on':''}" style="background:${k==='img'?`url('${img}') center/cover`:css?css+',#0b0e11':'#0b0e11'}">${n}</button>`).join('');
+  $('bgOpR').hidden=!on;$('bgBlR').hidden=!on||th!=='img';$('bgOp').value=bgs.op;$('bgOpV').textContent=bgs.op+' %';$('bgBl').value=bgs.bl;$('bgBlV').textContent=bgs.bl+' px';dirty=true}
+$('bgTh').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;if(k!==bgs.th)bgs.op=k==='img'?20:55;bgs.th=k;save('bg',bgs);applyBg()};
+$('bgOp').oninput=e=>{bgs.op=+e.target.value;save('bg',bgs);applyBg()};$('bgBl').oninput=e=>{bgs.bl=+e.target.value;save('bg',bgs);applyBg()};
+$('bgPick').onclick=()=>$('bgFile').click();
+$('bgFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{URL.revokeObjectURL(u);let s=Math.min(1,1920/Math.max(im.naturalWidth,im.naturalHeight)),q=.8,d='';
+    for(let k=0;k<6;k++){const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);d=c.toDataURL('image/jpeg',q);if(d.length<800000)break;s*=.8;q=Math.max(.6,q-.05)}
+    save('bgimg',d);bgs.th='img';bgs.op=20;save('bg',bgs);applyBg()};
+  im.onerror=()=>URL.revokeObjectURL(u);im.src=u};
+applyBg();
 $('fvgStrict').checked=opts.fvgStrict!==false;$('fvgStrict').onchange=()=>{opts.fvgStrict=$('fvgStrict').checked;save('opts2',opts);computeSMC();dirty=true};
 $('fvgMin').value=String(opts.fvgMin);$('fvgMin').onchange=()=>{opts.fvgMin=+$('fvgMin').value;save('opts2',opts);computeSMC()};
 $('obMin').value=String(+opts.obMin||0);$('obMin').onchange=()=>{opts.obMin=+$('obMin').value;save('opts2',opts);mtfZ.key='';computeSMC();dirty=true};
