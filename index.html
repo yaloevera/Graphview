@@ -1445,8 +1445,8 @@ window.GVX={bars:()=>bars,period:()=>period,tf:()=>tf,inst:()=>INST,sym:()=>symN
 
 /* ---------- rendu ---------- */
 function rgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
-function label(t,x,y,c,al='left',bg){ctx.font='11px Inter,system-ui,sans-serif';ctx.textAlign=al;ctx.textBaseline='middle';
-  if(bg){const w=ctx.measureText(t).width+8,x0=al==='left'?x-4:al==='right'?x-w+4:x-w/2;ctx.fillStyle=bg;ctx.fillRect(x0,y-8,w,16)}
+function label(t,x,y,c,al='left',bg,fs=11){ctx.font=fs+'px Inter,system-ui,sans-serif';ctx.textAlign=al;ctx.textBaseline='middle';
+  if(bg){const p=fs>=11?4:3,w=ctx.measureText(t).width+2*p,x0=al==='left'?x-p:al==='right'?x-w+p:x-w/2,hh=Math.round(fs*.73);ctx.fillStyle=bg;ctx.fillRect(x0,y-hh,w,2*hh)}
   ctx.fillStyle=c;ctx.fillText(t,x,y)}
 /* Une zone utilisée en partie s'affine (épaisseur) sur toute sa longueur : on dessine seulement la partie encore libre. */
 /* étiquettes des zones : texte presque opaque, lisible même pour les FVG violettes */
@@ -1525,11 +1525,16 @@ function drawPos(d,ax,ay,bx,by,on){const x1=Math.min(ax,bx),x2=Math.max(ax,bx),e
   const rr=(d.rr||2).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:2});
   const lt=long?'Long':'Short',up=yT<ay;
   const c=psz.show&&!training?posCalc(d):null,sz=c&&c.q; // calculateur de position : montants en $ et taille (réglages dans le cadre « Calculateur de position »)
+  // dézoomé (petite position, non sélectionnée) : étiquettes courtes et plus petites, ou aucune si la position est minuscule ; sélectionnée : tout le détail
+  const bw=x2-x1,bh=Math.abs(yT-by),lv=on||(bw>=170&&bh>=60)?2:bw>=50&&bh>=26?1:0;
+  if(lv===1){label(`TP ${pc(tg)} · ${rr}R`,x1+3,up?yT-7:yT+7,'#e6e8ea','left',rgba(cc.up,.85),9);label(`SL ${pc(st)}`,x1+3,up?by+7:by-7,'#e6e8ea','left',rgba(cc.dn,.85),9);
+    label(lt,x2-3,ay+(up?7:-7),'#e6e8ea','right','rgba(11,14,17,.85)',9)}
+  if(lv===2){
   label(`Objectif ${fmt(tg)} (${pc(tg)}) · R:R ${rr}${sz?' · '+sUsd(c.gain):''}`,x1+4,up?yT-10:yT+10,'#e6e8ea','left',rgba(cc.up,.85));
   label(`Stop ${fmt(st)} (${pc(st)})${sz?' · '+usd(-c.loss):''}`,x1+4,up?by+10:by-10,'#e6e8ea','left',rgba(cc.dn,.85));
-  label(`${lt} · entrée ${fmt(e)}`,x2-4,ay+(up?10:-10),'#e6e8ea','right','rgba(11,14,17,.85)');
-  if(sz){label(`${qfmt(c.q)} ${coin()} · ${usd(c.notional,0)} · ×${nf(c.lev,c.lev%1?1:0)}`,x2-4,ay+(up?28:-28),'#e6e8ea','right','rgba(11,14,17,.85)');
-    if(c.liqHit){const yl=Y(c.liq);if(yl!==null){ctx.strokeStyle=cc.dn;ctx.setLineDash([2,2]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x1,yl);ctx.lineTo(x2,yl);ctx.stroke();ctx.setLineDash([]);label(`⚠ Liquidation ≈ ${fmt(c.liq)} avant le stop`,x1+4,yl+(up?10:-10),'#fff','left',rgba(cc.dn,.9))}}}}
+  label(`${lt} · entrée ${fmt(e)}`,x2-4,ay+(up?10:-10),'#e6e8ea','right','rgba(11,14,17,.85)')}
+  if(sz){if(lv===2)label(`${qfmt(c.q)} ${coin()} · ${usd(c.notional,0)} · ×${nf(c.lev,c.lev%1?1:0)}`,x2-4,ay+(up?28:-28),'#e6e8ea','right','rgba(11,14,17,.85)');
+    if(c.liqHit){const yl=Y(c.liq);if(yl!==null){ctx.strokeStyle=cc.dn;ctx.setLineDash([2,2]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x1,yl);ctx.lineTo(x2,yl);ctx.stroke();ctx.setLineDash([]);if(lv===2)label(`⚠ Liquidation ≈ ${fmt(c.liq)} avant le stop`,x1+4,yl+(up?10:-10),'#fff','left',rgba(cc.dn,.9));else if(lv===1)label('⚠ Liq.',x1+3,yl+(up?7:-7),'#fff','left',rgba(cc.dn,.9),9)}}}}
 function pts(d){return{ax:X(d.a.t),ay:Y(d.a.p),bx:d.b?X(d.b.t):null,by:d.b?Y(d.b.p):null}}
 function drawOne(d,W,on){
   const{ax,ay,bx,by}=pts(d);if(ax===null||ay===null)return;
