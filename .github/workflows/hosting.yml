@@ -23,7 +23,8 @@ jobs:
         id: chk
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: if [ -n "$SA" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::notice::Secret FIREBASE_SERVICE_ACCOUNT absent : mise en ligne Firebase sautée."; fi
+        run: |
+          if [ -n "$SA" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::notice::Secret FIREBASE_SERVICE_ACCOUNT absent, mise en ligne Firebase sautée."; fi
       - uses: actions/checkout@v4
         if: steps.chk.outputs.ok == '1'
         with:
