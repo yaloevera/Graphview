@@ -164,6 +164,7 @@ summary::-webkit-details-marker{display:none}
 .cols button.c.on{border-color:#fff}
 #wrap{position:relative;flex:1;min-width:0}
 #chart{position:absolute;inset:0}
+#tvCredit{position:absolute;left:8px;bottom:calc(var(--ph,0px) + 34px);z-index:3;font-size:10px;color:#8a929c;opacity:.45;text-decoration:none;white-space:nowrap}#tvCredit:hover{opacity:.9;text-decoration:underline}body:not(.panes-on) #tvCredit,body.training #tvCredit{bottom:34px}
 #ov{position:absolute;inset:0;pointer-events:none;z-index:3}
 #wrap.draw{cursor:crosshair}
 #msg{position:absolute;left:12px;top:10px;z-index:4;color:var(--mute);pointer-events:none}
@@ -501,7 +502,7 @@ body.mc-on #main{display:grid}
     <button id="colBtn" class="mob" title="Couleur des dessins" aria-label="Couleur des dessins" aria-haspopup="true" aria-expanded="false"><i></i></button>
     <div class="cols" id="cols"></div>
   </aside>
-  <div id="wrap"><div id="chart"></div><canvas id="ov"></canvas><div id="msg" role="status" aria-live="polite">Chargement des bougies…</div><div id="toast" role="alert" hidden></div><div id="obqTip" hidden></div><div id="panes"></div>
+  <div id="wrap"><div id="chart"></div><a id="tvCredit" href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">Graphiques : TradingView Lightweight Charts™</a><canvas id="ov"></canvas><div id="msg" role="status" aria-live="polite">Chargement des bougies…</div><div id="toast" role="alert" hidden></div><div id="obqTip" hidden></div><div id="panes"></div>
     <div id="pszBox" hidden><button id="pzHead" type="button" aria-label="Replier ou déplier le calculateur"><b>Calculateur de position</b><span id="pzSum"></span><i>▾</i></button>
       <div class="pzBody"><div class="pzg">
         <label>Capital<span><input id="pzCap" inputmode="decimal" autocomplete="off" placeholder="ex. 1000"> $</span></label>
@@ -571,7 +572,7 @@ let smc={brk:[],obs:[],fvg:[],liq:[]};
 const wrap=$('wrap'), ov=$('ov');let el=$('chart'), ctx=ov.getContext('2d'); // el, ctx, ts, cs : variables (et non constantes) pour dessiner aussi sur les graphiques secondaires (withView)
 const chart=LightweightCharts.createChart(el,{autoSize:true,
   localization:{locale:'fr-FR',timeFormatter:t=>{const d=realDate(t);return`${pad(d.getDate())} ${MO[d.getMonth()]} '${String(d.getFullYear()).slice(2)}`+(period<86400?`  ${pad(d.getHours())}:${pad(d.getMinutes())}`:'')}},
-  layout:{background:{color:'#0b0e11'},textColor:'#8a929c',fontFamily:'Inter,system-ui,sans-serif'},
+  layout:{background:{color:'#0b0e11'},textColor:'#8a929c',fontFamily:'Inter,system-ui,sans-serif',attributionLogo:false},
   grid:{vertLines:{color:'#151a20'},horzLines:{color:'#151a20'}},crosshair:{mode:0},
   rightPriceScale:{borderColor:'#232931'},timeScale:{borderColor:'#232931',timeVisible:true,secondsVisible:false,rightOffset:20,
     tickMarkFormatter:(t,type)=>{const d=realDate(t);return type===0?String(d.getFullYear()):type===1?MO[d.getMonth()]:type===2?String(d.getDate()):`${pad(d.getHours())}:${pad(d.getMinutes())}`}}});
