@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>SMC Chart BTC</title>
+<title>ObsiTX</title>
 <meta name="theme-color" content="#14181e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="SMC Chart">
+<meta name="apple-mobile-web-app-title" content="ObsiTX">
 <script>/* Appli installable : seulement quand la page est en ligne (https), pas en fichier local. */
 if(/^https?:$/.test(location.protocol))for(const[r,h,x]of[['manifest','manifest.webmanifest'],['apple-touch-icon','icons/apple-touch-icon.png'],['icon','icons/icon-192.png','192x192']]){const l=document.createElement('link');l.rel=r;l.href=h;if(x)l.sizes=x;document.head.appendChild(l)}</script>
 <style>
@@ -317,7 +317,7 @@ body.mc-on #main{display:grid}
 </style>
 </head>
 <body>
-<div id="inst" role="region" aria-label="Installer l'appli"><img alt="" src="icons/icon-192.png"><div class="it"><b>Installer l'appli SMC Chart</b><span id="instTxt"></span></div><button class="go" id="instGo" hidden>Installer</button><button class="x" id="instX" aria-label="Fermer">×</button></div>
+<div id="inst" role="region" aria-label="Installer l'appli"><img alt="" src="icons/icon-192.png"><div class="it"><b>Installer l'appli ObsiTX</b><span id="instTxt"></span></div><button class="go" id="instGo" hidden>Installer</button><button class="x" id="instX" aria-label="Fermer">×</button></div>
 <header>
   <details class="sym" id="symD"><summary title="Changer de paire"><b id="symB">BTC/USDT</b><i class="car">▾</i><span>Perpétuel · OKX</span></summary>
     <div class="menu pmenu"><div class="ptabs"><button data-x="mexc">MEXC</button><button data-x="okx">OKX</button></div><input id="pq" type="search" placeholder="Rechercher une paire (ex. ETH, SOL)" autocomplete="off" spellcheck="false"><div id="plist"><div class="note">Chargement…</div></div>
@@ -413,7 +413,7 @@ body.mc-on #main{display:grid}
       <label><input type="checkbox" id="alZT"> Prix qui touche un OB ou une FVG</label>
       <label><input type="checkbox" id="alZ70"> Entrée à 70 % dans un OB</label>
       <div id="alList"></div>
-      <div class="note">Notification, son et message à l'écran. Les alertes de zones portent sur les OB et FVG affichés (unité courante et unité supérieure). Elles marchent tant que GraphView est ouvert, même dans un onglet en arrière-plan : quand l'appli est fermée, il faudrait un serveur pour prévenir.</div>
+      <div class="note">Notification, son et message à l'écran. Les alertes de zones portent sur les OB et FVG affichés (unité courante et unité supérieure). Elles marchent tant que ObsiTX est ouvert, même dans un onglet en arrière-plan : quand l'appli est fermée, il faudrait un serveur pour prévenir.</div>
     </div>
   </details>
   <details id="jnD"><summary>Journal ▾</summary>
@@ -946,7 +946,7 @@ $('jnList').addEventListener('click',e=>{const r=e.target.closest('.jr');if(!r)r
 function jCsv(list){const rows=[['date_utc','cloture_utc','plateforme','paire','unite','sens','entree','stop','objectif','rr_prevu','statut','sortie','resultat_R','taille','valeur_usd','frais_entree_pct','frais_sortie_pct','frais_usd','pnl_brut_usd','pnl_net_usd','etiquettes','note']]
   .concat(list.map(j=>{const c=jCalc(j);return[new Date(j.t*1000).toISOString(),j.closed?new Date(j.closed*1000).toISOString():'',exName(j.inst),symName(j.inst),j.tf,c.long?'long':'short',j.e,j.st,j.tg,j.rr,JST[j.status],c.x??'',c.r===null?'':+c.r.toFixed(3),c.q??'',c.notional===null?'':+c.notional.toFixed(2),j.fe??'',j.fx??'',c.fees===null?'':+c.fees.toFixed(4),c.gross===null?'':+c.gross.toFixed(4),c.net===null?'':+c.net.toFixed(4),(j.tags||[]).join(' | '),j.note||'']}));
   const csv=rows.map(r=>r.map(v=>{const s=String(v);return/[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(';')).join('\n'),a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='journal-graphview.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+  a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='journal-obsitx.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 $('jnCsv').onclick=()=>jCsv(journal);
 $('jnOpen').onclick=()=>{$('jnD').open=false;jdOpen()};
 $('jnD').addEventListener('toggle',()=>{if($('jnD').open){jAuto();paintJournal()}});
@@ -1842,8 +1842,8 @@ function dNote(t,c){const n=$('dNote');n.textContent=t;n.className='note'+(c?' '
 function dOut(){const src=training?(mainDrawings||[]):drawings;
   return JSON.stringify({app:'smc-chart-btc',v:1,heures:'UTC',exporte:new Date().toISOString(),dessins:src.filter(d=>!d.mark).map(d=>{const x=JSON.parse(JSON.stringify(d));delete x.id;for(const k of['a','b'])if(okPt(x[k]))x[k].t-=TZ;if(Array.isArray(x.pts))x.pts.forEach(q=>q.t-=TZ);return x})})}
 function dCount(){return(training?(mainDrawings||[]):drawings).filter(d=>!d.mark).length}
-function dIn(txt){let o;try{o=JSON.parse(String(txt).trim())}catch(e){return['Ce texte n\'est pas un export de dessins SMC Chart.','err']}
-  const arr=o&&o.app==='smc-chart-btc'&&Array.isArray(o.dessins)?o.dessins:null;if(!arr)return['Ce fichier ne contient pas de dessins SMC Chart.','err'];
+function dIn(txt){let o;try{o=JSON.parse(String(txt).trim())}catch(e){return['Ce texte n\'est pas un export de dessins ObsiTX.','err']}
+  const arr=o&&o.app==='smc-chart-btc'&&Array.isArray(o.dessins)?o.dessins:null;if(!arr)return['Ce fichier ne contient pas de dessins ObsiTX.','err'];
   if(training)return['Quitte le mode entraînement pour importer tes dessins.','err'];
   const ok=arr.filter(d=>d&&DTYPES.has(d.type)&&okPt(d.a)&&(d.b===undefined||okPt(d.b))&&(d.type!=='brush'||Array.isArray(d.pts)&&d.pts.length&&d.pts.length<=5000&&d.pts.every(okPt))
     &&(d.type!=='image'||okPt(d.b)&&typeof d.src==='string'&&d.src.length<4e6&&IMGRE.test(d.src))).map(d=>{const x=JSON.parse(JSON.stringify(d));delete x.mark;delete x.id;for(const k of['a','b'])if(x[k])x[k].t+=TZ;
@@ -2463,7 +2463,7 @@ async function loadSit(){
 }
 function enterTraining(on){
   training=on;document.body.classList.toggle('training',on);$('trainBtn').classList.toggle('on',on);mktLayout();
-  if(on){mainDrawings=drawings;closeWS();$('live').className='';$('live').lastChild.textContent='Entraînement';$('px').textContent='—';document.title='SMC Chart BTC';countMarks();loadSit()}
+  if(on){mainDrawings=drawings;closeWS();$('live').className='';$('live').lastChild.textContent='Entraînement';$('px').textContent='—';document.title='ObsiTX';countMarks();loadSit()}
   else{drawings=mainDrawings||load(dk(),[]);hist=[];fut=[];sel=-1;tf=load('tf','15m');period=TFS[tf][1];paintTF();bars=[];cs.setData([]);vs.setData([]);loadTF();stats()}
 }
 $('trainBtn').onclick=()=>enterTraining(!training);$('tQuit').onclick=()=>enterTraining(false);

@@ -1,7 +1,7 @@
 {
-  "name": "SMC Chart BTC",
-  "short_name": "SMC Chart",
-  "description": "Graphique BTC perpétuel (OKX) avec indicateurs SMC et outils de dessin",
+  "name": "ObsiTX",
+  "short_name": "ObsiTX",
+  "description": "Graphiques crypto perpétuels avec zones SMC et outils de dessin",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
