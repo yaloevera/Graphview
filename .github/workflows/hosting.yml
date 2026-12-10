@@ -1,0 +1,46 @@
+# Mise en ligne sur Firebase Hosting : à chaque changement de main (et après chaque passage
+# du robot Volume Delta, dont les envois ne déclenchent pas les autres workflows),
+# construit dist/ (index.html compressé) et le publie sur le projet Firebase.
+# Il faut le secret FIREBASE_SERVICE_ACCOUNT (clé JSON d'un compte de service du projet) :
+# sans lui, la mise en ligne est sautée sans erreur.
+name: Mise en ligne Firebase
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Historique Volume Delta"]
+    types: [completed]
+  workflow_dispatch:
+concurrency:
+  group: hosting
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Secret présent ?
+        id: chk
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: if [ -n "$SA" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::notice::Secret FIREBASE_SERVICE_ACCOUNT absent : mise en ligne Firebase sautée."; fi
+      - uses: actions/checkout@v4
+        if: steps.chk.outputs.ok == '1'
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        if: steps.chk.outputs.ok == '1'
+        with:
+          node-version: "20"
+      - name: Construire dist/
+        if: steps.chk.outputs.ok == '1'
+        run: |
+          npm install --no-save --no-package-lock html-minifier-terser@7
+          node tools/build.mjs
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        if: steps.chk.outputs.ok == '1'
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: graphview-smc-pat
+          channelId: live
