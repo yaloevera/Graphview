@@ -11,6 +11,9 @@ on:
     workflows: ["Historique Volume Delta"]
     types: [completed]
   workflow_dispatch:
+# Droits minimum pour le jeton GitHub de ce workflow (lecture du code seulement).
+permissions:
+  contents: read
 concurrency:
   group: hosting
   cancel-in-progress: true
@@ -54,3 +57,13 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: graphview-smc-pat
           channelId: live
+      - name: Règles Firestore mises en ligne (firestore.rules)
+        if: steps.neuf.outputs.ok == '1'
+        continue-on-error: true
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@15 deploy --only firestore:rules --project graphview-smc-pat --non-interactive
+          rm -f "$RUNNER_TEMP/sa.json"
