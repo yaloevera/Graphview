@@ -44,6 +44,8 @@ jobs:
           deploy() { npx --yes firebase-tools@15 deploy --only functions --project graphview-smc-pat --force --non-interactive; }
           # le tout premier déploiement échoue parfois le temps que Google active ses services : on réessaie
           deploy || { echo "Nouvel essai dans 90 s…"; sleep 90; deploy; } || { echo "Dernier essai dans 180 s…"; sleep 180; deploy; }
+          # anciennes images des fonctions effacées après 1 jour (sinon elles s'accumulent et finissent par coûter quelques centimes)
+          npx --yes firebase-tools@15 functions:artifacts:setpolicy --project graphview-smc-pat --location europe-west1 --days 1 --force --non-interactive || echo "::warning::règle de nettoyage des images non posée"
       - name: Clé absente
         if: env.HAS_KEY != 'true'
         run: |
