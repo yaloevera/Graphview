@@ -1,0 +1,13 @@
+{
+  "name": "graphview-alertes",
+  "private": true,
+  "description": "GraphView : alertes même appli fermée (Cloud Functions + notifications web push)",
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "scripts": { "test": "node test/core.test.js" },
+  "dependencies": {
+    "firebase-admin": "^14.6.0",
+    "firebase-functions": "^7.4.0",
+    "google-auth-library": "^11.4.0"
+  }
+}
