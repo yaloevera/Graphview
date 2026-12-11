@@ -1,0 +1,52 @@
+# Robot de déploiement des alertes « appli fermée » (Cloud Functions de Firebase).
+# À chaque changement de l'appli ou du dossier functions/ sur main :
+#   1. recopie la détection SMC de index.html vers functions/smc.js (le serveur voit les mêmes OB et FVG que l'appli) ;
+#   2. lance les tests ;
+#   3. déploie sur le projet Firebase graphview-smc-pat, avec la clé du secret FIREBASE_SERVICE_ACCOUNT.
+#      Sans ce secret, le déploiement est simplement sauté (le reste du site n'est pas concerné).
+name: Alertes serveur (Cloud Functions)
+on:
+  push:
+    branches: [main]
+    paths: ["index.html", "functions/**", "firebase.json", "tools/sync_smc.js", ".github/workflows/functions.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: functions
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Détection SMC recopiée depuis index.html
+        run: node tools/sync_smc.js
+      - name: Installation
+        working-directory: functions
+        run: npm ci --no-audit --no-fund
+      - name: Tests
+        working-directory: functions
+        run: npm test
+      - name: Déploiement sur Firebase
+        if: env.HAS_KEY == 'true'
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          deploy() { npx --yes firebase-tools@15 deploy --only functions --project graphview-smc-pat --force --non-interactive; }
+          # le tout premier déploiement échoue parfois le temps que Google active ses services : on réessaie
+          deploy || { echo "Nouvel essai dans 90 s…"; sleep 90; deploy; } || { echo "Dernier essai dans 180 s…"; sleep 180; deploy; }
+          # anciennes images des fonctions effacées après 1 jour (sinon elles s'accumulent et finissent par coûter quelques centimes)
+          npx --yes firebase-tools@15 functions:artifacts:setpolicy --project graphview-smc-pat --location europe-west1 --days 1 --force --non-interactive || echo "::warning::règle de nettoyage des images non posée"
+      - name: Clé absente
+        if: env.HAS_KEY != 'true'
+        run: |
+          echo "::notice::Secret FIREBASE_SERVICE_ACCOUNT absent : alertes serveur non déployées (voir functions/LISEZMOI.md)."
