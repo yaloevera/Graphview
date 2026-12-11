@@ -480,7 +480,7 @@ body.mc-on #main{display:grid}
   <div class="lgOr"><span>ou avec ton e-mail</span></div>
   <form id="lgForm" novalidate>
     <input id="lgMail" type="email" placeholder="Adresse e-mail" autocomplete="email" required>
-    <input id="lgPass" type="password" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password" required minlength="6">
+    <input id="lgPass" type="password" placeholder="Mot de passe" autocomplete="current-password" required minlength="6">
     <div id="lgErr" class="lgMsg err" hidden></div><div id="lgOk" class="lgMsg" hidden></div>
     <button id="lgGo" class="btn acc" type="submit">Se connecter</button>
   </form>
@@ -536,7 +536,7 @@ body.mc-on #main{display:grid}
     </div><input id="txt" placeholder="Texte puis Entrée" aria-label="Texte du dessin"></div>
 </div>
 <div id="clrBox" role="dialog" aria-label="Confirmer l'effacement des dessins" hidden><p></p><div><button class="no">Annuler</button><button class="yes">Tout effacer</button></div></div>
-<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script src="vendor/lightweight-charts-4.2.3.js"></script>
 <script>
 /* Si la bibliothèque de graphiques n'a pas pu être chargée (pas de connexion, unpkg indisponible), on le dit au lieu d'afficher une page vide. */
 if(!window.LightweightCharts){document.getElementById('msg').textContent='Impossible de charger la bibliothèque de graphiques (unpkg.com). Vérifie ta connexion puis recharge la page.'}
@@ -1123,7 +1123,12 @@ const tpType=v=>v===null?'null':Array.isArray(v)?'array':typeof v;
 /* valeur acceptée seulement si elle a le même genre que la valeur par défaut (objet, nombre, texte…) */
 function tpClean(v){const K=tpKeys(),out={};for(const[k,val]of Object.entries(v||{})){if(!(k in K))continue;const d=K[k];
   if(k==='inst'){if(typeof val==='string'&&INSTRE.test(val))out[k]=val;continue}if(k==='tf'){if(TFS[val])out[k]=val;continue}
-  if(d===null?(val===null||typeof val==='number'):tpType(val)===tpType(d))out[k]=val}return out}
+  if(d===null?(val===null||typeof val==='number'):tpType(val)===tpType(d)){const sv=tpSafe(val);if(sv!==undefined)out[k]=sv}}return out}
+/* modèle reçu d'un ami : on enlève tout texte qui pourrait injecter du code dans la page (balises, guillemets, url(), javascript:) */
+function tpSafe(v,depth=0){if(depth>6)return undefined;if(typeof v==='string')return v.length<=200&&!/[<>"'`\\]|url\s*\(|expression\s*\(|javascript:/i.test(v)?v:undefined;
+  if(typeof v==='number')return Number.isFinite(v)?v:undefined;if(v===null||typeof v==='boolean')return v;
+  if(Array.isArray(v))return v.slice(0,200).map(x=>tpSafe(x,depth+1)).filter(x=>x!==undefined);
+  if(typeof v==='object'){const o={};for(const[k,x]of Object.entries(v).slice(0,200)){if(k==='__proto__'||k==='constructor'||k==='prototype')continue;const y=tpSafe(x,depth+1);if(y!==undefined)o[k]=y}return o}return undefined}
 function tpCapture(parts){const v={};for(const p of TPL_PARTS)if(parts.includes(p.id))for(const[k,d]of Object.entries(p.keys))v[k]=k==='inst'?INST:load(k,d);return v}
 const tpSave=()=>save('tpl',tpls);
 const tpPartsOf=t=>TPL_PARTS.filter(p=>Object.keys(p.keys).some(k=>k in t.v));
@@ -1170,7 +1175,7 @@ async function loadPairs(x){const P=PX[x];if(P.list&&Date.now()-P.at<3e5)return;
   try{let list;
     if(x==='okx'){const[tk,ins]=await Promise.all([api('market/tickers?instType=SWAP'),api('public/instruments?instType=SWAP')]);
       const tick={};for(const i of ins)if(i.settleCcy==='USDT'&&i.state==='live')tick[i.instId]=i.tickSz;
-      list=tk.filter(t=>tick[t.instId]).map(t=>({id:t.instId,px:+t.last,ch:+t.open24h>0?(t.last/t.open24h-1)*100:0,vol:(+t.volCcy24h||0)*(+t.last||0),tick:tick[t.instId]}))}
+      list=tk.filter(t=>tick[t.instId]&&INSTRE.test(t.instId)).map(t=>({id:t.instId,px:+t.last,ch:+t.open24h>0?(t.last/t.open24h-1)*100:0,vol:(+t.volCcy24h||0)*(+t.last||0),tick:tick[t.instId]}))}
     else{const[tk,det]=await Promise.all([mxGet('/api/v1/contract/ticker'),mxGet('/api/v1/contract/detail')]);
       const tick={};for(const d of det)if(d.settleCoin==='USDT'&&d.state===0&&/^[A-Z0-9]+_USDT$/.test(d.symbol)){const ps=Math.max(0,Math.min(12,+d.priceScale||0));tick['mexc:'+d.symbol]=ps?(1/10**ps).toFixed(ps):'1'}
       list=tk.map(t=>({id:'mexc:'+t.symbol,px:+t.lastPrice,ch:(+t.riseFallRate||0)*100,vol:+t.amount24||0})).filter(t=>tick[t.id]).map(t=>({...t,tick:tick[t.id]}))}
@@ -1179,7 +1184,7 @@ async function loadPairs(x){const P=PX[x];if(P.list&&Date.now()-P.at<3e5)return;
   catch(e){P.err=x==='mexc'&&!MX_RELAY?'MEXC demande un petit relais gratuit à installer une seule fois (étapes envoyées dans la discussion). En attendant, utilise OKX.':e.message}}
 const pfmt=(v,t)=>v.toLocaleString('fr-FR',{minimumFractionDigits:(t.split('.')[1]||'').length,maximumFractionDigits:(t.split('.')[1]||'').length});
 function paintPairs(){document.querySelectorAll('.ptabs button').forEach(b=>b.classList.toggle('on',b.dataset.x===pex));const P=PX[pex],pairs=P.list;
-  if(!pairs){$('plist').innerHTML=`<div class="note"${P.err?' style="color:var(--dn)"':''}>${P.err||'Chargement…'}</div>`;return}const q=$('pq').value.trim().toUpperCase().replace(/[\/\s-]/g,'');
+  if(!pairs){$('plist').innerHTML=`<div class="note"${P.err?' style="color:var(--dn)"':''}>${esc(P.err||'Chargement…')}</div>`;return}const q=$('pq').value.trim().toUpperCase().replace(/[\/\s-]/g,'');
   const list=pairs.filter(p=>{const a=asset(p.id);return !q||a.replace(/-/g,'').startsWith(q)||a.split('-')[0].includes(q)}).slice(0,80);pkb=Math.min(pkb,list.length-1);
   $('plist').innerHTML=list.length?list.map((p,i)=>`<div class="prow${p.id===INST?' on':''}${i===pkb?' kb':''}" data-id="${p.id}"><i class="pst${watch.includes(p.id)?' on':''}" data-st title="Liste de surveillance">${watch.includes(p.id)?'★':'☆'}</i><b>${symName(p.id)}</b><span class="pp">${pfmt(p.px,p.tick)}</span><span class="pc2" style="color:${p.ch>=0?'var(--up)':'var(--dn)'}">${(p.ch>=0?'+':'')+p.ch.toFixed(2)} %</span></div>`).join(''):'<div class="note">Aucune paire trouvée</div>';
   const k=$('plist').querySelector('.kb');if(k)k.scrollIntoView({block:'nearest'})}
@@ -1942,7 +1947,7 @@ const BGT={def:['Noir',''],nuit:['Nuit','radial-gradient(circle at 18% 12%,#2440
   ocean:['Océan','linear-gradient(165deg,#0d4d66,#08202c 60%,#0b0e11)'],aurore:['Aurore','radial-gradient(ellipse at 28% 0%,#13806a,transparent 62%),radial-gradient(ellipse at 82% 18%,#5a2fa0,transparent 60%)'],
   braise:['Braise','linear-gradient(200deg,#7a2a3c,#2a1424 55%,#0b0e11)'],or:['Or','radial-gradient(circle at 80% 10%,#8a6a12,transparent 60%),linear-gradient(180deg,#1a1508,#0b0e11)'],img:['Mon image','']};
 let bgs=Object.assign({th:'def',op:20,bl:3},load('bg',{}));
-function applyBg(){const L=$('bgLay'),img=load('bgimg',null),th=BGT[bgs.th]?bgs.th:'def',on=th!=='def'&&(th!=='img'||!!img);
+function applyBg(){const L=$('bgLay'),i0=load('bgimg',null),img=typeof i0==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(i0)?i0:null;bgs.op=Math.max(0,Math.min(100,+bgs.op||0));bgs.bl=Math.max(0,Math.min(40,+bgs.bl||0));const th=BGT[bgs.th]?bgs.th:'def',on=th!=='def'&&(th!=='img'||!!img);
   L.hidden=!on;L.className=th==='img'?'img':'';L.style.backgroundImage=!on?'':th==='img'?`url("${img}")`:BGT[th][1];L.style.opacity=on?bgs.op/100:'';L.style.filter=on&&th==='img'&&bgs.bl?`blur(${bgs.bl}px)`:'';
   const g=on?'rgba(255,255,255,.055)':'#151a20';chart.applyOptions({layout:{background:{color:on?'rgba(0,0,0,0)':'#0b0e11'}},grid:{vertLines:{color:g},horzLines:{color:g}}});
   $('bgTh').innerHTML=Object.entries(BGT).filter(([k])=>k!=='img'||img).map(([k,[n,css]])=>`<button type="button" data-k="${k}" class="${k===(on?th:'def')?'on':''}" style="background:${k==='img'?`url('${img}') center/cover`:css?css+',#0b0e11':'#0b0e11'}">${n}</button>`).join('');
@@ -2189,7 +2194,7 @@ ts.subscribeVisibleLogicalRangeChange(r=>{if(!r||mSync)return;mSync=true;for(con
 /* légendes : valeurs sous le réticule, sinon les dernières */
 function legend(k,idx){const q=panes[k];if(!q)return;const el2=q.box.querySelector('.pv');
   if(XPANE[k]){el2.innerHTML=XPANE[k].legend(idx);return}
-  if(mErr&&k!=='szd'){el2.innerHTML=`<i style="color:var(--dn)">${mErr}</i>`;return}
+  if(mErr&&k!=='szd'){el2.innerHTML=`<i style="color:var(--dn)">${esc(mErr)}</i>`;return}
   const pick=arr=>{if(!arr||!arr.length)return null;if(idx==null){for(let i=arr.length-1;i>=0;i--)if(arr[i].value!==undefined||arr[i].close!==undefined)return arr[i];return null}return arr[idx]||null};
   if(k==='szd'){const f=szFirst(),t0=szH.first!==null&&(f===null||szH.first<f)?szH.first:f;el2.innerHTML=q.ser.map((x,i)=>{const v=pick(q.data[i]);return`<i style="color:${x._c}">${x._t} ${v&&v.value!==undefined?big(v.value)+' $':'–'}</i>`}).join('')+`<i>${t0?'depuis '+szWhen(t0):'enregistrement en cours…'}</i>`+(t0&&q.data[0]&&q.data[0].filter(d=>d.value!==undefined).length<6?'<i style="color:var(--acc)">peu de données : regarde en 1m ou 5m</i>':'');return}
   {const v=pick(q.data[0]);el2.innerHTML=v&&v.close!==undefined?`<i>O ${big(v.open)}</i><i>H ${big(v.high)}</i><i>B ${big(v.low)}</i><i style="color:${v.close>=v.open?cc.up:cc.dn}">C ${big(v.close)}</i>`:(!oic.ok?'<i>chargement…</i>':'<i>pas de données sur cette période</i>')}}
@@ -3207,8 +3212,8 @@ const FB_CONFIG = { // config publique Firebase (pas un secret : la sécurité v
   messagingSenderId: "1056603070758",
   appId: "1:1056603070758:web:193408ada9675af9d661e7"
 };
-const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
-const T = window.GV_FB_TEST, CFG = T ? T.config : FB_CONFIG, GV = window.GV;
+const SDK = 'https://www.gstatic.com/firebasejs/13.5.0/';
+const T = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? window.GV_FB_TEST : null, CFG = T ? T.config : FB_CONFIG, GV = window.GV;
 const $ = id => document.getElementById(id);
 const LS = { get: k => { try { const v = localStorage.getItem('smc_' + k); return v === null ? undefined : JSON.parse(v) } catch (e) { return undefined } },
   set: (k, v) => { try { localStorage.setItem('smc_' + k, JSON.stringify(v)); return true } catch (e) { return false } }, del: k => { try { localStorage.removeItem('smc_' + k) } catch (e) { } } };
@@ -3254,7 +3259,7 @@ function ui() {
 }
 
 /* ---------- connexion ---------- */
-const ERR = { 'auth/invalid-email': 'Adresse e-mail invalide.', 'auth/missing-password': 'Entre ton mot de passe.', 'auth/weak-password': 'Mot de passe trop court (6 caractères minimum).',
+const ERR = { 'auth/invalid-email': 'Adresse e-mail invalide.', 'auth/missing-password': 'Entre ton mot de passe.', 'auth/weak-password': 'Mot de passe trop faible : au moins 8 caractères, avec des lettres et des chiffres.', 'gv/weak': 'Mot de passe trop faible : au moins 8 caractères, avec des lettres et des chiffres.',
   'auth/email-already-in-use': 'Un compte existe déjà avec cette adresse : connecte-toi.', 'auth/invalid-credential': 'E-mail ou mot de passe incorrect.', 'auth/wrong-password': 'E-mail ou mot de passe incorrect.',
   'auth/user-not-found': 'Aucun compte avec cette adresse.', 'auth/too-many-requests': 'Trop d\'essais : réessaie dans quelques minutes.', 'auth/network-request-failed': 'Pas de connexion internet.',
   'auth/popup-closed-by-user': '', 'auth/cancelled-popup-request': '', 'auth/unauthorized-domain': 'Ce site n\'est pas autorisé dans la console Firebase (Domaines autorisés).',
@@ -3264,7 +3269,7 @@ let mode = 'in';
 function openDlg(m) { mode = m || 'in'; $('authDlg').hidden = false; $('lgErr').hidden = true; $('lgOk').hidden = true; paintDlg(); setTimeout(() => $('lgMail').focus(), 50) }
 function paintDlg() { const up = mode === 'up'; $('lgTitle').textContent = up ? 'Créer un compte' : 'Se connecter'; $('lgGo').textContent = up ? 'Créer mon compte' : 'Se connecter';
   $('lgSwitch').innerHTML = up ? 'Déjà un compte ? <a href="#" data-m="in">Se connecter</a>' : 'Pas encore de compte ? <a href="#" data-m="up">Créer un compte</a>'; $('lgForgot').hidden = up;
-  $('lgPass').autocomplete = up ? 'new-password' : 'current-password' }
+  $('lgPass').autocomplete = up ? 'new-password' : 'current-password'; $('lgPass').placeholder = up ? 'Mot de passe (8 caractères min., lettres et chiffres)' : 'Mot de passe' }
 const closeDlg = () => { $('authDlg').hidden = true; $('lgPass').value = '' };
 $('acctBtn').onclick = () => openDlg('in');
 $('authDlg').addEventListener('click', e => { if (e.target === $('authDlg') || e.target.closest('.lgX')) closeDlg(); const a = e.target.closest('[data-m]'); if (a) { e.preventDefault(); mode = a.dataset.m; paintDlg() } });
@@ -3272,6 +3277,7 @@ $('authDlg').addEventListener('keydown', e => { e.stopPropagation(); if (e.key =
 $('lgGoogle').onclick = async () => { $('lgErr').hidden = true; const p = new A.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
   try { await A.signInWithPopup(auth, p); closeDlg() } catch (e) { if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') A.signInWithRedirect(auth, p).catch(authErr); else authErr(e) } };
 $('lgForm').onsubmit = async e => { e.preventDefault(); $('lgErr').hidden = true; const m = $('lgMail').value.trim(), pw = $('lgPass').value; $('lgGo').disabled = true;
+  if (mode === 'up' && (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw))) { authErr({ code: 'gv/weak' }); $('lgGo').disabled = false; return }
   try { if (mode === 'up') { const r = await A.createUserWithEmailAndPassword(auth, m, pw); A.sendEmailVerification(r.user).catch(() => { }) } else await A.signInWithEmailAndPassword(auth, m, pw); closeDlg() }
   catch (x) { authErr(x) } finally { $('lgGo').disabled = false } };
 $('lgForgot').onclick = async e => { e.preventDefault(); const m = $('lgMail').value.trim(); if (!m) { authErr({ code: 'auth/invalid-email' }); return }

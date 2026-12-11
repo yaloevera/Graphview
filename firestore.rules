@@ -1,10 +1,18 @@
 rules_version = '2';
-// GraphView : chaque utilisateur ne lit et n'écrit que son propre dossier users/{son identifiant}.
+// ObsiTX : chaque utilisateur ne lit et n'écrit que son propre dossier users/{son identifiant},
+// et seulement dans les rubriques que l'appli utilise. Tout le reste de la base est refusé (y compris
+// pushState et srv, réservés aux Cloud Functions, qui passent outre ces règles avec leurs droits d'administrateur).
 // À coller dans la console Firebase : Firestore Database > Règles > Publier.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    // kv : réglages · dw : dessins · shot : captures du journal · push : appareils pour les alertes · live : présence
+    match /users/{uid}/{rubrique}/{docId} {
+      allow read, delete: if isOwner(uid) && rubrique in ['kv', 'dw', 'shot', 'push', 'live'];
+      allow create, update: if isOwner(uid) && rubrique in ['kv', 'dw', 'shot', 'push', 'live']
+        && docId.size() <= 200;
     }
   }
 }

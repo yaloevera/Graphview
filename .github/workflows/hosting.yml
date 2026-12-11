@@ -11,6 +11,9 @@ on:
     workflows: ["Historique Volume Delta"]
     types: [completed]
   workflow_dispatch:
+# Droits minimum pour le jeton GitHub de ce workflow (lecture du code seulement).
+permissions:
+  contents: read
 concurrency:
   group: hosting
   cancel-in-progress: true
