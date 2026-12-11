@@ -46,4 +46,5 @@ jobs:
           deploy || { echo "Nouvel essai dans 90 s…"; sleep 90; deploy; } || { echo "Dernier essai dans 180 s…"; sleep 180; deploy; }
       - name: Clé absente
         if: env.HAS_KEY != 'true'
-        run: echo "::notice::Secret FIREBASE_SERVICE_ACCOUNT absent : alertes serveur non déployées (voir functions/LISEZMOI.md)."
+        run: |
+          echo "::notice::Secret FIREBASE_SERVICE_ACCOUNT absent : alertes serveur non déployées (voir functions/LISEZMOI.md)."
