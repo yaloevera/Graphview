@@ -44,7 +44,7 @@ const alertsNow = async () => JSON.parse((await U.collection('kv').doc('alerts')
 
   // essai depuis l'appli
   await U.collection('push').doc('d1').set({ test: Date.now() }, { merge: true }); await run();
-  ok(sent.length === 1 && sent[0].data.title === 'GraphView : notification d\'essai', 'essai envoyé');
+  ok(sent.length === 1 && sent[0].data.title === 'ObsiTX : notification d\'essai', 'essai envoyé');
   sent.length = 0; await run(); ok(sent.length === 0, 'essai envoyé une seule fois');
 
   // appli ouverte et utilisée : le serveur se tait (l'appli prévient elle-même)

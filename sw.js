@@ -35,8 +35,8 @@ self.addEventListener("fetch", (e) => {
 /* ---- alertes appli fermée : le serveur (functions/index.js) envoie un message ; on l'affiche toujours (obligatoire sur iPhone) ---- */
 self.addEventListener("push", (e) => {
   let j = {};
-  try { j = e.data ? e.data.json() : {}; } catch (x) { j = { data: { title: "GraphView", body: e.data ? e.data.text() : "" } }; }
-  const d = Object.assign({}, j.notification || {}, j.data || {}), title = d.title || "GraphView";
+  try { j = e.data ? e.data.json() : {}; } catch (x) { j = { data: { title: "ObsiTX", body: e.data ? e.data.text() : "" } }; }
+  const d = Object.assign({}, j.notification || {}, j.data || {}), title = d.title || "ObsiTX";
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || "", tag: d.tag || title, renotify: true, icon: "icons/icon-192.png", badge: "icons/icon-192.png",
     data: { url: d.url || "./" }

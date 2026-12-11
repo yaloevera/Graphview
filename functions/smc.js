@@ -35,8 +35,8 @@ function track(B,z,from,keep){
   z.depth=h>0?dp:0; // plus forte entrée d'une mèche dans la zone (0 à 1), affichée en % sur l'étiquette
   return z;
 }
-function findFVG(B,minF){
-  const n=B.length,raw=[];
+function findFVG(B,minF,strict){
+  strict=strict!==false;const n=B.length,raw=[];
   for(let i=2;i<n;i++){
     if(B[i].low>B[i-2].high)raw.push({i:i-2,last:i,top:B[i].low,bot:B[i-2].high,up:true});
     else if(B[i-2].low>B[i].high)raw.push({i:i-2,last:i,top:B[i-2].low,bot:B[i].high,up:false})}
@@ -45,6 +45,10 @@ function findFVG(B,minF){
     let s=0,c=0;for(let j=Math.max(0,f.i-30);j<f.i;j++){s+=B[j].high-B[j].low;c++}
     const atr=c?s/c:B[f.i].high-B[f.i].low;
     if(f.top-f.bot<minF*atr)continue;
+    if(strict){const a=B[f.i],m=B[f.i+1],c=B[f.last],rs=[];for(let j=Math.max(0,f.i-50);j<f.i;j++)rs.push(B[j].high-B[j].low);rs.sort((x,y)=>x-y);
+      const med=rs.length?rs[rs.length>>1]:a.high-a.low,body=Math.abs(m.close-m.open),dirOk=f.up?m.close>m.open:m.close<m.open,
+        w1=f.up?a.high-Math.max(a.open,a.close):Math.min(a.open,a.close)-a.low,w3=f.up?Math.min(c.open,c.close)-c.low:c.high-Math.max(c.open,c.close);
+      if(!dirOk||body<1.5*med||w1<0.05*med||w3<0.05*med)continue}
     out.push(track(B,f,f.last+1,true))} // FVG non affinées non plus (demande de Pat)
   return out;
 }

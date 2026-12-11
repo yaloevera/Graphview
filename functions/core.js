@@ -29,16 +29,17 @@ function lineAt(g, t) {
 }
 
 /* zones actives comme dans l'appli : unité courante (12 OB, 12 FVG) et unité supérieure (8 + 8) */
-function zonesOf(B, opts, u, max) {
+function zonesOf(B, opts, u, max, dirFilter) {
   const out = []; if (B.length < 20) return out;
-  const keep = o => opts.obq === false || !(+opts.obMin > 0) || !o.q || o.q.n >= +opts.obMin;
+  const keep = o => (opts.obq === false || !(+opts.obMin > 0) || !o.q || o.q.n >= +opts.obMin)
+    && (!dirFilter || (opts.obDir === 'up' ? o.up : opts.obDir === 'down' ? !o.up : true)); // « OB affichés » : haussiers, baissiers ou les deux (unité courante seulement, comme l'appli)
   if (opts.ob) for (const o of obScore(B, findOB(B, +opts.obs), +opts.fvgMin, +opts.len).filter(o => o.end === null && keep(o)).slice(-max))
     out.push({ k: 'OB|' + u + '|' + B[o.i].time + '|' + o.top, kind: 'OB', u, up: o.up, top: o.top, bot: o.bot, q: opts.obq !== false && o.q ? o.q.n : null });
-  if (opts.fvg) for (const f of findFVG(B, +opts.fvgMin).filter(f => f.end === null).slice(-max))
+  if (opts.fvg) for (const f of findFVG(B, +opts.fvgMin, opts.fvgStrict !== false).filter(f => f.end === null).slice(-max))
     out.push({ k: 'FVG|' + u + '|' + B[f.i].time + '|' + f.top, kind: 'FVG', u, up: f.up, top: f.top, bot: f.bot, q: null });
   return out;
 }
-const zoneCfg = (inst, tf, o) => [inst, tf, o.mtf || '', o.obs, o.fvgMin, !!o.ob, !!o.fvg, o.obq !== false, +o.obMin || 0, o.len].join('|');
+const zoneCfg = (inst, tf, o) => [inst, tf, o.mtf || '', o.obs, o.fvgMin, !!o.ob, !!o.fvg, o.obq !== false, +o.obMin || 0, o.len, o.fvgStrict !== false, o.obDir || ''].join('|');
 const touch = (z, c) => c.low <= z.top && c.high >= z.bot;
 const deep70 = (z, c) => { const h = z.top - z.bot; return z.up ? c.low <= z.top - 0.7 * h && c.high >= z.bot : c.high >= z.bot + 0.7 * h && c.low <= z.top };
 // même machine à états que l'appli : 'out' (prix dehors), 'in' (déjà dedans à la première vue), 'done' (alerte envoyée)
@@ -96,7 +97,7 @@ async function evaluate(u, st, now, mk, log = () => { }) {
     }
     // zones à jour pour le prochain passage (une zone traversée à plus de 70 % disparaît, comme dans l'appli)
     try {
-      const B = await mk.bars(inst, tf, 1000); let fresh = zonesOf(B, opts, tf, 12);
+      const B = await mk.bars(inst, tf, 1000); let fresh = zonesOf(B, opts, tf, 12, true);
       const H = opts.mtf && TFS[opts.mtf] && TFS[opts.mtf][1] > TFS[tf][1] ? opts.mtf : null;
       if (H) { try { fresh = fresh.concat(zonesOf(await mk.bars(inst, H, 400), opts, H, 8)) } catch (e) { log('unité supérieure ' + inst + ' ' + H + ' : ' + e.message) } }
       const last = C && C.length ? C[C.length - 1] : B[B.length - 1], old = new Map(Z.map(z => [z.k, z]));

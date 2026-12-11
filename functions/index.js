@@ -57,7 +57,7 @@ async function runUser(uid, devs, now, mk) {
   // essais demandés depuis l'appli (bouton « Essai »)
   const tests = Object.assign({}, (st && st.tests) || {}), testNow = [];
   for (const d of devs) { const t = ms(d.test); if (t && t !== tests[d.ref.id] && now - t < 3600000) testNow.push(d); if (t) tests[d.ref.id] = t }
-  for (const d of testNow) await send([d], [{ title: 'GraphView : notification d\'essai', body: 'Ça marche ! Tes alertes arriveront ici, même appli fermée.', tag: 'gv-essai' }]);
+  for (const d of testNow) await send([d], [{ title: 'ObsiTX : notification d\'essai', body: 'Ça marche ! Tes alertes arriveront ici, même appli fermée.', tag: 'gv-essai' }]);
   // décalage interne de l'appareil (pour les lignes obliques) : celui de l'appareil abonné le plus récent
   const tz = devs.slice().sort((a, b) => ms(b.at) - ms(a.at)).map(d => d.tz).find(Number.isFinite);
   const r = await evaluate({ alerts: kvVal(aS), inst: kvVal(iS), tf: kvVal(tS), opts: kvVal(oS), tz }, st, now, mk, m => logger.warn(m, { uid }));
