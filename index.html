@@ -1400,6 +1400,7 @@ const obqTag=o=>opts.obq!==false&&o.q?' · '+o.q.n+'/10':'';
 const obqKeep=o=>opts.obq===false||!(+opts.obMin>0)||!o.q||o.q.n>=+opts.obMin; // filtre « OB affichés » du menu
 /* détail de la note au survol (souris) ou au toucher (doigt), quand aucun dessin n'est sous le pointeur */
 function obqAt(x,y){if(training||!opts.ob||opts.obq===false||!bars.length)return null;const W=ts.width();
+  if(y<0||y>=$('chart').clientHeight-ts.height())return null; // pointeur hors de la zone des bougies (panneaux d'indicateurs, axe du temps)
   const inZ=(z,x1,x2)=>{const g=z.segs[z.segs.length-1],y1=Y(g.top),y2=Y(g.bot);return x1!==null&&y1!==null&&y2!==null&&x>=Math.max(x1,0)&&x<=x2&&y>=Math.min(y1,y2)-2&&y<=Math.max(y1,y2)+2};
   for(let k=smc.obs.length-1;k>=0;k--){const o=smc.obs[k];if(o.q&&inZ(o,XI(o.i),W))return[o,tf]}
   if(mtfOn()&&mtfZ.key)for(const o of mtfZ.obs.filter(obDirOk))if(o.q&&inZ(o,X(o.t1),W))return[o,mtfZ.h];return null}
@@ -2092,12 +2093,17 @@ setInterval(()=>{if(panes.szd&&!training&&!document.hidden){const q=panes.szd;q.
 /* même échelle pour Open Interest et positions nettes : le même nombre de BTC par pixel dans chaque panneau,
    pour qu'une même hauteur représente la même quantité partout (le panneau qui varie le plus fixe l'échelle).
    Étirer l'échelle d'un panneau applique le même zoom aux autres ; double-clic sur l'échelle = retour au réglage auto. */
-const BZK=['oi','nl','ns'];let bzF=1,bzRaw={},bzT=0;
+const BZK=['oi','nl','ns'];let bzF=1,bzT=0;
 const bzH=k=>{const q=panes[k];return q?Math.max(1,q.box.querySelector('.pc').clientHeight*.74):1};
-const bzMax=()=>{let m=0;for(const j of BZK)if(panes[j]&&bzRaw[j]>m)m=bzRaw[j];return m};
+/* BTC par pixel dont un panneau a besoin pour montrer toute sa courbe visible, recalculé à chaque fois
+   à partir des données et de la hauteur actuelle (plus de valeur gardée d'une ancienne taille du panneau) */
+function bzNeed(j){const q=panes[j],d=q&&q.data[0];if(!d||!d.length)return 0;const r=q.c.timeScale().getVisibleLogicalRange();if(!r)return 0;let lo=Infinity,hi=-Infinity;
+  for(let i=Math.max(0,Math.floor(r.from)),e=Math.min(d.length-1,Math.ceil(r.to));i<=e;i++){const x=d[i];if(x&&x.high!==undefined){if(x.low<lo)lo=x.low;if(x.high>hi)hi=x.high}}
+  return hi>lo?(hi-lo)/bzH(j):0}
+const bzMax=()=>{let m=0;for(const j of BZK)if(panes[j]){const v=bzNeed(j);if(v>m)m=v}return m};
 function bzKick(){if(bzT)return;bzT=requestAnimationFrame(()=>{bzT=0;for(const j of BZK)if(panes[j])panes[j].ser[0].applyOptions({})})}
 function bzProv(k){return orig=>{const r=orig();if(!r||!r.priceRange)return r;const lo=r.priceRange.minValue,hi=r.priceRange.maxValue,v=(hi-lo)/bzH(k);
-  if(bzRaw[k]!==v){bzRaw[k]=v;bzKick()}const m=bzMax();if(!m)return r;const span=m*bzF*bzH(k),mid=(hi+lo)/2;
+  const m=Math.max(bzMax(),v);if(!m)return r;const span=Math.max(m*bzF,v)*bzH(k),mid=(hi+lo)/2; // jamais plus serré que la courbe du panneau : elle reste toujours entière
   return{priceRange:{minValue:mid-span/2,maxValue:mid+span/2},margins:r.margins}}}
 function mkPane(k){const def=MDEF.find(d=>d.k===k),box=document.createElement('div');box.className='pane';box.dataset.k=k;
   box.innerHTML=`<div class="pgrip" title="Tirer vers le haut ou le bas pour changer la taille · double-clic : taille auto"></div><button class="pclose" title="Masquer" aria-label="Masquer ${def.name}">×</button><div class="plab"><b>${def.name}</b> <span class="mute">${def.src}</span><span class="pv"></span></div><div class="pc"></div>`;
@@ -2124,9 +2130,14 @@ function mkPane(k){const def=MDEF.find(d=>d.k===k),box=document.createElement('d
   if(BZK.includes(k)){const fin=()=>setTimeout(()=>{if(!panes[k]||panes[k].c!==c||c.priceScale('right').options().autoScale)return;const h=box.querySelector('.pc').clientHeight,a=ser[0].coordinateToPrice(0),b=ser[0].coordinateToPrice(h),m=bzMax();
       if(a!=null&&b!=null&&m&&h)bzF=Math.min(50,Math.max(.02,Math.abs(a-b)/h/m));for(const j of BZK)if(panes[j])panes[j].c.priceScale('right').applyOptions({autoScale:true});bzKick()},30);
     box.addEventListener('pointerup',fin);box.addEventListener('touchend',fin,{passive:true});box.addEventListener('dblclick',()=>setTimeout(()=>{if(!panes[k])return;bzF=1;for(const j of BZK)if(panes[j])panes[j].c.priceScale('right').applyOptions({autoScale:true});bzKick()},30))}
-  {const g=box.querySelector('.pgrip');let y0=0,h0=0;
-    g.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();g.setPointerCapture(e.pointerId);g.classList.add('drag');y0=e.clientY;h0=box.offsetHeight});
-    g.addEventListener('pointermove',e=>{if(!g.classList.contains('drag'))return;paneH[k]=Math.round(h0+(y0-e.clientY));paneLayout(k)});
+  /* poignée en haut du panneau. Entre deux panneaux, elle déplace seulement leur frontière : celui du dessus grandit quand on tire vers le bas,
+     celui du dessous rétrécit d'autant, rien d'autre ne bouge. Sous le graphique principal, elle change la taille du premier panneau. */
+  {const g=box.querySelector('.pgrip');let y0=0,h0=0,up=null,hu0=0;
+    g.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();g.setPointerCapture(e.pointerId);g.classList.add('drag');y0=e.clientY;const hOf=b=>parseFloat(b.style.height)||b.offsetHeight;h0=hOf(box); // hauteur posée par paneLayout (sans la bordure)
+      const pv=box.previousElementSibling;up=pv&&pv.classList.contains('pane')&&panes[pv.dataset.k]?pv.dataset.k:null;hu0=up?hOf(pv):0});
+    g.addEventListener('pointermove',e=>{if(!g.classList.contains('drag'))return;
+      if(up&&panes[up]){const MIN=48,d=Math.max(MIN-hu0,Math.min(h0-MIN,Math.round(e.clientY-y0)));paneH[up]=hu0+d;paneH[k]=h0-d;paneLayout()}
+      else{paneH[k]=Math.round(h0+(y0-e.clientY));paneLayout(k)}});
     const end=e=>{if(!g.classList.contains('drag'))return;g.classList.remove('drag');paneLayout(k);save('paneh',paneH)};
     g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
     g.addEventListener('dblclick',e=>{e.stopPropagation();delete paneH[k];save('paneh',paneH);paneLayout()})}
