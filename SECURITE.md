@@ -20,15 +20,17 @@ par nature : ce n'est pas une clé secrète.
 
 ## À faire dans les consoles (une seule fois)
 
-1. **Firestore** > Règles : coller le contenu de `firestore.rules` > Publier.
-2. **Google Cloud** > API et services > Identifiants > « Browser key » : restriction « Sites web » avec
+(Les règles Firestore sont maintenant mises en ligne automatiquement par le workflow « Mise en ligne Firebase ».
+Le workflow « Vérification du site en ligne » contrôle ensuite le site après chaque mise en ligne.)
+
+1. **Google Cloud** > API et services > Identifiants > « Browser key » : restriction « Sites web » avec
    `https://graphview-smc-pat.web.app/*`, `https://graphview-smc-pat.firebaseapp.com/*`, `https://yaloevera.github.io/*`
    (et `https://obsitx.pro/*` plus tard).
-3. **Authentication** > Paramètres : protection contre l'énumération des e-mails activée ; règle de mot de passe
+2. **Authentication** > Paramètres : protection contre l'énumération des e-mails activée ; règle de mot de passe
    (8 caractères minimum, « Exiger ») ; domaines autorisés : retirer ceux qui ne servent plus.
-4. **Cloudflare** : recoller `relay/mexc-worker.js` dans le Worker et déployer.
-5. **GitHub** > Settings > Code security : Secret scanning + Push protection + Dependabot alerts.
-6. Double authentification (2FA) sur les comptes Google, GitHub, Cloudflare et OVH.
+3. **Cloudflare** : recoller `relay/mexc-worker.js` dans le Worker et déployer.
+4. **GitHub** > Settings > Code security : Secret scanning + Push protection + Dependabot alerts.
+5. Double authentification (2FA) sur les comptes Google, GitHub, Cloudflare et OVH.
 
 ## Si la connexion Google ne marche plus sur le site Firebase
 

@@ -1,0 +1,30 @@
+# Vérifie le site en ligne après chaque mise en ligne Firebase (et à la demande) :
+# en-têtes de sécurité, appli sans erreur ni blocage CSP, fenêtre de connexion Google, règles Firestore.
+# Le résumé apparaît dans l'onglet Actions ; la capture de l'appli est jointe au passage.
+name: Vérification du site en ligne
+on:
+  workflow_run:
+    workflows: ["Mise en ligne Firebase"]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verif:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save --no-package-lock playwright@1 && npx playwright install --with-deps chromium
+      - name: Vérification
+        run: sleep 20 && node tools/verif_en_ligne.mjs https://graphview-smc-pat.web.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capture-appli
+          path: verif-appli.png
+          if-no-files-found: ignore
