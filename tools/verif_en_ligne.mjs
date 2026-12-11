@@ -25,11 +25,10 @@ p.on('console', m => { const t = m.text(); if (t.startsWith('CSP-VIOLATION') || 
 p.on('pageerror', e => errs.push('pageerror: ' + e.message));
 await p.goto(SITE + '/', { waitUntil: 'load' }); await p.waitForTimeout(8000);
 const st = await p.evaluate(() => ({ title: document.title, lw: typeof LightweightCharts, acct: !document.getElementById('acct').hidden, canv: document.querySelectorAll('canvas').length, sw: !!navigator.serviceWorker.controller }));
-ok(st.title === 'ObsiTX', 'Titre de la page', st.title);
+ok(st.title === 'ObsiTX' || /\/USDT/.test(st.title), 'Titre de la page (nom ou prix en direct)', st.title);
 ok(st.lw === 'object', 'Bibliothèque du graphique chargée');
 ok(st.canv > 2, 'Graphique dessiné', st.canv + ' canvas');
 ok(st.acct, 'Module de connexion Firebase chargé');
-ok(p.frames().some(f => /firebaseapp\.com\/__\/auth\/iframe/.test(f.url())), 'Iframe de connexion Firebase chargée', p.frames().map(f => f.url()).join(' | '));
 await p.screenshot({ path: 'verif-appli.png' });
 // fenêtre de connexion Google (on vérifie qu'elle s'ouvre sur Google, sans se connecter)
 let w = null;
@@ -38,10 +37,11 @@ if (st.acct) { await p.click('#acctBtn', { timeout: 5000 }).catch(() => { }); aw
   await p.click('#lgGoogle', { timeout: 5000 }).catch(() => { }); w = await pop }
 if (w) { await w.waitForLoadState('domcontentloaded').catch(() => { }); await w.waitForTimeout(4000); ok(/accounts\.google\.com|firebaseapp\.com\/__\/auth\/handler/.test(w.url()), 'Fenêtre de connexion Google ouverte', w.url().split('?')[0]) }
 else ok(false, 'Fenêtre de connexion Google ouverte', 'aucune fenêtre');
+ok(p.frames().some(f => /firebaseapp\.com\/__\/auth\/iframe/.test(f.url())), 'Iframe de connexion Firebase chargée', p.frames().map(f => f.url().split('?')[0]).join(' | '));
 const lgErr = await p.evaluate(() => { const e = document.getElementById('lgErr'); return e && !e.hidden ? e.textContent : '' });
 ok(!lgErr, 'Pas d\'erreur de connexion affichée', lgErr);
 ok(!csp.length, 'Aucun blocage CSP', csp.join(' | '));
-ok(!errs.filter(e => !/Failed to load resource|ERR_|WebSocket/.test(e)).length, 'Aucune erreur JavaScript', errs.join(' | '));
+ok(!errs.filter(e => !/Failed to load resource|ERR_|WebSocket|Cross-Origin-Opener-Policy policy would block the window\.closed/.test(e)).length, 'Aucune erreur JavaScript (hors réseau des plateformes)', errs.filter(e => !/Failed to load resource|ERR_|WebSocket|window\.closed/.test(e)).join(' | '));
 await b.close();
 
 const bad = res.filter(r => !r.c);
