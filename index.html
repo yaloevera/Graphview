@@ -2573,7 +2573,7 @@ wrap.insertAdjacentHTML('beforeend',`<div id="rpGuide" hidden><i></i><b></b></di
   <select id="rpSpd" title="Vitesse de lecture" aria-label="Vitesse">${[0.5,1,2,3,5,10].map(v=>`<option value="${v}">${String(v).replace('.',',')} bougie${v>1?'s':''}/s</option>`).join('')}</select>
   <button id="rpRe" title="Recommencer depuis le départ" aria-label="Recommencer">${svgI('re')}</button>
   <span id="rpT" aria-live="polite"></span>
-  <button id="rpEnd" title="Quitter le replay et revenir au direct">${svgI('x')}<span>Quitter</span></button></div><div id="rpPop" hidden><label>Départ le <input id="rpDate" type="datetime-local"></label><span>Heure de ton appareil. La bougie qui contient ce moment sera la dernière affichée.</span></div>`);
+  <button id="rpEnd" title="Quitter le replay et revenir au direct">${svgI('x')}<span>Quitter</span></button></div><div id="rpPop" hidden><label>Départ le <input id="rpDate" type="datetime-local"></label><button id="rpGo" class="btn">Aller à cette date</button><span>Tape la date en entier, puis Entrée ou le bouton. Heure de ton appareil : la bougie qui contient ce moment sera la dernière affichée.</span></div>`);
 $('rpSpd').value=String(rp.spd);
 $('help').insertAdjacentHTML('beforeend','<span style="display:block;margin-top:6px">Replay : <kbd>→</kbd> avancer · <kbd>←</kbd> reculer · <kbd>Espace</kbd> lecture / pause</span>');
 const rpMsg=t=>{$('rpT').textContent=t},rpNote=t=>{rp.note=t;rpPaint()};
@@ -2661,7 +2661,7 @@ $('rpFwd').onclick=()=>{rpSetPlay(false);rpStep(1)};
 $('rpBack').onclick=()=>{rpSetPlay(false);rpStep(-1)};
 $('rpRe').onclick=()=>{if(rp.startT)rpGoto(Math.floor((rp.startT-TZ)/period)*period+TZ,true)}; // départ gardé tel quel : ramené à la dernière bougie fermée de l'unité actuelle
 $('rpSpd').onchange=()=>{rp.spd=+$('rpSpd').value;save('rpspd',rp.spd);if(rp.play)rpSetPlay(true)};
-$('rpDate').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')rpCal(false)});
+$('rpDate').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')rpCal(false);else if(e.key==='Enter'){e.preventDefault();rpDateGo()}});
 function rpCal(on){$('rpPop').hidden=!on;$('rpCal').setAttribute('aria-expanded',!!on);$('rpCal').classList.toggle('on',!!on);
   if(on){const b=bars[bars.length-1];if(b&&!$('rpDate').value){const d=realDate(b.time-200*period);$('rpDate').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`}
     try{$('rpDate').focus({preventScroll:true})}catch(e){}}}
@@ -2670,9 +2670,11 @@ document.addEventListener('pointerdown',e=>{if(!$('rpPop').hidden&&!e.target.clo
 /* barre de replay plus compacte quand le graphique principal est étroit (plusieurs graphiques, téléphone) */
 const rpSpdTxt=tiny=>{for(const o of $('rpSpd').options){const v=+o.value;o.textContent=tiny?'×'+String(v).replace('.',','):String(v).replace('.',',')+' bougie'+(v>1?'s':'')+'/s'}};
 new ResizeObserver(()=>{const w=wrap.clientWidth,t=w<520;$('rpBar').classList.toggle('nar',w<760);if(t!==$('rpBar').classList.contains('tiny')){$('rpBar').classList.toggle('tiny',t);rpSpdTxt(t);if(rp.on)rpPaint()}}).observe(wrap);
-$('rpDate').onchange=()=>{const v=$('rpDate').value;if(!v)return;const ms=new Date(v).getTime();if(!isFinite(ms))return;
+/* la date n'est appliquée qu'avec Entrée ou le bouton : le navigateur signale un changement à chaque chiffre tapé (le « 1 » de « 11 » donnait janvier) */
+$('rpGo').onclick=()=>rpDateGo();
+function rpDateGo(){const v=$('rpDate').value;if(!v){rpMsg('Date incomplète');return}const ms=new Date(v).getTime();if(!isFinite(ms))return;
   const t=Math.floor(ms/1000)+TZ;if(t>tNow()-period){rpMsg('Choisis une date passée');return}
-  rpPickMode(false);rpCal(false);rp.startT=Math.floor((t-TZ)/period)*period+TZ+period;rpGoto(rp.startT,false)};
+  rpPickMode(false);rpCal(false);rp.startT=Math.floor((t-TZ)/period)*period+TZ+period;rpGoto(rp.startT,false)}
 document.addEventListener('keydown',e=>{if(!rp.on||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='ArrowRight'){e.preventDefault();rpSetPlay(false);rpStep(1)}
   else if(e.key==='ArrowLeft'){e.preventDefault();rpSetPlay(false);rpStep(-1)}
