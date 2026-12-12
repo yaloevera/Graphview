@@ -1533,6 +1533,13 @@ function render(){
 }
 /* ---- aides des nouveaux dessins ---- */
 const NOHANDLE=['plabel','arrowUp','arrowDown','vline','brush'];
+/* poignées de largeur (milieu des bords gauche et droit, dessin sélectionné) : position long/short, mesure, Fibonacci.
+   Elles changent seulement la durée couverte, jamais les prix. Rectangle, image et profil de volume ont déjà les leurs. */
+const WID=['pos','range','fib'];
+function widH(d){const{ax,ay,bx,by}=pts(d);if(ax===null||bx===null||ay===null||by===null)return[];let ym=(ay+by)/2;
+  if(d.type==='pos'){const yT=Y(posTarget(d));if(yT===null)return[];ym=Math.abs(yT-ay)>=Math.abs(by-ay)?(yT+ay)/2:(by+ay)/2} // au milieu de la plus grande des deux zones
+  return[{part:'l',x:Math.min(ax,bx),y:ym},{part:'r',x:Math.max(ax,bx),y:ym}]}
+function widen(d,side,p){if((X(d.a.t)<=X(d.b.t))===(side==='l'))d.a={t:p.t,p:d.a.p};else d.b={t:p.t,p:d.b.p}}
 const IMGC=new Map();function getImg(src){let i=IMGC.get(src);if(!i){i=new Image();i.onload=()=>{dirty=true};i.src=src;IMGC.set(src,i)}return i.complete&&i.naturalWidth?i:null}
 function brushXY(d){return(d.pts||[d.a]).map(q=>[X(q.t),Y(q.p)]).filter(([x,y])=>x!==null&&y!==null)}
 function extLine(ax,ay,bx,by,W,both){if(bx===null)return null;const H=el.clientHeight;
@@ -1601,7 +1608,7 @@ function drawOne(d,W,on){
     for(const[x,y]of[[0,0],[8,9],[3,9],[3,22],[-3,22],[-3,9],[-8,9]])ctx.lineTo(ax+x,ay+y*s);ctx.closePath();ctx.fill();if(on){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke()}}
   if(d.type==='text'){ctx.font='13px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=d.color;ctx.fillText(d.text,ax,ay);
     if(on){const w=ctx.measureText(d.text).width;ctx.strokeRect(ax-3,ay-10,w+6,20)}}
-  if(on){ctx.fillStyle='#0b0e11';ctx.strokeStyle=d.type==='image'?'#e6e8ea':d.color;ctx.lineWidth=1.5;for(const[x,y]of((d.type==='rect'||d.type==='image')&&bx!==null?handles(d).map(h=>[h.x,h.y]):d.type==='pos'&&bx!==null?[[ax,ay],[bx,by],[bx,Y(posTarget(d))]]:d.type==='vp'?vpHandles(d):NOHANDLE.includes(d.type)?[]:[[ax,ay],[bx,by]]))if(x!==null&&y!==null&&d.type!=='text'){ctx.beginPath();ctx.arc(x,y,HR,0,7);ctx.fill();ctx.stroke()}}
+  if(on){ctx.fillStyle='#0b0e11';ctx.strokeStyle=d.type==='image'?'#e6e8ea':d.color;ctx.lineWidth=1.5;for(const[x,y]of((d.type==='rect'||d.type==='image')&&bx!==null?handles(d).map(h=>[h.x,h.y]):d.type==='pos'&&bx!==null?[[ax,ay],[bx,by],[bx,Y(posTarget(d))]].concat(widH(d).map(h=>[h.x,h.y])):d.type==='vp'?vpHandles(d):NOHANDLE.includes(d.type)?[]:[[ax,ay],[bx,by]].concat(WID.includes(d.type)&&bx!==null?widH(d).map(h=>[h.x,h.y]):[])))if(x!==null&&y!==null&&d.type!=='text'){ctx.beginPath();ctx.arc(x,y,HR,0,7);ctx.fill();ctx.stroke()}}
 }
 requestAnimationFrame(render);
 /* ---------- profil de volume à période fixe (outil « Profil de volume », dans la famille du rectangle) ----------
@@ -1691,6 +1698,7 @@ function hitIn(x,y,imgs){
     if((d.type==='rect'||d.type==='image')&&bx!==null){const h=hitRect(d,k,x,y);if(h)return h;continue}
     if(d.type==='vp'){const h=bx!==null?vpHit(d,k,ax,bx,x,y):null;if(h)return h;continue}
     if(d.type==='brush'){const P=brushXY(d),r=Math.max(6,(d.w||2)/2+3);let hitB=P.length===1&&Math.hypot(x-P[0][0],y-P[0][1])<r;for(let q=1;q<P.length&&!hitB;q++)hitB=segD(x,y,P[q-1][0],P[q-1][1],P[q][0],P[q][1])<r;if(hitB)return{k,part:'all'};continue}
+    if(k===sel&&WID.includes(d.type)&&bx!==null){const w=widH(d).find(h=>Math.hypot(x-h.x,y-h.y)<9);if(w)return{k,part:w.part}}
     if(d.type==='pos'&&bx!==null){const yT=Y(posTarget(d));if(yT!==null&&Math.hypot(x-bx,y-yT)<8)return{k,part:'tg'}}
     if(d.type!=='text'&&!NOHANDLE.includes(d.type)){if(Math.hypot(x-ax,y-ay)<8)return{k,part:'a'};if(bx!==null&&Math.hypot(x-bx,y-by)<8)return{k,part:'b'}}
     let ok=false;
@@ -1744,6 +1752,7 @@ wrap.addEventListener('pointermove',e=>{
   if(drag){const p=toPt(x,y);if(!p||!drag.start)return;const d=drawings[drag.k],o=drag.orig;
     if(drag.part==='tg'){const e=d.a.p,s=d.b.p;if(e!==s){const rr=(p.p-e)/(e-s);if(rr>0.05)d.rr=Math.round(rr*100)/100}}
     else if((d.type==='rect'||d.type==='image')&&drag.part!=='all')dragRect(d,drag.part,p);
+    else if(WID.includes(d.type)&&(drag.part==='l'||drag.part==='r'))widen(d,drag.part,p);
     else if(drag.part==='a')d.a=p;else if(drag.part==='b')d.b=p;
     else{const dt=p.t-drag.start.t,dp=p.p-drag.start.p;d.a={t:o.a.t+dt,p:o.a.p+dp};if(o.b)d.b={t:o.b.t+dt,p:o.b.p+dp};if(o.pts)d.pts=o.pts.map(q=>({t:q.t+dt,p:q.p+dp}))}}
   else if(tool==='cursor'){const h=hit(x,y);wrap.style.cursor=!h||h.part==='select'?'':h.part==='l'||h.part==='r'?'ew-resize':h.part==='all'?'move':h.part==='tg'?'ns-resize':'abce'.includes(h.part)?'nwse-resize':'pointer'}
@@ -2564,7 +2573,7 @@ wrap.insertAdjacentHTML('beforeend',`<div id="rpGuide" hidden><i></i><b></b></di
   <select id="rpSpd" title="Vitesse de lecture" aria-label="Vitesse">${[0.5,1,2,3,5,10].map(v=>`<option value="${v}">${String(v).replace('.',',')} bougie${v>1?'s':''}/s</option>`).join('')}</select>
   <button id="rpRe" title="Recommencer depuis le départ" aria-label="Recommencer">${svgI('re')}</button>
   <span id="rpT" aria-live="polite"></span>
-  <button id="rpEnd" title="Quitter le replay et revenir au direct">${svgI('x')}<span>Quitter</span></button></div><div id="rpPop" hidden><label>Départ le <input id="rpDate" type="datetime-local"></label><span>Heure de ton appareil. La bougie qui contient ce moment sera la dernière affichée.</span></div>`);
+  <button id="rpEnd" title="Quitter le replay et revenir au direct">${svgI('x')}<span>Quitter</span></button></div><div id="rpPop" hidden><label>Départ le <input id="rpDate" type="datetime-local"></label><button id="rpGo" class="btn">Aller à cette date</button><span>Tape la date en entier, puis Entrée ou le bouton. Heure de ton appareil : la bougie qui contient ce moment sera la dernière affichée.</span></div>`);
 $('rpSpd').value=String(rp.spd);
 $('help').insertAdjacentHTML('beforeend','<span style="display:block;margin-top:6px">Replay : <kbd>→</kbd> avancer · <kbd>←</kbd> reculer · <kbd>Espace</kbd> lecture / pause</span>');
 const rpMsg=t=>{$('rpT').textContent=t},rpNote=t=>{rp.note=t;rpPaint()};
@@ -2652,7 +2661,7 @@ $('rpFwd').onclick=()=>{rpSetPlay(false);rpStep(1)};
 $('rpBack').onclick=()=>{rpSetPlay(false);rpStep(-1)};
 $('rpRe').onclick=()=>{if(rp.startT)rpGoto(Math.floor((rp.startT-TZ)/period)*period+TZ,true)}; // départ gardé tel quel : ramené à la dernière bougie fermée de l'unité actuelle
 $('rpSpd').onchange=()=>{rp.spd=+$('rpSpd').value;save('rpspd',rp.spd);if(rp.play)rpSetPlay(true)};
-$('rpDate').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')rpCal(false)});
+$('rpDate').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')rpCal(false);else if(e.key==='Enter'){e.preventDefault();rpDateGo()}});
 function rpCal(on){$('rpPop').hidden=!on;$('rpCal').setAttribute('aria-expanded',!!on);$('rpCal').classList.toggle('on',!!on);
   if(on){const b=bars[bars.length-1];if(b&&!$('rpDate').value){const d=realDate(b.time-200*period);$('rpDate').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`}
     try{$('rpDate').focus({preventScroll:true})}catch(e){}}}
@@ -2661,9 +2670,11 @@ document.addEventListener('pointerdown',e=>{if(!$('rpPop').hidden&&!e.target.clo
 /* barre de replay plus compacte quand le graphique principal est étroit (plusieurs graphiques, téléphone) */
 const rpSpdTxt=tiny=>{for(const o of $('rpSpd').options){const v=+o.value;o.textContent=tiny?'×'+String(v).replace('.',','):String(v).replace('.',',')+' bougie'+(v>1?'s':'')+'/s'}};
 new ResizeObserver(()=>{const w=wrap.clientWidth,t=w<520;$('rpBar').classList.toggle('nar',w<760);if(t!==$('rpBar').classList.contains('tiny')){$('rpBar').classList.toggle('tiny',t);rpSpdTxt(t);if(rp.on)rpPaint()}}).observe(wrap);
-$('rpDate').onchange=()=>{const v=$('rpDate').value;if(!v)return;const ms=new Date(v).getTime();if(!isFinite(ms))return;
+/* la date n'est appliquée qu'avec Entrée ou le bouton : le navigateur signale un changement à chaque chiffre tapé (le « 1 » de « 11 » donnait janvier) */
+$('rpGo').onclick=()=>rpDateGo();
+function rpDateGo(){const v=$('rpDate').value;if(!v){rpMsg('Date incomplète');return}const ms=new Date(v).getTime();if(!isFinite(ms))return;
   const t=Math.floor(ms/1000)+TZ;if(t>tNow()-period){rpMsg('Choisis une date passée');return}
-  rpPickMode(false);rpCal(false);rp.startT=Math.floor((t-TZ)/period)*period+TZ+period;rpGoto(rp.startT,false)};
+  rpPickMode(false);rpCal(false);rp.startT=Math.floor((t-TZ)/period)*period+TZ+period;rpGoto(rp.startT,false)}
 document.addEventListener('keydown',e=>{if(!rp.on||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='ArrowRight'){e.preventDefault();rpSetPlay(false);rpStep(1)}
   else if(e.key==='ArrowLeft'){e.preventDefault();rpSetPlay(false);rpStep(-1)}
