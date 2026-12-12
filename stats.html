@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Analyse de trading · ObsiTX</title>
+<link rel="icon" href="icons/icon-192.png?v=2">
+<style>
+/* Direction artistique de cette page : un rapport d'analyste imprimé (papier ivoire, encre, serif éditorial, filets fins),
+   volontairement à l'opposé du site vitrine (obsidienne, verre, néon). */
+:root{--paper:#f3efe6;--paper2:#ebe5d8;--card:#fbf9f4;--ink:#17191d;--ink2:#4a4d55;--mute:#8a8578;--rule:#d6cfbf;--gain:#0f5b4a;--gain2:#3f8f78;--loss:#a8382a;--loss2:#d0705f;--ochre:#b9821c;--blue:#2c4f7c;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Charter,"Bitstream Charter",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;z-index:0;
+  background:radial-gradient(1200px 600px at 85% -10%,rgba(185,130,28,.10),transparent 60%),radial-gradient(900px 500px at -10% 30%,rgba(15,91,74,.07),transparent 60%)}
+main,nav,footer{position:relative;z-index:1}
+a{color:inherit}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+nav{position:sticky;top:0;z-index:5;background:rgba(243,239,230,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+.nav{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:22px;padding:12px 28px}
+.brand{font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:.01em;white-space:nowrap}.brand i{font-style:italic;color:var(--ochre);font-weight:400}
+.links{display:flex;gap:18px;font-size:13.5px;overflow-x:auto;scrollbar-width:none}.links::-webkit-scrollbar{display:none}
+.links a{text-decoration:none;color:var(--ink2);white-space:nowrap;padding:4px 0;border-bottom:1.5px solid transparent;transition:color .2s,border-color .2s}.links a:hover,.links a.on{color:var(--ink);border-color:var(--ochre)}
+.nav select{min-width:0;max-width:58vw;text-overflow:ellipsis;margin-left:auto;font:inherit;font-size:13px;background:var(--card);border:1px solid var(--rule);border-radius:999px;padding:6px 12px;color:var(--ink)}
+main{max-width:1180px;margin:0 auto;padding:0 28px 80px}
+section{padding:72px 0 8px;scroll-margin-top:60px}
+.kicker{font:600 11.5px/1 var(--sans);text-transform:uppercase;letter-spacing:.18em;color:var(--ochre);display:flex;align-items:center;gap:12px}.kicker::after{content:"";flex:1;height:1px;background:var(--rule)}
+h1,h2,h3{font-family:var(--serif);font-weight:500;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(28px,3.4vw,40px);line-height:1.12;margin:14px 0 10px}
+h2 em,h1 em{font-style:italic;color:var(--gain)}h2 em.l,h1 em.l{color:var(--loss)}
+.lead{color:var(--ink2);max-width:720px;margin:0 0 26px;font-size:17px}
+/* en-tête */
+.hero{padding:70px 0 20px;display:grid;grid-template-columns:1.35fr 1fr;gap:48px;align-items:end}
+.hero h1{font-size:clamp(40px,6vw,74px);line-height:1.02}
+.hero .meta{margin-top:18px;color:var(--ink2);font-size:15px}
+.verdict{border-left:3px solid var(--ochre);padding:6px 0 6px 18px;font-family:var(--serif);font-size:21px;line-height:1.4;color:var(--ink)}
+.seal{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin-top:22px;padding:16px 18px;border:1px solid var(--rule);background:var(--card);border-radius:14px}
+.seal .ring{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;border:1.5px solid currentColor;font:600 22px/1 var(--serif)}
+.seal.ok{color:var(--gain)}.seal.warn{color:var(--ochre)}.seal.bad{color:var(--loss)}
+.seal b{display:block;color:var(--ink);font-family:var(--serif);font-size:18px;font-weight:500}.seal small{color:var(--ink2);font-size:13.5px}
+/* chiffres clés */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);margin-top:44px}
+.kpi{padding:22px 18px 20px;border-right:1px solid var(--rule)}.kpi:nth-child(4n){border-right:0}.kpi:nth-child(n+5){border-top:1px solid var(--rule)}
+.kpi small{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--mute)}
+.kpi b{display:block;font:400 clamp(28px,3.2vw,40px)/1.15 var(--serif);margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--ink2)}
+.g{color:var(--gain)}.l{color:var(--loss)}.o{color:var(--ochre)}
+/* graphiques */
+.card{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:22px 22px 16px;box-shadow:0 1px 0 rgba(23,25,29,.03),0 18px 40px -28px rgba(23,25,29,.25)}
+.chart{position:relative}.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);font-size:12.5px;padding:7px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-115%);opacity:0;transition:opacity .15s}
+.tip b{font-family:var(--mono);font-weight:500}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:13px;color:var(--ink2);margin-top:10px}.legend i{display:inline-block;width:18px;height:2px;vertical-align:middle;margin-right:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.axis text{font:11px var(--mono);fill:var(--mute)}.axis line{stroke:var(--rule)}
+.draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len)}.in .draw{transition:stroke-dashoffset 1.8s cubic-bezier(.65,0,.35,1);stroke-dashoffset:0}
+.fade{opacity:0}.in .fade{opacity:1;transition:opacity 1s .9s}
+/* variables */
+.vtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:22px}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:999px;padding:3px}.seg button{font:inherit;font-size:13.5px;border:0;background:none;color:var(--ink);padding:7px 16px;border-radius:999px;cursor:pointer;transition:background .25s,color .25s}.seg button.on{background:var(--ink);color:var(--paper)}
+.vtools small{color:var(--mute);margin-left:6px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px}
+.var{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:18px 18px 12px}
+.var h3{font-size:19px;display:flex;align-items:baseline;gap:8px}.var h3 small{font-family:var(--sans);font-size:12px;color:var(--mute);margin-left:auto}
+.var p{margin:4px 0 12px;font-size:13px;color:var(--ink2);min-height:20px}
+.row{display:grid;grid-template-columns:118px 1fr 70px;gap:10px;align-items:center;font-size:13px;padding:4px 0}
+.row .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink2)}.row .lab small{color:var(--mute)}
+.row .bar{position:relative;height:16px}.row .bar::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--rule)}
+.row .bar i{position:absolute;top:2px;height:12px;border-radius:2px;width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.row .val{text-align:right;font-family:var(--mono);font-size:12.5px}
+.row.best .lab{color:var(--gain);font-weight:600}.row.worst .lab{color:var(--loss);font-weight:600}.row.few{opacity:.45}
+/* carte de chaleur */
+.heat{display:grid;grid-template-columns:44px repeat(24,1fr);gap:3px;font:11px var(--mono);color:var(--mute)}
+.heat div{aspect-ratio:1;border-radius:3px;background:var(--paper2);position:relative}.heat .h{aspect-ratio:auto;background:none;text-align:center}.heat .d{aspect-ratio:auto;background:none;display:flex;align-items:center}
+.heat div[data-t]:hover{outline:1.5px solid var(--ink);z-index:1}
+/* conseils */
+.advice{counter-reset:a;display:grid;gap:0;border-top:1px solid var(--ink)}
+.adv{display:grid;grid-template-columns:70px 1fr auto;gap:22px;padding:26px 0;border-bottom:1px solid var(--rule);align-items:start}
+.adv::before{counter-increment:a;content:counter(a,decimal-leading-zero);font:400 38px/1 var(--serif);color:var(--rule)}
+.adv h3{font-size:22px;margin-bottom:6px}.adv p{margin:0;color:var(--ink2);max-width:760px}
+.adv .tag{font:600 11px/1 var(--sans);text-transform:uppercase;letter-spacing:.12em;padding:6px 10px;border-radius:999px;white-space:nowrap}
+.tag.p1{background:#f3d9d3;color:var(--loss)}.tag.p2{background:#f1e4c6;color:#8a5f0e}.tag.p3{background:#d5e6df;color:var(--gain)}
+.strength{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:34px}
+.strength div{border:1px solid var(--rule);border-radius:14px;padding:16px 18px;background:var(--card)}.strength b{display:block;font-family:var(--serif);font-weight:500;font-size:18px}.strength small{color:var(--ink2)}
+.strength .s{border-top:3px solid var(--gain)}.strength .w{border-top:3px solid var(--loss)}
+/* divers */
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.8,.2,1)}.reveal.in{opacity:1;transform:none}
+.lock{min-height:80vh;display:grid;place-items:center;text-align:center}.lock div{max-width:560px}.lock h1{font-size:44px;margin-bottom:14px}.lock p{color:var(--ink2)}
+.btn{display:inline-block;margin-top:14px;padding:11px 22px;border-radius:999px;background:var(--ink);color:var(--paper);text-decoration:none;font-size:14px}
+footer{max-width:1180px;margin:0 auto;padding:30px 28px 50px;color:var(--mute);font-size:13px;border-top:1px solid var(--rule)}
+.minis{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--rule);margin-top:18px}.minis div{padding:14px 12px 4px;border-right:1px solid var(--rule)}.minis div:last-child{border:0}.minis small{display:block;color:var(--mute);font-size:12px}.minis b{font:400 24px/1.2 var(--serif)}
+@media (max-width:860px){.hero{grid-template-columns:1fr;gap:26px;padding-top:40px}.kpis{grid-template-columns:repeat(2,1fr)}.kpi:nth-child(2n){border-right:0}.kpi:nth-child(n+3){border-top:1px solid var(--rule)}.two{grid-template-columns:1fr}
+  .nav{padding:10px 16px;gap:14px}main{padding:0 16px 60px}.vgrid{grid-template-columns:1fr}.adv{grid-template-columns:44px 1fr;gap:12px}.adv::before{font-size:28px}.adv .tag{grid-column:2;justify-self:start}
+  .heat{grid-template-columns:30px repeat(24,1fr);gap:2px;font-size:9px}.row{grid-template-columns:100px 1fr 62px}section{padding-top:52px}.links{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.reveal{opacity:1;transform:none}.draw{stroke-dasharray:none;stroke-dashoffset:0}.fade{opacity:1}}
+</style>
+</head>
+<body>
+<nav><div class="nav"><span class="brand">ObsiTX <i>· analyse</i></span>
+  <div class="links"><a href="#synthese">Synthèse</a><a href="#courbe">Courbe</a><a href="#resultats">Résultats</a><a href="#variables">Variables</a><a href="#horaires">Horaires</a><a href="#gestion">Gestion</a><a href="#conseils">Conseils</a></div>
+  <select id="pick" aria-label="Choisir une analyse"></select></div></nav>
+<main id="app"></main>
+<footer id="foot"></footer>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=k=>{try{return JSON.parse(localStorage.getItem('smc_'+k))}catch(e){return null}};
+const nf=(v,d=0)=>(+v).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=(v,d)=>{if(v==null||!isFinite(v))return'–';const a=Math.abs(v);d=d??(a>=1000?0:2);return(v<0?'−':'')+nf(a,d)+' $'},sUsd=v=>v==null||!isFinite(v)?'–':(v>0?'+':'')+usd(v);
+const pct=(v,d=0)=>v==null||!isFinite(v)?'–':nf(v*100,d)+' %',sR=v=>v==null||!isFinite(v)?'–':(v>0?'+':'')+nf(v,2)+' R';
+const cl=v=>v>0?'g':v<0?'l':'';
+const Q=new URLSearchParams(location.search),WK=Q.get('w')==='replay'?'replay':'live',WN=WK==='replay'?'Replay':'Direct';
+const st=load('paper')||{},W=Object.assign({an:[],resets:[],s:0},st[WK]||{}),H=(load('ph_'+WK)||[]).filter(h=>h&&isFinite(h.net)&&isFinite(h.tx)).sort((a,b)=>a.tx-b.tx);
+const an=(W.an||[]).filter(a=>a&&a.n>=50).sort((a,b)=>a.n-b.n);
+let N=+Q.get('n');const A=an.find(a=>a.n===N)||(Q.get('n')?null:an[an.length-1]);
+const pick=$('#pick');pick.innerHTML=an.length?an.slice().reverse().map(a=>`<option value="${a.n}"${A&&a.n===A.n?' selected':''}>${WN} · ${a.n} trades · ${new Date(a.at).toLocaleDateString('fr-FR')}</option>`).join(''):'<option>Aucune analyse</option>';
+pick.onchange=()=>{location.search=`?w=${WK}&n=${pick.value}`};
+if(!A){$('#app').innerHTML=`<div class="lock"><div><div class="kicker">ObsiTX · paper trading ${WN.toLowerCase()}</div><h1>Analyse <em>pas encore débloquée</em></h1>
+  <p>L'analyse détaillée se lance depuis le carnet du paper trading, à partir de 50 trades clôturés, puis tous les 25 trades (75, 100, 125…). Ce portefeuille compte ${H.length} trade${H.length>1?'s':''} clôturé${H.length>1?'s':''}.</p><a class="btn" href="./">Retour au graphique</a></div></div>`;$('nav .links').style.display='none';return}
+N=A.n;const NEXT=50+25*(Math.floor((N-50)/25)+1),T=H.slice(0,N);if(!T.length)return;
+/* ---------- variables dérivées de chaque trade ---------- */
+const base=i=>i.startsWith('mexc:')?i.slice(5).split('_')[0]:i.split('-')[0],exch=i=>i.startsWith('mexc:')?'MEXC':'OKX';
+const DAYS=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],DS=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+const sess=t=>{const h=new Date(t*1000).getUTCHours();return h<7?'Asie':h<12?'Londres':h<16?'Londres + New York':h<21?'New York':'Fin de séance US'};
+for(let i=0;i<T.length;i++){const h=T[i],d=new Date(h.t*1000),dur=h.tx-h.t,prev=T.slice(0,i).filter(p=>p.tx<=h.t).pop();
+  const rk=h.risk&&h.eq0?h.risk/h.eq0:null,recent=T.filter(p=>p!==h&&p.t<h.t&&p.t>=h.t-3600).length;
+  h.v={dir:h.side>0?'Long':'Short',pair:base(h.inst)+(exch(h.inst)==='MEXC'?' · MEXC':''),tf:h.tf||'?',sess:sess(h.t),hour:Math.floor(d.getHours()/4)*4,day:d.getDay(),
+    dur:dur<900?'< 15 min':dur<3600?'15 – 60 min':dur<14400?'1 – 4 h':dur<86400?'4 – 24 h':'> 1 jour',
+    lev:h.lev<=2?'×1 – 2':h.lev<=5?'×3 – 5':h.lev<=10?'×6 – 10':h.lev<=20?'×11 – 20':'> ×20',
+    risk:rk===null?'Sans stop':rk<.005?'< 0,5 %':rk<.01?'0,5 – 1 %':rk<.02?'1 – 2 %':rk<.05?'2 – 5 %':'> 5 %',
+    rr:h.rr==null?'Non défini':h.rr<1?'< 1':h.rr<2?'1 – 2':h.rr<3?'2 – 3':'≥ 3',
+    zone:!h.ctx?'Inconnue':{ob:'Dans un OB',fvg:'Dans un FVG',both:'OB + FVG',none:'Hors zone'}[h.ctx.z]||'Inconnue',
+    zdir:!h.ctx||!h.ctx.zd?'Pas de zone':h.ctx.zd==='avec'?'Dans le sens de la zone':'Contre la zone',
+    trend:!h.ctx?'Inconnue':h.ctx.tr==='avec'?'Avec la tendance':'Contre la tendance',
+    ot:h.ot==='l'?'Ordre limite':'Au marché',sl:h.sl?'Avec stop':'Sans stop',
+    after:!prev?'Premier trade':prev.net>0?'Après un gain':prev.net<0?'Après une perte':'Après un trade nul',
+    pace:recent===0?'Aucun dans l\'heure':recent<=2?'1 – 2 dans l\'heure':'3 ou plus dans l\'heure',
+    why:{tp:'Objectif touché',sl:'Stop touché',man:'Fermé à la main',liq:'Liquidation'}[h.why]||'?',
+    tags:(h.tags||[]).length?h.tags:['Sans étiquette']}}
+/* ---------- statistiques globales ---------- */
+const sum=a=>a.reduce((s,v)=>s+v,0),avg=a=>a.length?sum(a)/a.length:null;
+const wins=T.filter(h=>h.net>0),loss=T.filter(h=>h.net<0),net=sum(T.map(h=>h.net)),gp=sum(wins.map(h=>h.net)),gl=-sum(loss.map(h=>h.net));
+const wr=wins.length/T.length,pf=gl>0?gp/gl:gp>0?Infinity:null,exp=net/T.length,aw=avg(wins.map(h=>h.net)),al=avg(loss.map(h=>h.net)),payoff=aw&&al?aw/-al:null;
+const Rs=T.filter(h=>h.R!=null).map(h=>h.R),expR=avg(Rs),fees=sum(T.map(h=>h.fees||0)),gross=sum(T.map(h=>h.gross||0));
+let c=0,pk=0,dd=0,ddPk=0;const curve=[0],under=[0];for(const h of T){c+=h.net;if(c>pk)pk=c;if(pk-c>dd){dd=pk-c;ddPk=5000+pk}curve.push(c);under.push(c-pk)}
+let sw=0,sl=0,cw=0,cl2=0;for(const h of T){if(h.net>0){cw++;cl2=0}else if(h.net<0){cl2++;cw=0}sw=Math.max(sw,cw);sl=Math.max(sl,cl2)}
+const rets=T.map(h=>h.eq0?h.net/h.eq0:h.net/5000),mr=avg(rets),sd=Math.sqrt(avg(rets.map(r=>(r-mr)**2))||0),sharpe=sd?mr/sd*Math.sqrt(T.length):null;
+const holdW=avg(wins.map(h=>h.tx-h.t)),holdL=avg(loss.map(h=>h.tx-h.t)),fmtDur=s=>s==null?'–':s<3600?nf(s/60,0)+' min':s<86400?nf(s/3600,1)+' h':nf(s/86400,1)+' j';
+const m0=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime(),rsM=(W.resets||[]).filter(t=>t>=m0).length,rsAll=(W.resets||[]).length,sessions=new Set(T.map(h=>h.s)).size;
+const liqN=T.filter(h=>h.why==='liq').length,noSl=T.filter(h=>!h.sl).length,maxDDpct=ddPk?dd/ddPk:dd/5000;
+const first=new Date(T[0].t*1000),last=new Date(T[T.length-1].tx*1000),dfmt=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
+/* ---------- regroupement par variable ---------- */
+const VARS=[
+ ['dir','Sens du trade','Long ou short.'],['pair','Paire','Actif tradé.'],['tf','Unité de temps','Unité affichée au moment de l\'entrée.'],
+ ['sess','Session de marché','Heure UTC d\'entrée : Asie, Londres, chevauchement, New York.'],['hour','Heure d\'entrée','Tranches de 4 heures, heure de ton appareil.'],['day','Jour de la semaine','Jour d\'entrée.'],
+ ['dur','Durée du trade','De l\'entrée à la sortie.'],['lev','Levier','Levier choisi.'],['risk','Risque par trade','Perte au stop, en % de l\'équité à l\'entrée.'],
+ ['rr','R:R prévu','Distance de l\'objectif ÷ distance du stop.'],['zone','Zone SMC à l\'entrée','Prix dans un OB ou un FVG actif au moment de l\'entrée.'],['zdir','Sens par rapport à la zone','Long sur une zone haussière, short sur une baissière… ou l\'inverse.'],
+ ['trend','Tendance','Prix au-dessus ou au-dessous de la moyenne des 50 dernières bougies, dans le sens du trade ou non.'],['ot','Type d\'ordre','Au marché ou limite.'],['sl','Stop-loss','Trade protégé par un stop ou non.'],
+ ['after','Après le trade précédent','Ton état après un gain ou une perte.'],['pace','Rythme','Nombre de trades ouverts dans l\'heure précédente.'],['why','Sortie','Comment le trade s\'est terminé.'],['tags','Étiquette de setup','Étiquettes ajoutées dans le carnet (un trade peut en avoir plusieurs).']];
+const ORD={hour:k=>+k,day:k=>(+k+6)%7};
+function groups(key){const m=new Map();for(const h of T){for(const k of[].concat(h.v[key])){if(!m.has(k))m.set(k,[]);m.get(k).push(h)}}
+  const out=[...m].map(([k,a])=>{const w=a.filter(h=>h.net>0).length,R=a.filter(h=>h.R!=null).map(h=>h.R),g=sum(a.filter(h=>h.net>0).map(h=>h.net)),l=-sum(a.filter(h=>h.net<0).map(h=>h.net));
+    return{k,lab:key==='hour'?`${String(k).padStart(2,'0')} h – ${String(+k+4).padStart(2,'0')} h`:key==='day'?DAYS[k]:k,n:a.length,wr:w/a.length,net:sum(a.map(h=>h.net)),avg:sum(a.map(h=>h.net))/a.length,expR:R.length?avg(R):null,pf:l>0?g/l:g>0?Infinity:null}});
+  if(ORD[key])out.sort((a,b)=>ORD[key](a.k)-ORD[key](b.k));else out.sort((a,b)=>b.n-a.n);return out}
+const MINN=Math.max(5,Math.round(T.length*.06));
+const G={};for(const[k]of VARS)G[k]=groups(k);
+/* ---------- conseils ---------- */
+const adv=[],str=[],wea=[];
+const add=(p,t,x)=>adv.push({p,t,x});
+for(const[k,name]of VARS){if(k==='why')continue; // la sortie (objectif / stop) explique le résultat sans rien apprendre
+  const g=G[k].filter(b=>b.n>=MINN);if(g.length<2)continue;
+  for(const b of g){const imp=(b.avg-exp)*b.n;if(b.avg>0&&b.avg>exp&&b.wr>=wr)str.push({imp,name,b});if(b.avg<0&&b.avg<exp)wea.push({imp,name,b})}}
+str.sort((a,b)=>b.imp-a.imp);wea.sort((a,b)=>a.imp-b.imp);
+const gv=(k,lab)=>G[k].find(b=>b.k===lab);
+if(exp<0)add(1,'Ton espérance est négative pour l\'instant',`En moyenne, un trade te coûte ${usd(-exp)}. Avant d'augmenter la taille ou la fréquence, garde seulement les situations où tes chiffres sont positifs (voir tes forces plus haut) et coupe le reste.`);
+if(liqN)add(1,`${liqN} liquidation${liqN>1?'s':''} : le levier décide à ta place`,`Une liquidation veut dire que la position n'avait pas de stop, ou un stop plus loin que le prix de liquidation. Place toujours ton stop avant la liquidation et baisse le levier : le panneau te prévient quand ce n'est pas le cas.`);
+const ns=gv('sl','Sans stop');if(ns&&ns.n>=Math.max(3,T.length*.15))add(ns.avg<exp?1:2,`${ns.n} trades sans stop (${pct(ns.n/T.length)})`,`Sans stop, une seule mauvaise position peut effacer des semaines de gains. Résultat moyen de ces trades : ${sUsd(ns.avg)} contre ${sUsd(exp)} au global. Décide ton invalidation avant d'entrer.`);
+if(holdW&&holdL&&holdL>holdW*1.5&&loss.length>=5)add(1,'Tu laisses courir tes pertes',`Tes trades perdants durent en moyenne ${fmtDur(holdL)}, contre ${fmtDur(holdW)} pour les gagnants. C'est souvent l'espoir qu'un trade revienne. Respecte le stop prévu, et ne l'éloigne jamais.`);
+const aL=gv('after','Après une perte'),aW=gv('after','Après un gain');if(aL&&aW&&aL.n>=6&&aL.wr<aW.wr-.1)add(1,'Tes trades après une perte sont moins bons',`Réussite après une perte : ${pct(aL.wr)}, après un gain : ${pct(aW.wr)}. Signe possible de « revenge trading ». Après une perte, impose-toi une pause ou attends un setup parfaitement conforme à tes règles.`);
+const p3=gv('pace','3 ou plus dans l\'heure');if(p3&&p3.n>=MINN&&p3.avg<exp)add(2,'Trop de trades d\'affilée',`Quand tu ouvres 3 trades ou plus dans l'heure, ton résultat moyen tombe à ${sUsd(p3.avg)} (${p3.n} trades). Fixe-toi un nombre maximum de trades par session.`);
+if(payoff!=null&&payoff<1&&wr<.55)add(2,'Tes gains moyens sont plus petits que tes pertes',`Gain moyen ${usd(aw)}, perte moyenne ${usd(-al)} (rapport ${nf(payoff,2)}) avec ${pct(wr)} de réussite : il faut soit des objectifs plus ambitieux (R:R ≥ 2), soit des stops mieux placés, juste derrière la zone.`);
+const caught=wins.filter(h=>h.mfe>0).map(h=>Math.abs(h.x-h.e)/h.mfe),eff=avg(caught);if(eff!=null&&eff<.5&&wins.length>=8)add(2,'Tu sors trop tôt de tes bons trades',`Sur tes trades gagnants, tu n'as gardé en moyenne que ${pct(eff)} du mouvement maximal en ta faveur. Essaie une sortie en deux temps (moitié à l'objectif, reste avec un stop suivi).`);
+const turned=loss.filter(h=>h.sl&&h.mfe>=Math.abs(h.e-h.sl)),tp=loss.length?turned.length/loss.length:0;if(loss.length>=6&&tp>=.3)add(2,'Des trades gagnants qui finissent perdants',`${turned.length} trades perdants (${pct(tp)}) étaient à +1 R ou plus avant de revenir au stop. Remonter le stop à ton prix d'entrée une fois +1 R atteint aurait évité ces pertes.`);
+const ar=avg(T.filter(h=>h.risk&&h.eq0).map(h=>h.risk/h.eq0));if(ar!=null&&ar>.02)add(ar>.05?1:2,'Ton risque par trade est élevé',`Tu risques en moyenne ${pct(ar,1)} de ton capital par trade. Entre 0,5 et 1 % permet d'encaisser une série de pertes sans casser le compte (ta pire série : ${sl} pertes).`);
+const hl=gv('lev','> ×20');if(hl&&hl.n>=MINN&&hl.avg<exp)add(2,'Le levier au-delà de ×20 te dessert',`${hl.n} trades à plus de ×20, résultat moyen ${sUsd(hl.avg)}. Le levier ne change pas ton edge, seulement la distance à la liquidation : règle la taille par le risque, pas par le levier.`);
+if(gross>0&&fees>gross*.25)add(2,'Les frais mangent une grosse part de tes gains',`${usd(fees)} de frais pour ${usd(gross)} de gains bruts. Moins de trades, ou des ordres limites (0,02 % au lieu de 0,05 %), changent vite le résultat.`);
+if(rsM>=2)add(1,`${rsM} réinitialisations ce mois-ci`,`Relancer le portefeuille après chaque grosse perte efface la leçon. Les statistiques de cette page tiennent compte de tous les trades, réinitialisations comprises : traite ce compte comme du vrai argent.`);
+if(maxDDpct>.2)add(2,'Baisse maximale importante',`Ton compte a perdu jusqu'à ${pct(maxDDpct)} depuis un sommet. Au-delà de 20 %, il faut +25 % pour revenir : réduis la taille pendant les séries de pertes.`);
+const zin=T.filter(h=>h.ctx&&h.ctx.z!=='none'),zout=T.filter(h=>h.ctx&&h.ctx.z==='none');if(zin.length>=MINN&&zout.length>=MINN){const a=avg(zin.map(h=>h.net)),b=avg(zout.map(h=>h.net));
+  if(a>b&&a>0)add(3,'Tes entrées dans un OB ou un FVG sont les meilleures',`Résultat moyen dans une zone : ${sUsd(a)} (${zin.length} trades), hors zone : ${sUsd(b)} (${zout.length} trades). Attends que le prix revienne dans tes zones avant d'entrer.`);
+  else if(b>a)add(3,'Tes zones OB/FVG ne t\'apportent pas encore d\'avantage',`Résultat moyen dans une zone : ${sUsd(a)}, hors zone : ${sUsd(b)}. Vérifie la qualité des zones choisies (note de l'OB, FVG strictes, zones de l'unité supérieure).`)}
+if(str[0])add(3,'Fais plus de ce qui marche',`Ton meilleur contexte : ${str[0].name.toLowerCase()} « ${str[0].b.lab} », ${sUsd(str[0].b.avg)} par trade sur ${str[0].b.n} trades (${pct(str[0].b.wr)} de réussite). C'est ton terrain : sois plus sélectif ailleurs.`);
+if(wea[0])add(2,'Et moins de ce qui ne marche pas',`Ton pire contexte : ${wea[0].name.toLowerCase()} « ${wea[0].b.lab} », ${sUsd(wea[0].b.avg)} par trade sur ${wea[0].b.n} trades. Évite-le ou réduis fortement la taille dans ce cas.`);
+if(!adv.length)add(3,'Rien d\'alarmant',`Aucun défaut marqué sur ces ${T.length} trades. Continue de tenir le carnet (étiquettes et notes) : l'analyse suivante, à ${NEXT} trades, sera plus précise.`);
+adv.sort((a,b)=>a.p-b.p);
+/* ---------- verdict ---------- */
+const verdict=exp>0&&pf>=1.5&&maxDDpct<.15?'Stratégie rentable et maîtrisée : l\'enjeu est maintenant la régularité.':exp>0&&pf>=1.1?'Résultat positif, mais l\'avantage reste mince : chaque erreur de discipline compte.':exp>0?'Légèrement positif : l\'avantage n\'est pas encore démontré.':pf!=null&&pf>=.8?'Proche de l\'équilibre : quelques ajustements peuvent faire basculer le résultat.':'Résultat négatif : la priorité est de réduire les pertes avant de chercher plus de gains.';
+const seal=rsAll===0?['ok','✓','Aucune réinitialisation','Ces résultats viennent d\'un seul portefeuille, sans relance.']:rsM>=3?['bad',rsM,`${rsM} réinitialisations ce mois-ci`,`${rsAll} en tout · ${sessions} portefeuille${sessions>1?'s':''} différent${sessions>1?'s':''} dans ces ${T.length} trades.`]:['warn',rsAll,`${rsAll} réinitialisation${rsAll>1?'s':''} en tout`,`Dont ${rsM} ce mois-ci. Les chiffres comptent tous les trades, avant et après chaque relance.`];
+/* ---------- page ---------- */
+const k=(t,v,s,c)=>`<div class="kpi"><small>${t}</small><b class="${c||''}" data-n>${v}</b><span>${s||''}</span></div>`;
+$('#app').innerHTML=`
+<header class="hero" id="synthese"><div class="reveal"><div class="kicker">Paper trading ${WN.toLowerCase()} · analyse n°${an.indexOf(A)+1}</div>
+  <h1>Ton profil<br>de <em>trader</em>.</h1><div class="meta">${T.length} trades clôturés, du ${dfmt(first)} au ${dfmt(last)} · analyse lancée le ${new Date(A.at).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</div></div>
+  <div class="reveal"><div class="verdict">${verdict}</div><div class="seal ${seal[0]}"><div class="ring">${seal[1]}</div><div><b>${seal[2]}</b><small>${seal[3]}</small></div></div></div></header>
+<div class="kpis reveal">${k('P&L net',sUsd(net),`${pct(net/5000,1)} du capital de départ`,cl(net))}${k('Réussite',pct(wr),`${wins.length} gagnants · ${loss.length} perdants`)}${k('Facteur de profit',pf==null?'–':pf===Infinity?'∞':nf(pf,2),'gains bruts ÷ pertes brutes',pf>=1?'g':'l')}${k('Espérance',sUsd(exp),expR!=null?'soit '+sR(expR)+' par trade':'par trade',cl(exp))}
+  ${k('Baisse maximale',dd?'−'+usd(dd):'–',pct(maxDDpct,1)+' depuis un sommet','l')}${k('Gain / perte moyens',payoff==null?'–':nf(payoff,2),`${usd(aw)} contre ${usd(al==null?null:-al)}`)}${k('Séries',`${sw} / ${sl}`,'plus longues séries gagnante / perdante')}${k('Frais payés',usd(fees),gross>0?pct(fees/gross)+' des gains bruts':'')}</div>
+<section id="courbe"><div class="kicker">01 · Courbe de P&amp;L</div><h2>Le chemin, pas seulement <em>l'arrivée</em>.</h2><p class="lead">Le P&amp;L cumulé trade après trade, et en dessous la distance au dernier sommet : plus la zone rouge est profonde et longue, plus la période a été dure à traverser.${rsAll?' Les traits verticaux marquent les réinitialisations.':''}</p>
+  <div class="card reveal"><div class="chart" id="eq"></div><div class="legend"><span><i style="background:var(--gain)"></i>P&amp;L cumulé</span><span><i style="background:var(--loss2)"></i>Baisse depuis le sommet</span>${rsAll?'<span><i style="background:var(--ochre)"></i>Réinitialisation</span>':''}<span>Ratio de Sharpe (par trade) : <b class="num">${sharpe==null?'–':nf(sharpe,2)}</b></span></div></div></section>
+<section id="resultats"><div class="kicker">02 · Répartition des résultats</div><h2>À quoi ressemble <em>un trade type</em>.</h2><p class="lead">Chaque barre compte les trades d'une tranche de résultat${Rs.length>=T.length*.6?', exprimée en R (multiples du risque pris)':' en dollars'}. Un bon système a une queue droite plus longue que la gauche.</p>
+  <div class="two"><div class="card reveal"><div class="chart" id="dist"></div></div><div class="card reveal"><div class="chart" id="anat"></div>
+  <div class="minis"><div><small>Durée moyenne gagnants</small><b>${fmtDur(holdW)}</b></div><div><small>Durée moyenne perdants</small><b>${fmtDur(holdL)}</b></div><div><small>Meilleur / pire</small><b class="num" style="font-size:17px">${sUsd(Math.max(...T.map(h=>h.net)))}<br>${sUsd(Math.min(...T.map(h=>h.net)))}</b></div></div></div></div></section>
+<section id="variables"><div class="kicker">03 · ${VARS.length} variables</div><h2>Où tu gagnes, <em class="l">où tu perds</em>.</h2><p class="lead">Tes trades regroupés selon ${VARS.length} variables. En vert le meilleur groupe, en rouge le pire, parmi ceux qui ont au moins ${MINN} trades (les groupes plus petits sont pâles : trop peu de données pour conclure).</p>
+  <div class="vtools"><div class="seg" id="metric"><button data-m="avg" class="on">Résultat moyen</button><button data-m="wr">Réussite</button><button data-m="net">P&amp;L total</button><button data-m="expR">Espérance en R</button></div><small id="mhelp"></small></div>
+  <div class="vgrid" id="vars"></div></section>
+<section id="horaires"><div class="kicker">04 · Horaires</div><h2>Ton <em>heure</em> de vérité.</h2><p class="lead">Résultat moyen par jour et par heure d'entrée (heure de ton appareil). Vert : moments où tu gagnes ; rouge : moments où tu perds ; case vide : aucun trade.</p>
+  <div class="card reveal"><div class="heat" id="heat"></div></div></section>
+<section id="gestion"><div class="kicker">05 · Gestion des trades</div><h2>Ce que le marché t'a <em>offert</em>.</h2><p class="lead">Pour chaque trade : le plus grand mouvement en ta faveur (horizontal) et contre toi (vertical) avant la sortie, en multiples du risque pris. Des points verts loin à droite signalent des gains laissés sur la table ; des points rouges en haut à droite, des trades gagnants qui ont tourné à la perte.</p>
+  <div class="card reveal"><div class="chart" id="mfe"></div></div></section>
+<section id="conseils"><div class="kicker">06 · Conseils</div><h2>Pour la prochaine <em>série</em>.</h2><p class="lead">Tirés de tes ${T.length} trades, du plus important au moins urgent. Ce sont des constats statistiques : plus l'échantillon grandit, plus ils sont fiables.</p>
+  <div class="strength reveal">${str.slice(0,3).map(s=>`<div class="s"><small>Force · ${esc(s.name)}</small><b>${esc(s.b.lab)}</b><small>${sUsd(s.b.avg)} par trade · ${s.b.n} trades · ${pct(s.b.wr)} de réussite</small></div>`).join('')}${wea.slice(0,3).map(s=>`<div class="w"><small>Faiblesse · ${esc(s.name)}</small><b>${esc(s.b.lab)}</b><small>${sUsd(s.b.avg)} par trade · ${s.b.n} trades · ${pct(s.b.wr)} de réussite</small></div>`).join('')}</div>
+  <div class="advice">${adv.map(a=>`<div class="adv reveal"><div><h3>${esc(a.t)}</h3><p>${esc(a.x)}</p></div><span class="tag p${a.p}">${a.p===1?'Priorité':a.p===2?'À travailler':'Bon point'}</span></div>`).join('')}</div></section>`;
+$('#foot').innerHTML=`Analyse calculée dans ton navigateur à partir des ${T.length} premiers trades clôturés du portefeuille paper trading ${WN.toLowerCase()} d'ObsiTX (frais compris). Prochaine analyse possible à ${NEXT} trades. Paper trading : aucun argent réel, résultats passés sans garantie pour l'avenir. <a href="./">Retour au graphique</a>`;
+/* ---------- graphiques SVG ---------- */
+const NS='http://www.w3.org/2000/svg';
+function svg(el,w,h){el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img"></svg><div class="tip"></div>`;return el.firstChild}
+const tipOn=(el,x,y,html)=>{const t=el.querySelector('.tip');t.innerHTML=html;t.style.left=x+'px';t.style.top=y+'px';t.style.opacity=1},tipOff=el=>{el.querySelector('.tip').style.opacity=0};
+function eqChart(){const el=$('#eq'),Wd=1000,Ht=420,top=20,mid=300,bot=410,L=56,R=12,s=svg(el,Wd,Ht);s.style.aspectRatio=Wd+'/'+Ht;
+  const n=curve.length,mn=Math.min(0,...curve),mx=Math.max(0,...curve),X=i=>L+i/(n-1)*(Wd-L-R),Y=v=>top+(mx-v)/((mx-mn)||1)*(mid-top-10),umn=Math.min(...under)||-1,UY=v=>mid+20+(v/umn)*(bot-mid-20);
+  let g='';const ticks=5;for(let i=0;i<=ticks;i++){const v=mn+(mx-mn)*i/ticks,y=Y(v);g+=`<g class="axis"><line x1="${L}" x2="${Wd-R}" y1="${y}" y2="${y}" stroke-dasharray="2 4"/><text x="${L-8}" y="${y+4}" text-anchor="end">${nf(v,0)}</text></g>`}
+  g+=`<line x1="${L}" x2="${Wd-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width=".8"/>`;
+  for(let i=1;i<T.length;i++)if(T[i].s!==T[i-1].s)g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${top}" y2="${bot}" stroke="var(--ochre)" stroke-dasharray="3 3" class="fade"/>`;
+  const pts=curve.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' L');
+  g+=`<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f5b4a" stop-opacity=".22"/><stop offset="1" stop-color="#0f5b4a" stop-opacity="0"/></linearGradient></defs>`;
+  g+=`<path d="M${pts} L${X(n-1)},${Y(mn)} L${X(0)},${Y(mn)}Z" fill="url(#ga)" class="fade"/>`;
+  g+=`<path d="M${pts}" fill="none" stroke="var(--gain)" stroke-width="2.2" stroke-linejoin="round" class="draw" pathLength="1000" style="--len:1000"/>`;
+  g+=`<path d="M${under.map((v,i)=>`${X(i).toFixed(1)},${UY(v).toFixed(1)}`).join(' L')} L${X(n-1)},${UY(0)} L${X(0)},${UY(0)}Z" fill="rgba(168,56,42,.18)" stroke="var(--loss2)" stroke-width="1.2" class="fade"/>`;
+  g+=`<text x="${L}" y="${mid+14}" class="axis" style="font:11px var(--mono);fill:var(--mute)">baisse max. −${nf(dd,0)} $</text><line x1="${L}" x2="${Wd-R}" y1="${mid+20}" y2="${mid+20}" stroke="var(--rule)"/>`;
+  g+=`<circle id="eqd" r="5" fill="var(--card)" stroke="var(--ink)" stroke-width="2" style="opacity:0"/><line id="eql" y1="${top}" y2="${bot}" stroke="var(--ink)" stroke-width=".6" style="opacity:0"/>`;
+  s.innerHTML=g;const dot=s.querySelector('#eqd'),ln=s.querySelector('#eql');
+  el.onpointermove=e=>{const r=s.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*Wd,i=Math.max(0,Math.min(n-1,Math.round((x-L)/(Wd-L-R)*(n-1))));
+    dot.setAttribute('cx',X(i));dot.setAttribute('cy',Y(curve[i]));dot.style.opacity=1;ln.setAttribute('x1',X(i));ln.setAttribute('x2',X(i));ln.style.opacity=.4;
+    const h=T[i-1];tipOn(el,X(i)/Wd*r.width,Y(curve[i])/Ht*r.height,i?`Trade ${i} · ${h.v.dir} ${esc(h.v.pair)}<br>${sUsd(h.net)} · cumul <b>${sUsd(curve[i])}</b>`:'Départ')};
+  el.onpointerleave=()=>{dot.style.opacity=0;ln.style.opacity=0;tipOff(el)}}
+function distChart(){const el=$('#dist'),useR=Rs.length>=T.length*.6,vals=useR?T.filter(h=>h.R!=null).map(h=>h.R):T.map(h=>h.net),Wd=520,Ht=300,L=10,B=30,s=svg(el,Wd,Ht);s.style.aspectRatio=Wd+'/'+Ht;
+  const lo=Math.min(...vals),hi=Math.max(...vals),step=useR?(hi-lo>8?1:.5):Math.max(1,Math.ceil((hi-lo)/14/5)*5),b0=Math.floor(lo/step)*step,nb=Math.max(1,Math.ceil((hi-b0)/step+1e-9)),cnt=Array(nb).fill(0);
+  for(const v of vals)cnt[Math.min(nb-1,Math.floor((v-b0)/step))]++;const mx=Math.max(...cnt),bw=(Wd-2*L)/nb;let g='';
+  cnt.forEach((c,i)=>{const x0=b0+i*step,h=c/mx*(Ht-B-20),x=L+i*bw,col=x0+step<=0?'var(--loss2)':x0>=0?'var(--gain2)':'var(--ochre)';
+    g+=`<rect x="${x+1.5}" y="${Ht-B}" width="${Math.max(1,bw-3)}" height="0" fill="${col}" rx="2" data-h="${h}"><title>${c} trade${c>1?'s':''} entre ${nf(x0,useR?1:0)} et ${nf(x0+step,useR?1:0)}${useR?' R':' $'}</title></rect>`});
+  const zx=L+(0-b0)/step*bw;g+=`<line x1="${zx}" x2="${zx}" y1="10" y2="${Ht-B}" stroke="var(--ink)" stroke-dasharray="3 3"/><g class="axis"><text x="${zx}" y="${Ht-10}" text-anchor="middle">0</text><text x="${L}" y="${Ht-10}">${nf(b0,useR?1:0)}${useR?' R':' $'}</text><text x="${Wd-L}" y="${Ht-10}" text-anchor="end">${nf(b0+nb*step,useR?1:0)}${useR?' R':' $'}</text></g>`;
+  s.innerHTML=g;s.dataset.grow='1'}
+function anatChart(){const el=$('#anat'),Wd=520,Ht=210,s=svg(el,Wd,Ht);s.style.aspectRatio=Wd+'/'+Ht;const m=Math.max(aw||0,-(al||0))||1,cx=Wd/2;
+  const bar=(y,v,c,lab)=>`<text x="${cx}" y="${y-10}" text-anchor="middle" style="font:12px var(--sans);fill:var(--ink2)">${lab}</text><rect x="${v>=0?cx:cx-Math.abs(v)/m*(cx-20)}" y="${y}" width="${Math.abs(v)/m*(cx-20)}" height="26" fill="${c}" rx="3" class="grow" style="transform-origin:${cx}px ${y}px"/><text x="${v>=0?cx+Math.abs(v)/m*(cx-20)+(v/m>.8?-8:8):cx-Math.abs(v)/m*(cx-20)-8}" y="${y+18}" text-anchor="${v>=0?(v/m>.8?'end':'start'):'end'}" style="font:13px var(--mono);fill:${v/m>.8?'#fff':'var(--ink)'}">${sUsd(v)}</text>`;
+  s.innerHTML=`<line x1="${cx}" x2="${cx}" y1="18" y2="${Ht-6}" stroke="var(--ink)" stroke-width=".8"/>`+bar(40,aw||0,'var(--gain)','Gain moyen')+bar(110,al||0,'var(--loss)','Perte moyenne')+`<text x="${cx}" y="${Ht-14}" text-anchor="middle" style="font:italic 15px var(--serif);fill:var(--ink)">Rapport gain / perte : ${payoff==null?'–':nf(payoff,2)} · espérance ${sUsd(exp)}</text>`}
+function heat(){const el=$('#heat'),cells={};for(const h of T){const d=new Date(h.t*1000),key=d.getDay()+'|'+d.getHours();(cells[key]=cells[key]||[]).push(h.net)}
+  const mxa=Math.max(...Object.values(cells).map(a=>Math.abs(sum(a)/a.length)))||1;let g='<div class="h"></div>';for(let hr=0;hr<24;hr++)g+=`<div class="h">${hr%3===0?hr:''}</div>`;
+  for(const d of[1,2,3,4,5,6,0]){g+=`<div class="d">${DS[d]}</div>`;for(let hr=0;hr<24;hr++){const a=cells[d+'|'+hr];if(!a){g+='<div></div>';continue}const v=sum(a)/a.length,al2=.18+.82*Math.min(1,Math.abs(v)/mxa);
+      g+=`<div data-t style="background:${v>=0?`rgba(15,91,74,${al2.toFixed(2)})`:`rgba(168,56,42,${al2.toFixed(2)})`}" title="${DAYS[d]} ${hr} h : ${a.length} trade${a.length>1?'s':''}, moyenne ${sUsd(v)}"></div>`}}
+  el.innerHTML=g}
+function mfeChart(){const el=$('#mfe'),P=T.filter(h=>h.risk>0).map(h=>{const r=h.risk/h.qty;return{x:h.mfe/r,y:h.mae/r,h}});
+  if(P.length<3){el.innerHTML='<p class="lead" style="margin:0">Il faut des trades avec un stop pour ce graphique (le risque sert d\'unité).</p>';return}
+  const Wd=1000,Ht=380,L=50,B=36,s=svg(el,Wd,Ht);s.style.aspectRatio=Wd+'/'+Ht;const mx=Math.min(8,Math.max(2,...P.map(p=>p.x))),my=Math.min(3,Math.max(1.2,...P.map(p=>p.y)));
+  const X=v=>L+Math.min(v,mx)/mx*(Wd-L-20),Y=v=>Ht-B-Math.min(v,my)/my*(Ht-B-16);let g='';
+  for(let i=0;i<=Math.floor(mx);i++)g+=`<g class="axis"><line x1="${X(i)}" x2="${X(i)}" y1="16" y2="${Ht-B}" stroke-dasharray="2 4"/><text x="${X(i)}" y="${Ht-B+18}" text-anchor="middle">${i} R</text></g>`;
+  for(let i=0;i<=Math.floor(my*2);i++){const v=i/2;g+=`<g class="axis"><line x1="${L}" x2="${Wd-20}" y1="${Y(v)}" y2="${Y(v)}" stroke-dasharray="2 4"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${nf(v,1)}</text></g>`}
+  g+=`<line x1="${L}" x2="${Wd-20}" y1="${Y(1)}" y2="${Y(1)}" stroke="var(--loss2)" stroke-dasharray="5 4"/><text x="${Wd-24}" y="${Y(1)-6}" text-anchor="end" style="font:12px var(--sans);fill:var(--loss)">stop (−1 R)</text>`;
+  g+=`<text x="${(Wd+L)/2}" y="${Ht-2}" text-anchor="middle" style="font:12px var(--sans);fill:var(--ink2)">Mouvement maximal en ta faveur →</text><text transform="translate(14 ${(Ht-B)/2}) rotate(-90)" text-anchor="middle" style="font:12px var(--sans);fill:var(--ink2)">Contre toi →</text>`;
+  P.forEach((p,i)=>{g+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="0" data-r="${p.h.net>0?6:5}" fill="${p.h.net>0?'rgba(15,91,74,.7)':'rgba(168,56,42,.65)'}" stroke="var(--card)" stroke-width="1.2" style="transition:r .5s ${(i*12)%900}ms"><title>${p.h.v.dir} ${esc(p.h.v.pair)} · ${sUsd(p.h.net)} · faveur ${nf(p.x,2)} R, contre ${nf(p.y,2)} R</title></circle>`});
+  s.innerHTML=g;s.dataset.dots='1'}
+/* variables : barres selon la mesure choisie */
+let metric='avg';const MH={avg:'Gain ou perte moyen par trade, frais compris.',wr:'Part des trades gagnants (la barre part de 50 %).',net:'Somme des résultats du groupe.',expR:'Résultat moyen en multiples du risque (trades avec stop).'};
+function vars(anim){const box=$('#vars');$('#mhelp').textContent=MH[metric];
+  box.innerHTML=VARS.map(([key,name,desc])=>{const g=G[key];if(!g.length)return'';const val=b=>metric==='wr'?b.wr-.5:b[metric];const ok=g.filter(b=>b.n>=MINN&&val(b)!=null);
+    const best=ok.length>1?ok.reduce((a,b)=>val(b)>val(a)?b:a):null,worst=ok.length>1?ok.reduce((a,b)=>val(b)<val(a)?b:a):null,mxv=Math.max(...g.map(b=>Math.abs(val(b)??0)))||1;
+    const fmtv=b=>metric==='wr'?pct(b.wr):metric==='expR'?sR(b.expR):sUsd(b[metric]);
+    return`<div class="var reveal"><h3>${esc(name)}<small>${g.length} groupe${g.length>1?'s':''}</small></h3><p>${best&&val(best)>0?`Meilleur : <b class="g">${esc(best.lab)}</b>`:''}${best&&worst&&best!==worst&&val(worst)<0?`${best&&val(best)>0?' · ':''}pire : <b class="l">${esc(worst.lab)}</b>`:''}${!(best&&val(best)>0)&&!(worst&&val(worst)<0)?esc(desc):''}</p>
+      ${g.map(b=>{const v=val(b),w=v==null?0:Math.abs(v)/mxv*50;return`<div class="row${b===best&&v>0?' best':b===worst&&v<0?' worst':''}${b.n<MINN?' few':''}" title="${esc(b.lab)} : ${b.n} trades · réussite ${pct(b.wr)} · moyenne ${sUsd(b.avg)} · total ${sUsd(b.net)}${b.expR!=null?' · '+sR(b.expR):''}"><span class="lab">${esc(b.lab)} <small>${b.n}</small></span><span class="bar"><i data-w="${w.toFixed(1)}" style="${v>=0?'left:50%':'right:50%'};background:${v>=0?'var(--gain2)':'var(--loss2)'}"></i></span><span class="val ${v>0?'g':v<0?'l':''}">${v==null?'–':fmtv(b)}</span></div>`}).join('')}</div>`}).join('');
+  for(const v of box.querySelectorAll('.var')){if(!anim)v.classList.add('in');io.observe(v)}}
+/* apparitions au défilement */
+const grow=root=>{for(const r of root.querySelectorAll('rect[data-h]')){const h=+r.dataset.h,y=+r.getAttribute('y');r.style.transition='height .9s cubic-bezier(.2,.8,.2,1), y .9s cubic-bezier(.2,.8,.2,1)';requestAnimationFrame(()=>{r.setAttribute('height',h);r.setAttribute('y',y-h)})}
+  for(const c of root.querySelectorAll('circle[data-r]'))c.setAttribute('r',c.dataset.r);for(const i of root.querySelectorAll('.bar i[data-w]'))i.style.width=i.dataset.w+'%'};
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('in');grow(e.target);io.unobserve(e.target)}},{threshold:.15});
+eqChart();distChart();anatChart();heat();mfeChart();vars(true);
+document.querySelectorAll('.reveal').forEach(e=>io.observe(e));
+$('#metric').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;metric=b.dataset.m;document.querySelectorAll('#metric button').forEach(x=>x.classList.toggle('on',x===b));vars(false);
+  requestAnimationFrame(()=>grow($('#vars')))};
+/* compteurs animés des chiffres clés */
+const cnt=el=>{const txt=el.textContent,m=txt.match(/\d[\d\s\u202f]*(,\d+)?/);if(!m||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const raw=m[0].replace(/[\s\u202f]+$/,''),dec=(raw.split(',')[1]||'').length,target=parseFloat(raw.replace(/[\s\u202f]/g,'').replace(',','.'));if(!isFinite(target))return;
+  const t0=performance.now(),D=1100;const f=now=>{const p=Math.min(1,(now-t0)/D),e=1-Math.pow(1-p,3);el.textContent=txt.replace(raw,nf(target*e,dec));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
+new IntersectionObserver((es,o)=>{for(const e of es)if(e.isIntersecting){e.target.querySelectorAll('[data-n]').forEach(cnt);o.unobserve(e.target)}},{threshold:.3}).observe($('.kpis'));
+/* lien actif du menu */
+const secs=[...document.querySelectorAll('header[id],section[id]')],links=[...document.querySelectorAll('.links a')];
+addEventListener('scroll',()=>{let cur=secs[0].id;for(const s2 of secs)if(s2.getBoundingClientRect().top<120)cur=s2.id;links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur))},{passive:true});
+})();
+</script>
+</body>
+</html>

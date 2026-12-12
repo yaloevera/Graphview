@@ -6,7 +6,7 @@
    - notifications d'alertes envoyées par le serveur quand l'appli est fermée (Firebase Cloud Messaging, web push). */
 const VERSION = "smc-chart-v1";
 const LIB = "vendor/lightweight-charts-4.2.3.js"; // hébergée avec l'appli : plus de dépendance à unpkg.com
-const SHELL = ["./", "index.html", "manifest.webmanifest", LIB, "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
+const SHELL = ["./", "index.html", "stats.html", "manifest.webmanifest", LIB, "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", (e) => e.waitUntil((async () => {
   const c = await caches.open(VERSION);
   await Promise.all(SHELL.map((u) => c.add(new Request(u, { cache: "reload" })).catch(() => null)));
