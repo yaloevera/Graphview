@@ -3046,7 +3046,7 @@ let ptNoteT=0;function ptNote(t,c){const m=$('ptMsg');if(!m)return;m.textContent
   if($('ptBox').hidden||$('ptBox').classList.contains('min')){const g=$('msg');g.textContent='Paper trading · '+t;clearTimeout(ptNote.g);ptNote.g=setTimeout(()=>{if(g.textContent.startsWith('Paper trading'))g.textContent=''},6000)}}
 /* panneau */
 ICO.wal='<rect x="3.5" y="6.5" width="17" height="12" rx="2"/><path d="M3.5 10h17M15.5 14.2h2.5"/>';
-{const b=document.createElement('button');b.className='btn';b.id='ptBtn';b.title='Journal de trading et paper trading (portefeuille fictif direct et replay)';b.innerHTML=svgI('wal')+'<span>Journal · Paper</span>';$('rpBtn').before(b)}
+{const b=document.createElement('button');b.className='btn';b.id='ptBtn';b.title='Statitrade : journal de trading et paper trading (portefeuille fictif direct et replay)';b.innerHTML=svgI('wal')+'<span>Statitrade</span>';$('rpBtn').before(b)}
 wrap.insertAdjacentHTML('beforeend',`<div id="ptBox" hidden role="region" aria-label="Paper trading">
   <div class="ptH"><button id="ptMin" type="button" aria-label="Replier ou déplier"><b>Paper trading</b><span id="ptMode"></span><i>▾</i></button><button id="ptX" type="button" aria-label="Fermer le paper trading">×</button></div>
   <div class="ptB">
@@ -3130,7 +3130,7 @@ if(load('ptopen',false))ptShow(true);
 
 /* ---------- carnet de trades et statistiques du paper trading (fenêtre) ---------- */
 document.body.insertAdjacentHTML('beforeend',`<div id="ptDlg" hidden role="dialog" aria-modal="true" aria-label="Carnet de trades du paper trading"><div class="jdBox">
-  <div class="jdTop"><h2>Journal · Paper</h2><div class="jtabs" id="pkW"><button class="jtab" data-w="live">Paper direct</button><button class="jtab" data-w="replay">Paper replay</button><button class="jtab" data-w="journal">Journal</button></div>
+  <div class="jdTop"><h2>Statitrade</h2><div class="jtabs" id="pkW"><button class="jtab" data-w="live">Paper direct</button><button class="jtab" data-w="replay">Paper replay</button><button class="jtab" data-w="journal">Journal</button></div>
     <div class="jtabs" id="pkT"><button class="jtab" data-t="book">Carnet</button><button class="jtab" data-t="stats">Statistiques et analyse</button></div><button class="jdX" aria-label="Fermer">×</button></div>
   <div id="pkBody"></div></div></div>`);
 let pkW='live',pkTab='book',pkSess='all',pkOpen=null;
@@ -3200,7 +3200,7 @@ $('ptJn').insertAdjacentHTML('beforeend','<div class="ptJs" id="ptJs"></div>');
 function ptJnPaint(){if($('ptBox').hidden)return;const d=drawings[sel];$('jnAdd').disabled=!(d&&d.type==='pos'&&d.b)||training;
   const S=jStats(journal);$('ptJs').innerHTML=S.n?`${S.n} trade${S.n>1?'s':''} · réussite ${S.wr===null?'–':nf(S.wr*100,0)+' %'} · ${S.closed?(S.sumR>=0?'+':'')+nf(S.sumR,1)+' R':'–'}${S.nUsd?' · '+sUsd(S.net):''}`:'Trace une position avec l\'outil long/short, sélectionne-la, puis enregistre-la.'}
 setInterval(ptJnPaint,500);
-{const top=$('jnDlg').querySelector('.jdTop h2');top.textContent='Journal · Paper';
+{const top=$('jnDlg').querySelector('.jdTop h2');top.textContent='Statitrade';
   top.insertAdjacentHTML('afterend','<div class="jtabs" id="jnW"><button class="jtab" data-w="live">Paper direct</button><button class="jtab" data-w="replay">Paper replay</button><button class="jtab on" data-w="journal">Journal</button></div>');
   $('jnW').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b||b.dataset.w==='journal')return;jdClose();pkOpenDlg(b.dataset.w)})}
 
